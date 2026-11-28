@@ -2,6 +2,13 @@
 import Foundation
 import Combine
 
+// 所有采样任务共用一个包含睡眠的单调时钟，重建计数基线时仍能对齐睡前曲线。
+private let samplingOrigin = ContinuousClock.now
+private func secondsSinceStart() -> TimeInterval {
+    let elapsed = samplingOrigin.duration(to: .now).components
+    return Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+}
+
 // 时间以包含睡眠的单调秒数表示，空速率指示断点；用 0 会在图上凭空画出零流量。
 struct TrafficPoint: Sendable {
     let time: TimeInterval
@@ -21,6 +28,21 @@ struct MonitorSnapshot: Sendable {
     var upload: Double?
     var download: Double?
     var history: [TrafficPoint] = []
+
+    // 以当前时间裁剪整分钟，即使睡了很久，醒来时也不会短暂显示过期的峰值。
+    mutating func recordTraffic(at time: TimeInterval) {
+        history.removeAll { $0.time < time - 60 }
+        history.append(TrafficPoint(time: time, upload: upload, download: download))
+    }
+
+    // 清空依赖差分的读数，保留最近一次容量值；已画出的曲线须在此处显式断开。
+    mutating func interruptRates() {
+        cpu = nil
+        upload = nil
+        download = nil
+        networkState = "采样中"
+        if !history.isEmpty { recordTraffic(at: secondsSinceStart()) }
+    }
 }
 
 // Swift 的值类型可将已校验的原始计数留作下一次差分，无须跨线程共享 Foundation 容器。
@@ -40,16 +62,19 @@ private struct LinkCounters {
     }
 }
 
-// 同一个 actor 串行保管累计计数与趋势，慢速系统查询不会阻塞窗口，也不会与下一轮并发。
+// 每段清醒时间独立保管累计计数，取消前已进入的同步系统调用只能更新其旧采样器。
 private actor SystemSampler {
-    private let origin = ContinuousClock.now
-    private var generation: UInt64?
     private var previousTime: TimeInterval?
     private var previousTicks: [UInt64]?
     private var previousLink: LinkCounters?
     private var nextMemory = 0.0
     private var nextDisk = 0.0
     private var values = MonitorSnapshot()
+
+    // 只继承已呈现的曲线；唤醒首轮立即重读内存和磁盘，再按原周期刷新。
+    init(history: [TrafficPoint]) {
+        values.history = history
+    }
 
     // Mach 的四组计数需逐项单调，任何一项回退都要重建基线，以免回绕后呈现满载。
     private func busyPercent(previous: [UInt64]?, current: [UInt64]?) -> Double? {
@@ -65,23 +90,8 @@ private actor SystemSampler {
         return 100 * Double(total - idle) / Double(total)
     }
 
-    // 连续时钟不受改系统时间影响，且包含睡眠，可让超过一分钟的旧网络点自然退出图表。
-    private func secondsSinceStart() -> TimeInterval {
-        let elapsed = origin.duration(to: .now).components
-        return Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
-    }
-
-    func collect(generation requested: UInt64) -> MonitorSnapshot {
-        if generation != requested {
-            // 即使是短暂睡眠也需要断开前后基线，醒来后的首次容量查询也应忽略旧刷新期限。
-            generation = requested
-            previousTime = nil
-            previousTicks = nil
-            previousLink = nil
-            nextMemory = 0
-            nextDisk = 0
-        }
-
+    // 查询完成的时刻用作网络计数的时间戳，容量读取较慢时也以实际间隔计算。
+    func collect() -> MonitorSnapshot {
         let started = secondsSinceStart()
         let readMemory = started >= nextMemory
         let readDisk = started >= nextDisk
@@ -127,8 +137,7 @@ private actor SystemSampler {
         previousTime = now
         previousTicks = currentTicks
         previousLink = link
-        values.history.removeAll { $0.time < now - 60 }
-        values.history.append(TrafficPoint(time: now, upload: values.upload, download: values.download))
+        values.recordTraffic(at: now)
         return values
     }
 }
@@ -137,30 +146,49 @@ private actor SystemSampler {
 @MainActor
 final class MetricsStore: ObservableObject {
     @Published private(set) var snapshot = MonitorSnapshot()
-    private let sampler = SystemSampler()
     private var task: Task<Void, Never>?
     private var thermalChanges: AnyCancellable?
-    private var generation: UInt64 = 0
 
-    func start() {
-        guard task == nil else { return }
-        // 注册后再读取初值，启动期间到达的通知不会造成永久漏报。系统等级变化立即更新各视图。
+    // 热状态观察只注册一次，睡眠期间暂停更新，唤醒时主动读取可以补回错过的变化。
+    init() {
         thermalChanges = NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.updateThermal() }
-        updateThermal()
-        let source = sampler
+            .sink { [weak self] _ in
+                guard let self, self.task != nil else { return }
+                let state = self.thermalState()
+                if self.snapshot.thermal != state { self.snapshot.thermal = state }
+            }
+    }
+
+    // 进入系统睡眠前停止计时器并立即发布空值，后台维护唤醒时不会继续更新菜单栏。
+    func pauseForSleep() {
+        guard let active = task else { return }
+        active.cancel()
+        task = nil
+        var paused = snapshot
+        paused.interruptRates()
+        snapshot = paused
+    }
+
+    // 启动和系统唤醒都从新基线开始；单独收到唤醒通知时也要作废仍在运行的旧任务。
+    func startSampling() {
+        task?.cancel()
+        var fresh = snapshot
+        fresh.interruptRates()
+        fresh.thermal = thermalState()
+        snapshot = fresh
+        let source = SystemSampler(history: fresh.history)
         task = Task { [weak self] in
             let clock = ContinuousClock()
             var deadline = clock.now
             while !Task.isCancelled {
-                guard let request = self?.generation else { return }
-                var result = await source.collect(generation: request)
-                // 等待系统调用期间可能发生唤醒或收到新的热状态，旧结果不能覆盖主线程的新值。
-                if let self, self.generation == request {
+                var result = await source.collect()
+                // 系统调用可能在取消之后才返回；确认任务仍有效，再发布历史并保留最新的热状态。
+                guard !Task.isCancelled else { return }
+                if let self {
                     result.thermal = self.snapshot.thermal
                     self.snapshot = result
-                }
+                } else { return }
                 deadline = deadline.advanced(by: .seconds(1))
                 if deadline <= clock.now { deadline = clock.now.advanced(by: .seconds(1)) }
                 do { try await clock.sleep(until: deadline, tolerance: .milliseconds(80)) }
@@ -169,28 +197,15 @@ final class MetricsStore: ObservableObject {
         }
     }
 
-    func resetAfterWake() {
-        // 已入队的旧采样可自然结束，代次检查会丢弃其结果。下一轮用醒来后的计数重建基线。
-        generation &+= 1
-        var fresh = snapshot
-        fresh.cpu = nil
-        fresh.upload = nil
-        fresh.download = nil
-        fresh.networkState = "采样中"
-        snapshot = fresh
-        updateThermal()
-    }
-
-    private func updateThermal() {
-        let state: String
+    // 系统未来若新增枚举值，保留未知态以便与当前的四个热等级区分。
+    private func thermalState() -> String {
         switch ProcessInfo.processInfo.thermalState {
-        case .nominal: state = "正常"
-        case .fair: state = "升高"
-        case .serious: state = "严重"
-        case .critical: state = "危急"
-        @unknown default: state = "未知"
+        case .nominal: return "正常"
+        case .fair: return "升高"
+        case .serious: return "严重"
+        case .critical: return "危急"
+        @unknown default: return "未知"
         }
-        if snapshot.thermal != state { snapshot.thermal = state }
     }
 
     deinit { task?.cancel() }

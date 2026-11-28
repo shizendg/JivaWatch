@@ -34,10 +34,15 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         let shouldPresent = pendingOpen || Self.isWindowRequest(event)
         installMenu()
         status = MenuStatus(metrics: metrics, settings: settings) { [weak self] in self?.openWindow() }
-        NSWorkspace.shared.notificationCenter.addObserver(
+        // 入睡时暂停，完整唤醒后重新取样；后台维护可让进程运行，不能只依赖定时器停顿检测。
+        let workspaceEvents = NSWorkspace.shared.notificationCenter
+        workspaceEvents.addObserver(
+            self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil
+        )
+        workspaceEvents.addObserver(
             self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil
         )
-        metrics.start()
+        metrics.startSampling()
         finishedLaunching = true
         if shouldPresent { openWindow() }
     }
@@ -90,7 +95,9 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
 
     func applicationDidBecomeActive(_ notification: Notification) { settings.refreshLogin() }
 
-    @objc private func didWake(_ notification: Notification) { metrics.resetAfterWake() }
+    // 两个通知都进入同一个主线程 Store，窗口与菜单栏同步切换采样状态。
+    @objc private func willSleep(_ notification: Notification) { metrics.pauseForSleep() }
+    @objc private func didWake(_ notification: Notification) { metrics.startSampling() }
 
     // 共用一个窗口；从浮层、访达或 Dock 打开都能将最小化的窗口恢复到前台。
     @objc private func openWindow() {
