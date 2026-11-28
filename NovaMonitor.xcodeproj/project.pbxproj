@@ -1,0 +1,350 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		698B7B857046BDDE3ECBB386 /* AppMain.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = E8C8B6012033EF8E745C6682 /* AppMain.swift */;
+		};
+		8952EF8ED936129AD20059B3 /* MenuStatus.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 6566CF1F9999E0B65BC66879 /* MenuStatus.swift */;
+		};
+		37C5A0333A28469AB3ED3692 /* Dashboard.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 116EF9AA365DAB957336D7C0 /* Dashboard.swift */;
+		};
+		ED5D0FB541F2C37CCA59FB79 /* TrafficChart.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = D61EA377007CB763D7CAC465 /* TrafficChart.swift */;
+		};
+		FD0D42E3DD3156933B1F936B /* Metrics.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = CAD06E226C179ACC84A5C5FD /* Metrics.swift */;
+		};
+		F0E8CBA3D32AA0E5C02DB08C /* Settings.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 0970BFFDA27A355DB1C6AE65 /* Settings.swift */;
+		};
+		3644BD5D529962F8D3BEDCEF /* SystemMetrics.m in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 78D79DFFD0AB084573B4BB3F /* SystemMetrics.m */;
+		};
+		5513DE68CB69EF0949D785FE /* NetworkMetrics.m in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 7C90222A25DC70D3FBB7B605 /* NetworkMetrics.m */;
+		};
+		5DF5E6A6F4546B3762DCC7B8 /* SystemConfiguration.framework in Frameworks */ = {
+			isa = PBXBuildFile;
+			fileRef = D4C235A53FE72A218EA333AE /* SystemConfiguration.framework */;
+		};
+		AA379A3983A1C0D411BEB4F7 /* Foundation.framework in Frameworks */ = {
+			isa = PBXBuildFile;
+			fileRef = B9801AF7E85C133A8067EA7A /* Foundation.framework */;
+		};
+		74ADF39458B63ECF634B11EE /* PrivacyInfo.xcprivacy in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = F49C9C93587B4600765C96B9 /* PrivacyInfo.xcprivacy */;
+		};
+		C657F3C26E0991C6F05FE4DC /* Assets.xcassets in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = B9A58E272D741A1D9CEBD2BA /* Assets.xcassets */;
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		E8C8B6012033EF8E745C6682 /* AppMain.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = AppMain.swift;
+			sourceTree = "<group>";
+		};
+		6566CF1F9999E0B65BC66879 /* MenuStatus.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MenuStatus.swift;
+			sourceTree = "<group>";
+		};
+		116EF9AA365DAB957336D7C0 /* Dashboard.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Dashboard.swift;
+			sourceTree = "<group>";
+		};
+		D61EA377007CB763D7CAC465 /* TrafficChart.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = TrafficChart.swift;
+			sourceTree = "<group>";
+		};
+		CAD06E226C179ACC84A5C5FD /* Metrics.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Metrics.swift;
+			sourceTree = "<group>";
+		};
+		0970BFFDA27A355DB1C6AE65 /* Settings.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Settings.swift;
+			sourceTree = "<group>";
+		};
+		6D0B9BE4B76A867F1AEB9764 /* MetricsBridge.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = MetricsBridge.h;
+			sourceTree = "<group>";
+		};
+		CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = NovaMonitor.xcconfig;
+			sourceTree = "<group>";
+		};
+		F49C9C93587B4600765C96B9 /* PrivacyInfo.xcprivacy */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = PrivacyInfo.xcprivacy;
+			sourceTree = "<group>";
+		};
+		B9A58E272D741A1D9CEBD2BA /* Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		78D79DFFD0AB084573B4BB3F /* SystemMetrics.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = SystemMetrics.m;
+			sourceTree = "<group>";
+		};
+		52D46C190B008C3304989055 /* SystemMetrics.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = SystemMetrics.h;
+			sourceTree = "<group>";
+		};
+		7C90222A25DC70D3FBB7B605 /* NetworkMetrics.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = NetworkMetrics.m;
+			sourceTree = "<group>";
+		};
+		06052B55073855B6B0FEE69D /* NetworkMetrics.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = NetworkMetrics.h;
+			sourceTree = "<group>";
+		};
+		2563281501CA43103454DEB4 /* MetricsProbe.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = MetricsProbe.entitlements;
+			sourceTree = "<group>";
+		};
+		D4C235A53FE72A218EA333AE /* SystemConfiguration.framework */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = wrapper.framework;
+			name = SystemConfiguration.framework;
+			path = System/Library/Frameworks/SystemConfiguration.framework;
+			sourceTree = SDKROOT;
+		};
+		B9801AF7E85C133A8067EA7A /* Foundation.framework */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = wrapper.framework;
+			name = Foundation.framework;
+			path = System/Library/Frameworks/Foundation.framework;
+			sourceTree = SDKROOT;
+		};
+		0C5513380753CC556479BDA3 /* NovaMonitor.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = NovaMonitor.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D58E40F3CB85DA2DD2976C38 /* Frameworks phase */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5DF5E6A6F4546B3762DCC7B8 /* SystemConfiguration.framework in Frameworks */,
+				AA379A3983A1C0D411BEB4F7 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		03415E9FE251C5165564B88F /* App */ = {
+			isa = PBXGroup;
+			children = (
+				E8C8B6012033EF8E745C6682 /* AppMain.swift */,
+				6566CF1F9999E0B65BC66879 /* MenuStatus.swift */,
+				116EF9AA365DAB957336D7C0 /* Dashboard.swift */,
+				D61EA377007CB763D7CAC465 /* TrafficChart.swift */,
+				CAD06E226C179ACC84A5C5FD /* Metrics.swift */,
+				0970BFFDA27A355DB1C6AE65 /* Settings.swift */,
+				6D0B9BE4B76A867F1AEB9764 /* MetricsBridge.h */,
+				CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */,
+				F49C9C93587B4600765C96B9 /* PrivacyInfo.xcprivacy */,
+				B9A58E272D741A1D9CEBD2BA /* Assets.xcassets */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		5F39D1C2CDFA06A64305FD89 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				D4C235A53FE72A218EA333AE /* SystemConfiguration.framework */,
+				B9801AF7E85C133A8067EA7A /* Foundation.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		CD270708C86E715E135C60DA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0C5513380753CC556479BDA3 /* NovaMonitor.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		44900BA61F28EB29AE9B4DB2 /* Sources and resources */ = {
+			isa = PBXGroup;
+			children = (
+				03415E9FE251C5165564B88F /* App */,
+				78D79DFFD0AB084573B4BB3F /* SystemMetrics.m */,
+				52D46C190B008C3304989055 /* SystemMetrics.h */,
+				7C90222A25DC70D3FBB7B605 /* NetworkMetrics.m */,
+				06052B55073855B6B0FEE69D /* NetworkMetrics.h */,
+				2563281501CA43103454DEB4 /* MetricsProbe.entitlements */,
+				5F39D1C2CDFA06A64305FD89 /* Frameworks */,
+				CD270708C86E715E135C60DA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		DA72475A3B8F5F5421B2F7B8 /* NovaMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CFDC9277CD50F88F54AF97A0 /* target configurations */;
+			buildPhases = (
+				A6F4208441AFE71595E92B3F /* Sources phase */,
+				D58E40F3CB85DA2DD2976C38 /* Frameworks phase */,
+				8336EE633BA0E812D300E654 /* Resources phase */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = NovaMonitor;
+			productName = NovaMonitor;
+			productReference = 0C5513380753CC556479BDA3 /* NovaMonitor.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BC3CB516721D59456BA8DCD9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = YES; };
+			buildConfigurationList = F64AEBA26D2D5ACAB8076ABD /* project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = ("zh-Hans", en, Base,);
+			mainGroup = 44900BA61F28EB29AE9B4DB2 /* Sources and resources */;
+			productRefGroup = CD270708C86E715E135C60DA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DA72475A3B8F5F5421B2F7B8 /* NovaMonitor */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8336EE633BA0E812D300E654 /* Resources phase */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74ADF39458B63ECF634B11EE /* PrivacyInfo.xcprivacy in Resources */,
+				C657F3C26E0991C6F05FE4DC /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A6F4208441AFE71595E92B3F /* Sources phase */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				698B7B857046BDDE3ECBB386 /* AppMain.swift in Sources */,
+				8952EF8ED936129AD20059B3 /* MenuStatus.swift in Sources */,
+				37C5A0333A28469AB3ED3692 /* Dashboard.swift in Sources */,
+				ED5D0FB541F2C37CCA59FB79 /* TrafficChart.swift in Sources */,
+				FD0D42E3DD3156933B1F936B /* Metrics.swift in Sources */,
+				F0E8CBA3D32AA0E5C02DB08C /* Settings.swift in Sources */,
+				3644BD5D529962F8D3BEDCEF /* SystemMetrics.m in Sources */,
+				5513DE68CB69EF0949D785FE /* NetworkMetrics.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0E8A883F05204D5F7659FB41 /* Debug project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = { DEBUG_INFORMATION_FORMAT = dwarf; GCC_OPTIMIZATION_LEVEL = 0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; };
+			name = Debug;
+		};
+		7B1E249749A0015EB5B26720 /* Release project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = { DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; };
+			name = Release;
+		};
+		200F537DFCFAD3F35AB03EA7 /* Debug target */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		AB266C7E3000858BB1282421 /* Release target */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F64AEBA26D2D5ACAB8076ABD /* project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0E8A883F05204D5F7659FB41 /* Debug project */,
+				7B1E249749A0015EB5B26720 /* Release project */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CFDC9277CD50F88F54AF97A0 /* target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				200F537DFCFAD3F35AB03EA7 /* Debug target */,
+				AB266C7E3000858BB1282421 /* Release target */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BC3CB516721D59456BA8DCD9 /* Project object */;
+}

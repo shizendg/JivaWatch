@@ -1,0 +1,151 @@
+// AppKit 接管菜单栏应用的激活策略，SwiftUI 只在真正打开的窗口或浮层中创建视图。
+import AppKit
+import SwiftUI
+// 打开、登录和恢复标记是系统公开的 Apple 事件，无需向其他应用发送自动化请求。
+import CoreServices
+
+/// 登录项从后台身份起步，手动打开之前不会短暂拥有 Dock 图标。
+@main
+@MainActor
+enum NovaMonitorApp {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = MonitorAppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        // NSApplication 对代理是弱引用，必须让它覆盖整个事件循环的生命周期。
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}
+
+/// 一份采样器服务全部入口，关窗时只释放视图和窗口，历史与菜单项继续存活。
+@MainActor
+private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private let metrics = MetricsStore()
+    private let settings = MonitorSettings()
+    private var status: MenuStatus?
+    private var mainWindow: NSWindowController?
+    private var finishedLaunching = false
+    private var pendingOpen = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // 当前 Apple 事件只在派发时可读；先辨认来源再建立界面，异步回调可能已看不到事件。
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let shouldPresent = pendingOpen || Self.isWindowRequest(event)
+        installMenu()
+        status = MenuStatus(metrics: metrics, settings: settings) { [weak self] in self?.openWindow() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil
+        )
+        metrics.start()
+        finishedLaunching = true
+        if shouldPresent { openWindow() }
+    }
+
+    // 明确收到打开应用的请求才开窗；服务启动、登录、恢复或直接拉起的无事件进程均安静驻留。
+    private static func isWindowRequest(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event, event.eventClass == AEEventClass(kCoreEventClass),
+              event.eventID == AEEventID(kAEOpenApplication) || event.eventID == AEEventID(kAEReopenApplication)
+        else { return false }
+        let context = event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+        for key in [AEKeyword(keyAELaunchedAsLogInItem), AEKeyword(keyAELaunchedAsServiceItem)] {
+            // 启动原因常在属性数据中以枚举传递；直接提供同名标记的事件也应保持安静。
+            if context == key || isMarked(event.paramDescriptor(forKeyword: key))
+                || isMarked(event.attributeDescriptor(forKeyword: key)) { return false }
+        }
+        return !isMarked(event.paramDescriptor(forKeyword: AEKeyword(keyAERestoreAppState)))
+    }
+
+    private static func isMarked(_ value: NSAppleEventDescriptor?) -> Bool {
+        guard let value else { return false }
+        // 布尔假和枚举“No”均可明确取消标记，其他已经出现的标记保守按后台来源处理。
+        switch value.descriptorType {
+        case DescType(typeBoolean): return value.booleanValue
+        case DescType(typeFalse): return false
+        case DescType(typeEnumerated): return value.enumCodeValue != OSType(kAENo)
+        default: return true
+        }
+    }
+
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        Self.isWindowRequest(NSAppleEventManager.shared().currentAppleEvent)
+    }
+
+    func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        guard Self.isWindowRequest(NSAppleEventManager.shared().currentAppleEvent) else { return false }
+        requestWindow()
+        return true
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // AppKit 已把访达或 Spotlight 的再次打开路由到本方法，即使菜单项隐藏也可找回窗口。
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        if event == nil || Self.isWindowRequest(event) { requestWindow() }
+        return false
+    }
+
+    private func requestWindow() {
+        if finishedLaunching { openWindow() } else { pendingOpen = true }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) { settings.refreshLogin() }
+
+    @objc private func didWake(_ notification: Notification) { metrics.resetAfterWake() }
+
+    // 共用一个窗口；从浮层、访达或 Dock 打开都能将最小化的窗口恢复到前台。
+    @objc private func openWindow() {
+        status?.closePopover()
+        NSApp.setActivationPolicy(.regular)
+        if mainWindow == nil {
+            let view = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
+                self?.openWindow()
+            }
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 590, height: 490),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                backing: .buffered, defer: false
+            )
+            window.title = "诺娃监视器"
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.isReleasedWhenClosed = false
+            window.isRestorable = false
+            window.contentView = NSHostingView(rootView: view)
+            window.contentMinSize = NSSize(width: 500, height: 355)
+            window.center()
+            window.delegate = self
+            mainWindow = NSWindowController(window: window)
+        }
+        guard let window = mainWindow?.window else { return }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        NSApp.activate(ignoringOtherApps: true)
+        mainWindow?.showWindow(nil)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === mainWindow?.window else { return }
+        status?.closePopover()
+        mainWindow = nil
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    // 纯代码启动没有主菜单资源，必须显式安装标准动作以支持窗口键盘操作和正常退出。
+    private func installMenu() {
+        let bar = NSMenu()
+        let appItem = NSMenuItem()
+        bar.addItem(appItem)
+        let appMenu = NSMenu(title: "诺娃监视器")
+        appMenu.addItem(withTitle: "退出诺娃监视器", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let windowItem = NSMenuItem()
+        bar.addItem(windowItem)
+        let windowMenu = NSMenu(title: "窗口")
+        windowMenu.addItem(withTitle: "打开监控窗口", action: #selector(openWindow), keyEquivalent: "0").target = self
+        windowMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowItem.submenu = windowMenu
+        NSApp.mainMenu = bar
+    }
+}

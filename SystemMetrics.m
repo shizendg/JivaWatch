@@ -74,11 +74,19 @@ static NSDictionary *SMReadThermal(void) {
     return @{@"state": state, @"raw": @(value)};
 }
 
-NSDictionary<NSString *, NSDictionary *> *SMSystemSample(void) {
-    // 两次 Mach 查询共用这一份发送权，每轮释放，持续采样不会积累端口引用。
+NSDictionary<NSString *, NSDictionary *> *SMSystemCounters(BOOL includeMemory, BOOL includeDisk) {
+    // 同一轮 Mach 查询共用一份发送权，每轮释放，长期驻留不会积累端口引用。
     host_t host = mach_host_self();
-    NSDictionary *cpu = SMReadCPU(host);
-    NSDictionary *memory = SMReadMemory(host);
+    NSMutableDictionary *result = [NSMutableDictionary dictionaryWithObject:SMReadCPU(host) forKey:@"cpuTicks"];
+    if (includeMemory) result[@"memory"] = SMReadMemory(host);
     mach_port_deallocate(mach_task_self(), host);
-    return @{@"cpuTicks": cpu, @"memory": memory, @"disk": SMReadDisk(), @"thermal": SMReadThermal()};
+    if (includeDisk) result[@"disk"] = SMReadDisk();
+    return result;
+}
+
+NSDictionary<NSString *, NSDictionary *> *SMSystemSample(void) {
+    // 验证程序的每条记录需要所有原始字段，调用此入口始终取得完整的当次采样。
+    NSMutableDictionary *record = [SMSystemCounters(YES, YES) mutableCopy];
+    record[@"thermal"] = SMReadThermal();
+    return record;
 }
