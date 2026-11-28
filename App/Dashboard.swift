@@ -292,7 +292,9 @@ struct DashboardView: View {
                 if let gauge {
                     ProgressView(value: gauge, total: 100)
                         .progressViewStyle(.linear)
-                        .frame(width: 38)
+                        // 进度条只占一行说明文字的高度，首次 CPU 差分就绪时两列卡片不会错位。
+                        .controlSize(.small)
+                        .frame(width: 38, height: 8)
                         .accessibilityHidden(true)
                 }
                 Text(detail).font(.caption).foregroundStyle(MonitorPalette.secondary)

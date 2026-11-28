@@ -56,7 +56,8 @@ struct TrafficChart: View {
 
     // 纵轴取刚好覆盖峰值的 1、2、5 或 10 倍刻度，空闲时也保留可读的零刻度。
     private func scaleCeiling(peak: Double) -> Double {
-        guard peak.isFinite, peak > 1 else { return 1 }
+        // 字节速率以整数显示，空闲时使用 0、1、2 B/s 三档，避免中线取整后也显示为零。
+        guard peak.isFinite, peak > 2 else { return 2 }
         let magnitude = pow(10, floor(log10(peak)))
         for multiple in [1.0, 2.0, 5.0, 10.0] {
             let candidate = multiple * magnitude

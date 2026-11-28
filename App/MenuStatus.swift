@@ -17,6 +17,14 @@ private struct MenuColumn: Equatable {
         self.width = width
         self.spoken = spoken ?? text
     }
+
+    // 四、五项时把名称与值叠为两行；每列预留完整百分比，读数变化不触发状态项重新排位。
+    static func metric(_ name: String, value: String, compact: Bool, spokenName: String? = nil) -> Self {
+        let spoken = "\(spokenName ?? name) \(value)"
+        return compact
+            ? Self(name, secondLine: value, width: 30, spoken: spoken)
+            : Self("\(name) \(value)", width: name == "热" ? 50 : 59, spoken: spoken)
+    }
 }
 
 /// 只绘制图标和读数，事件与 VoiceOver 入口仍由原生 NSStatusBarButton 统一负责。
@@ -66,7 +74,8 @@ private final class StatusReadout: NSView {
 final class MenuStatus: NSObject, NSPopoverDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: 24)
     private let readout = StatusReadout(frame: .zero)
-    private let popover = NSPopover()
+    private var popover: NSPopover?
+    private var escapeMonitor: Any?
     private let metrics: MetricsStore
     private let settings: MonitorSettings
     private let openWindow: () -> Void
@@ -77,9 +86,6 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         self.settings = settings
         self.openWindow = openWindow
         super.init()
-        popover.behavior = .transient
-        popover.animates = false
-        popover.delegate = self
         if let button = item.button {
             button.target = self
             button.action = #selector(togglePopover)
@@ -108,23 +114,31 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
 
     private func updateReadout(_ snapshot: MonitorSnapshot) {
         // 快捷读数采用与详情相同的单位，只在顶部将磁盘换算为已用比例。
-        readout.columns = MenuMetric.allCases.filter(settings.enabled).map { metric in
+        let selected = MenuMetric.allCases.filter(settings.enabled)
+        let compact = selected.count >= 4
+        readout.columns = selected.map { metric in
             switch metric {
             case .cpu:
-                return MenuColumn("CPU \(MonitorFormat.percent(snapshot.cpu))", width: 59)
+                return .metric("CPU", value: MonitorFormat.percent(snapshot.cpu), compact: compact)
             case .memory:
                 let usage = partPercent(snapshot.memoryUsed, of: snapshot.memoryTotal)
-                return MenuColumn("内存 \(MonitorFormat.percent(usage))", width: 59)
+                return .metric("内存", value: MonitorFormat.percent(usage), compact: compact)
             case .disk:
                 let free = partPercent(snapshot.diskAvailable, of: snapshot.diskTotal)
-                return MenuColumn("磁盘 \(MonitorFormat.percent(free.map { 100 - $0 }))", width: 59)
+                return .metric("磁盘", value: MonitorFormat.percent(free.map { 100 - $0 }), compact: compact)
             case .thermal:
-                return MenuColumn("热 \(snapshot.thermal)", width: 50, spoken: "系统热状态 \(snapshot.thermal)")
+                return .metric("热", value: snapshot.thermal, compact: compact, spokenName: "系统热状态")
             case .network:
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
-                return MenuColumn("↑ \(up)", secondLine: "↓ \(down)", width: 66,
-                                  spoken: "\(snapshot.networkState)，上传 \(up)，下载 \(down)")
+                let spoken = "\(snapshot.networkState)，上传 \(up)，下载 \(down)"
+                if compact {
+                    // 箭头指示每秒速率，紧凑模式省略重复的 /s；悬停和 VoiceOver 保留完整单位。
+                    let shortUp = up.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "/s", with: "")
+                    let shortDown = down.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "/s", with: "")
+                    return MenuColumn("↑\(shortUp)", secondLine: "↓\(shortDown)", width: 48, spoken: spoken)
+                }
+                return MenuColumn("↑ \(up)", secondLine: "↓ \(down)", width: 66, spoken: spoken)
             }
         }
         if item.length != readout.requiredWidth { item.length = readout.requiredWidth }
@@ -139,10 +153,17 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     }
 
     @objc private func togglePopover() {
-        guard !popover.isShown else { closePopover(); return }
+        guard popover == nil else { closePopover(); return }
         guard let button = item.button, button.window != nil else { return }
-        let dashboard = DashboardView(metrics: metrics, settings: settings, isPopover: true, openWindow: openWindow)
-            .onExitCommand { [weak self] in self?.closePopover() }
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = false
+        popover.delegate = self
+        self.popover = popover
+        let dashboard = DashboardView(metrics: metrics, settings: settings, isPopover: true) { [weak self] in
+            self?.closePopover()
+            self?.openWindow()
+        }
         let host = NSHostingController(rootView: dashboard)
         let size = NSSize(width: 414, height: 460)
         host.preferredContentSize = size
@@ -151,13 +172,31 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         // 只有用户按下状态按钮才接管键盘；进程仍是后台策略，登录启动时不会执行这条路径。
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        guard popover.isShown else { closePopover(); return }
         host.view.window?.makeKey()
+        // 在浮层窗口内拦截 Escape，避免开关或按钮占有焦点时漏掉 SwiftUI 的退出命令。
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak host] event in
+            guard event.keyCode == 53, let window = host?.view.window, event.window === window else { return event }
+            self?.closePopover()
+            return nil
+        }
     }
 
-    func closePopover() { if popover.isShown { popover.close() } }
+    func closePopover() {
+        guard let popover else { return }
+        releasePopover(popover)
+        popover.close()
+    }
 
     func popoverDidClose(_ notification: Notification) {
-        // 关闭时释放 SwiftUI 对快照的观察，后台只更新仍可见的菜单栏读数。
-        popover.contentViewController = nil
+        if let closed = notification.object as? NSPopover { releasePopover(closed) }
+    }
+
+    private func releasePopover(_ closed: NSPopover) {
+        // 系统点击外部也会关闭浮层；旧关闭通知只能释放对应实例，避免影响重新显示后的新浮层。
+        guard popover === closed else { return }
+        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+        escapeMonitor = nil
+        popover = nil
     }
 }
