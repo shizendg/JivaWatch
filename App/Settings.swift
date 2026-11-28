@@ -25,7 +25,9 @@ final class MonitorSettings: ObservableObject {
     @Published private(set) var loginEnabled = false
     @Published private(set) var loginNeedsApproval = false
     @Published private(set) var loginBusy = false
-    @Published private(set) var loginMessage: String?
+    // 记录失败操作的方向，应用回到前台时才能判断用户是否已在系统设置中解决了问题。
+    @Published private var failedLoginChange: (enabled: Bool, message: String)?
+    var loginMessage: String? { failedLoginChange?.message }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -51,16 +53,20 @@ final class MonitorSettings: ObservableObject {
         let status = SMAppService.mainApp.status
         loginEnabled = status == .enabled
         loginNeedsApproval = status == .requiresApproval
-        if status == .notFound {
-            loginMessage = "系统未找到应用。请将诺娃监视器放入「应用程序」后重试。"
-        } else {
-            loginMessage = nil
+        // 首次查询可能还没有服务记录。被动刷新只更新开关，已有操作错误在目标达成后才清除。
+        guard let failure = failedLoginChange else { return }
+        switch (status, failure.enabled) {
+        case (.enabled, true), (.requiresApproval, true), (.notRegistered, false):
+            failedLoginChange = nil
+        default:
+            break
         }
     }
 
     func setLogin(_ value: Bool) {
         guard !loginBusy else { return }
         loginBusy = true
+        failedLoginChange = nil
         // 系统设置中拒绝的服务已经注册，再次注册会报重复，应直接前往授权页。
         if value && SMAppService.mainApp.status == .requiresApproval {
             refreshLogin()
@@ -78,8 +84,9 @@ final class MonitorSettings: ObservableObject {
                 }
                 refreshLogin()
             } catch {
+                let action = value ? "开启" : "关闭"
+                failedLoginChange = (value, "未能\(action)登录时自动启动。\(error.localizedDescription)")
                 refreshLogin()
-                loginMessage = "登录项设置未成功。\(error.localizedDescription)"
             }
         }
     }
