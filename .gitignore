@@ -1,0 +1,5 @@
+# 复测产物和本机 Xcode 状态随机器变化，只跟踪可复现的工程输入。
+/.build/
+/DerivedData/
+xcuserdata/
+.DS_Store

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme version="1.7">
+    <!-- 共享方案固定运行同一沙盒目标，终端和 Xcode 都使用相同的权限配置。 -->
+    <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+        <BuildActionEntries>
+            <BuildActionEntry buildForTesting="NO" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AB0000050000000000000001" BuildableName="MetricsProbe.app" BlueprintName="MetricsProbe" ReferencedContainer="container:MetricsProbe.xcodeproj"/>
+            </BuildActionEntry>
+        </BuildActionEntries>
+    </BuildAction>
+    <TestAction buildConfiguration="Debug"/>
+    <!-- 探针自动退出并输出采样记录，无需附加调试器或为调试放宽签名权限。 -->
+    <LaunchAction buildConfiguration="Release" selectedDebuggerIdentifier="" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.PosixSpawn" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="YES">
+        <BuildableProductRunnable runnableDebuggingMode="0">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AB0000050000000000000001" BuildableName="MetricsProbe.app" BlueprintName="MetricsProbe" ReferencedContainer="container:MetricsProbe.xcodeproj"/>
+        </BuildableProductRunnable>
+    </LaunchAction>
+    <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" useCustomWorkingDirectory="NO">
+        <BuildableProductRunnable runnableDebuggingMode="0">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="AB0000050000000000000001" BuildableName="MetricsProbe.app" BlueprintName="MetricsProbe" ReferencedContainer="container:MetricsProbe.xcodeproj"/>
+        </BuildableProductRunnable>
+    </ProfileAction>
+    <AnalyzeAction buildConfiguration="Debug"/>
+    <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="NO"/>
+</Scheme>

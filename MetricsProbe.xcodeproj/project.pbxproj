@@ -1,0 +1,161 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AB0000010000000000000001 /* ProbeMain.m in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000001 /* ProbeMain.m */; };
+		AB0000010000000000000002 /* SystemMetrics.m in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000002 /* SystemMetrics.m */; };
+		AB0000010000000000000003 /* NetworkMetrics.m in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000003 /* NetworkMetrics.m */; };
+		AB0000010000000000000004 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000006 /* Foundation.framework */; };
+		AB0000010000000000000005 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000007 /* SystemConfiguration.framework */; };
+		AB0000010000000000000006 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000008 /* Security.framework */; };
+		AB0000010000000000000007 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000009 /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AB0000020000000000000001 /* ProbeMain.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ProbeMain.m; sourceTree = "<group>"; };
+		AB0000020000000000000002 /* SystemMetrics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SystemMetrics.m; sourceTree = "<group>"; };
+		AB0000020000000000000003 /* NetworkMetrics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = NetworkMetrics.m; sourceTree = "<group>"; };
+		AB0000020000000000000004 /* SystemMetrics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SystemMetrics.h; sourceTree = "<group>"; };
+		AB0000020000000000000005 /* NetworkMetrics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NetworkMetrics.h; sourceTree = "<group>"; };
+		AB0000020000000000000006 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		AB0000020000000000000007 /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = System/Library/Frameworks/SystemConfiguration.framework; sourceTree = SDKROOT; };
+		AB0000020000000000000008 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		AB0000020000000000000009 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AB000002000000000000000A /* MetricsProbe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MetricsProbe.entitlements; sourceTree = "<group>"; };
+		AB000002000000000000000B /* MetricsProbe.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = MetricsProbe.xcconfig; sourceTree = "<group>"; };
+		AB000002000000000000000C /* MetricsProbe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MetricsProbe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+		AB0000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB0000010000000000000001 /* ProbeMain.m in Sources */,
+				AB0000010000000000000002 /* SystemMetrics.m in Sources */,
+				AB0000010000000000000003 /* NetworkMetrics.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000030000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB0000010000000000000004 /* Foundation.framework in Frameworks */,
+				AB0000010000000000000005 /* SystemConfiguration.framework in Frameworks */,
+				AB0000010000000000000006 /* Security.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000030000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (AB0000010000000000000007 /* PrivacyInfo.xcprivacy in Resources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		AB0000040000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				AB0000020000000000000001 /* ProbeMain.m */,
+				AB0000020000000000000004 /* SystemMetrics.h */,
+				AB0000020000000000000002 /* SystemMetrics.m */,
+				AB0000020000000000000005 /* NetworkMetrics.h */,
+				AB0000020000000000000003 /* NetworkMetrics.m */,
+				AB000002000000000000000A /* MetricsProbe.entitlements */,
+				AB0000020000000000000009 /* PrivacyInfo.xcprivacy */,
+				AB000002000000000000000B /* MetricsProbe.xcconfig */,
+				AB0000040000000000000002 /* Frameworks */,
+				AB0000040000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AB0000040000000000000002 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				AB0000020000000000000006 /* Foundation.framework */,
+				AB0000020000000000000007 /* SystemConfiguration.framework */,
+				AB0000020000000000000008 /* Security.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		AB0000040000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (AB000002000000000000000C /* MetricsProbe.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+
+		AB0000050000000000000001 /* MetricsProbe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000070000000000000002 /* Target configurations */;
+			buildPhases = (
+				AB0000030000000000000001 /* Sources */,
+				AB0000030000000000000002 /* Frameworks */,
+				AB0000030000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = MetricsProbe;
+			productName = MetricsProbe;
+			productReference = AB000002000000000000000C /* MetricsProbe.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AB0000050000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = YES;};
+			buildConfigurationList = AB0000070000000000000001 /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = AB0000040000000000000001;
+			productRefGroup = AB0000040000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AB0000050000000000000001 /* MetricsProbe */,);
+		};
+
+/* Begin XCBuildConfiguration section */
+		AB0000060000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {GCC_OPTIMIZATION_LEVEL = 0;};
+			name = Debug;
+		};
+		AB0000060000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {GCC_OPTIMIZATION_LEVEL = s;};
+			name = Release;
+		};
+		AB0000060000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AB000002000000000000000B /* MetricsProbe.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		AB0000060000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AB000002000000000000000B /* MetricsProbe.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+		AB0000070000000000000001 /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AB0000060000000000000001 /* Debug */, AB0000060000000000000002 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB0000070000000000000002 /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AB0000060000000000000003 /* Debug */, AB0000060000000000000004 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = AB0000050000000000000002 /* Project object */;
+}
