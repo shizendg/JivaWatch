@@ -273,7 +273,11 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         guard popover.isShown else { closePopover(); return }
-        host.view.window?.makeKey()
+        if let window = host.view.window {
+            window.makeKey()
+            // 鼠标展开浮层是为了看读数，把首个控件的选择留给 Tab；键盘或读屏激活仍沿用系统初始焦点。
+            if NSApp.currentEvent?.type == .leftMouseUp { window.makeFirstResponder(nil) }
+        }
         // 在浮层窗口内拦截 Escape，避免开关或按钮占有焦点时漏掉 SwiftUI 的退出命令。
         escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak host] event in
             guard event.keyCode == 53, let window = host?.view.window, event.window === window else { return event }

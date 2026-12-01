@@ -98,6 +98,55 @@ private struct HomeFixedHeight: PreferenceKey {
     }
 }
 
+// 浮层成为键窗口时系统可能把焦点交给这个按钮；用 AppKit 单独控制它的焦点环，
+// 这样从 macOS 13 起都能显示无边框齿轮，并保留原生键盘和辅助功能操作。
+@MainActor
+private struct PopoverSettingsButton: NSViewRepresentable {
+    let openSettings: () -> Void
+
+    func makeNSView(context: Context) -> Control {
+        let button = Control(title: "", target: nil, action: nil)
+        button.isBordered = false
+        button.focusRingType = .none
+        button.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 17, weight: .regular))
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleNone
+        button.contentTintColor = .secondaryLabelColor
+        button.setAccessibilityLabel("打开设置")
+        button.setAccessibilityIdentifier("open-settings")
+        button.toolTip = "打开设置"
+        button.target = button
+        button.action = #selector(Control.activateSettings)
+        return button
+    }
+
+    func updateNSView(_ button: Control, context: Context) { button.openSettings = openSettings }
+
+    final class Control: NSButton {
+        var openSettings: (() -> Void)?
+
+        @objc func activateSettings() { openSettings?() }
+
+        // Tab 导航用齿轮本身的强调色提示当前位置，无需在点击区域外围再描一圈。
+        override func becomeFirstResponder() -> Bool {
+            let accepted = super.becomeFirstResponder()
+            // 鼠标打开浮层也会触发系统顺序选焦点，只有实际键盘事件才强调图标。
+            if accepted, NSApp.currentEvent?.type == .keyDown, let window,
+               window.keyViewSelectionDirection != .directSelection {
+                contentTintColor = .controlAccentColor
+            }
+            return accepted
+        }
+
+        override func resignFirstResponder() -> Bool {
+            let accepted = super.resignFirstResponder()
+            if accepted { contentTintColor = .secondaryLabelColor }
+            return accepted
+        }
+    }
+}
+
 @MainActor
 struct DashboardView: View {
     @ObservedObject var metrics: MetricsStore
@@ -136,15 +185,8 @@ struct DashboardView: View {
     private var samplingFooter: some View {
         HStack(spacing: 6) {
             if isPopover {
-                Button(action: openSettings) {
-                    Image(systemName: "gearshape").font(.system(size: 17))
-                        .foregroundStyle(.primary)
-                        .frame(width: 30, height: 28).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("打开设置")
-                .accessibilityIdentifier("open-settings")
-                .help("打开设置")
+                PopoverSettingsButton(openSettings: openSettings)
+                    .frame(width: 30, height: 28)
             }
             Text("本机采样").accessibilityIdentifier("sampling-source")
             Spacer(minLength: 4)
