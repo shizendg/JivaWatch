@@ -11,8 +11,11 @@ private struct MenuColumn: Equatable {
     let isNetwork: Bool
     let spoken: String
 
-    // 百分比按常见两位数预留空间，网速可容纳方向和每秒单位；较长读数在绘制时缩放。
-    var width: CGFloat { isNetwork ? 54 : 27 }
+    // 列宽同时决定文字中心和分隔线的位置，首尾收边时仍按完整的列排列。
+    var width: CGFloat { isNetwork ? 68 : 34 }
+    // 网速靠左，起始箭头前只有少量空隙，末尾则可从单位之后收回更多空间。
+    var leadingTrim: CGFloat { isNetwork ? 2 : 4 }
+    var trailingTrim: CGFloat { isNetwork ? 11 : 4 }
 
     // 数值在上便于横向扫读，下方短标签与辅助功能使用的中文名称可分别表达。
     static func metric(_ label: String, value: String, spokenName: String) -> Self {
@@ -23,16 +26,16 @@ private struct MenuColumn: Equatable {
 /// 只绘制图标和读数，事件与 VoiceOver 入口仍由原生 NSStatusBarButton 统一负责。
 @MainActor
 private final class StatusReadout: NSView {
-    // 系统高亮背景本身带有圆弧端部，文字两端各留 1 pt，避免两端重复留白。
-    private let edgeInset: CGFloat = 1
+    // 短竖线单独占位，使任意两列之间都有一致的间距。
     private let dividerWidth: CGFloat = 1
     var columns: [MenuColumn] = [] {
         didSet { if oldValue != columns { needsDisplay = true } }
     }
 
     var requiredWidth: CGFloat {
-        guard !columns.isEmpty else { return 24 }
-        return columns.reduce(2 * edgeInset) { $0 + $1.width } + CGFloat(columns.count - 1) * dividerWidth
+        guard let first = columns.first, let last = columns.last else { return 24 }
+        return columns.reduce(0) { $0 + $1.width } + CGFloat(columns.count - 1) * dividerWidth
+            - first.leadingTrim - last.trailingTrim
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -41,7 +44,7 @@ private final class StatusReadout: NSView {
         let middle = bounds.midY
         // 沿用系统当前菜单栏的前景色，按住高亮按钮时文字与分隔线一起切换对比度。
         let ink: NSColor = (superview as? NSStatusBarButton)?.isHighlighted == true ? .selectedMenuItemTextColor : .labelColor
-        if columns.isEmpty {
+        guard let first = columns.first else {
             ink.setFill()
             // 指标全关仍需提供可点击的入口，此时用整个状态项居中承载应用的四柱图标。
             for (index, height) in [CGFloat(6), 12, 9, 15].enumerated() {
@@ -51,7 +54,8 @@ private final class StatusReadout: NSView {
             }
             return
         }
-        var x = bounds.minX + edgeInset
+        // 把整组读数向左平移，首尾以外的文字、箭头和短线之间仍保持原有距离。
+        var x = bounds.minX - first.leadingTrim
         for (index, column) in columns.enumerated() {
             if index > 0 {
                 ink.withAlphaComponent(0.45).setFill()
@@ -61,7 +65,7 @@ private final class StatusReadout: NSView {
             let cell = NSRect(x: x, y: bounds.minY, width: column.width, height: bounds.height)
             if column.isNetwork {
                 // 两个箭头共用左边界，数值位数变化不会让每行的起点移动。
-                let row = cell.insetBy(dx: 1.5, dy: 0)
+                let row = cell.insetBy(dx: 3, dy: 0)
                 drawLine(column.top, in: row, centerY: middle + 4.75, size: 9, weight: .medium, ink: ink)
                 drawLine(column.bottom, in: row, centerY: middle - 4.75, size: 9, weight: .medium, ink: ink)
             } else {
@@ -82,8 +86,13 @@ private final class StatusReadout: NSView {
         ]
         let string = text as NSString
         let measured = string.size(withAttributes: style)
-        let scale = measured.width > row.width ? row.width / measured.width : 1
-        let x = centered ? row.midX - measured.width * scale / 2 : row.minX
+        // 首尾的极宽字符串可能超出收紧后的按钮。只在触及外缘时移动或缩放这一行。
+        let visible = row.intersection(bounds)
+        guard visible.width > 0 else { return }
+        let scale = measured.width > visible.width ? visible.width / measured.width : 1
+        let textWidth = measured.width * scale
+        let alignedX = centered ? row.midX - textWidth / 2 : row.minX
+        let x = min(max(alignedX, visible.minX), visible.maxX - textWidth)
         // 缩放已测量的字形可以精确容纳长单位；重新选择小字号时，系统的字距也会变化。
         context.saveGState()
         context.translateBy(x: x, y: centerY - measured.height * scale / 2)
@@ -155,8 +164,7 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
                 let spoken = "\(snapshot.networkState)，上传 \(up)，下载 \(down)"
-                // 箭头后用窄空格，给长单位留出位置，辅助功能仍读出完整方向和速率。
-                return MenuColumn(top: "↑\u{2009}\(up)", bottom: "↓\u{2009}\(down)", isNetwork: true, spoken: spoken)
+                return MenuColumn(top: "↑ \(up)", bottom: "↓ \(down)", isNetwork: true, spoken: spoken)
             }
         }
         if item.length != readout.requiredWidth { item.length = readout.requiredWidth }
