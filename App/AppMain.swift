@@ -1,6 +1,8 @@
 // AppKit 接管菜单栏应用的激活策略，SwiftUI 只在真正打开的窗口或浮层中创建视图。
 import AppKit
 import SwiftUI
+// 以发布的新值同步窗口外观，正在显示的设置页可以保留焦点和滚动位置。
+import Combine
 // 打开、登录和恢复标记是系统公开的 Apple 事件，无需向其他应用发送自动化请求。
 import CoreServices
 
@@ -18,6 +20,27 @@ enum NovaMonitorApp {
     }
 }
 
+/// 只把内容放在一层系统材质里，文字、图表和控件仍作为正常的不透明前景绘制。
+@MainActor
+func windowMaterial(containing content: NSView) -> NSView {
+    if #available(macOS 26.0, *) {
+        // contentView 由系统玻璃负责布局和合成，保留系统的着色、透明度与辅助功能响应。
+        let glass = NSGlassEffectView(frame: content.frame)
+        glass.style = .regular
+        glass.cornerRadius = 0
+        glass.contentView = content
+        return glass
+    }
+    // 早期系统用窗口背景材质混合桌面；自动调整子视图大小，让旧版也能随窗口缩放。
+    let material = NSVisualEffectView(frame: content.frame)
+    material.material = .windowBackground
+    material.blendingMode = .behindWindow
+    content.frame = material.bounds
+    content.autoresizingMask = [.width, .height]
+    material.addSubview(content)
+    return material
+}
+
 /// 一份采样器服务全部入口，关窗时只释放视图和窗口，历史与菜单项继续存活。
 @MainActor
 private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
@@ -25,6 +48,8 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     private let settings = MonitorSettings()
     private var status: MenuStatus?
     private var mainWindow: NSWindowController?
+    // 独立保留订阅，关窗时仍可从浮层修改偏好，下次开窗直接使用新值。
+    private var appearanceChanges: AnyCancellable?
     private var finishedLaunching = false
     private var pendingOpen = false
 
@@ -33,6 +58,9 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         let event = NSAppleEventManager.shared().currentAppleEvent
         let shouldPresent = pendingOpen || Self.isWindowRequest(event)
         installMenu()
+        appearanceChanges = settings.$appearance.removeDuplicates().sink { [weak self] choice in
+            self?.mainWindow?.window?.appearance = choice.appKitAppearance
+        }
         status = MenuStatus(metrics: metrics, settings: settings) { [weak self] in self?.openWindow() }
         // 入睡时暂停，完整唤醒后重新取样；后台维护可让进程运行，不能只依赖定时器停顿检测。
         let workspaceEvents = NSWorkspace.shared.notificationCenter
@@ -113,10 +141,16 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
                 backing: .buffered, defer: false
             )
             window.title = "诺娃监视器"
-            window.appearance = NSAppearance(named: .darkAqua)
+            // 仅覆盖监控窗口的外观；自动模式继承系统变化，状态项继续由菜单栏决定外观。
+            window.appearance = settings.appearance.appKitAppearance
             window.isReleasedWhenClosed = false
             window.isRestorable = false
-            window.contentView = NSHostingView(rootView: view)
+            // 让系统材质取样到窗后内容，固定的窗口底色会挡住玻璃效果。
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            let host = NSHostingView(rootView: view)
+            host.frame = window.contentLayoutRect
+            window.contentView = windowMaterial(containing: host)
             window.contentMinSize = NSSize(width: 500, height: 355)
             window.center()
             window.delegate = self

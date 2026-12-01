@@ -12,6 +12,29 @@ enum MenuMetric: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// 自动模式保留系统的动态外观，显式模式只覆盖应用窗口与详情浮层。
+enum MonitorAppearance: String, CaseIterable, Identifiable {
+    case light, dark, auto
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .light: return "浅色"
+        case .dark: return "深色"
+        case .auto: return "自动"
+        }
+    }
+
+    // 把宿主设回 nil 后，切换系统外观时 AppKit 会继续更新标题栏、材质与子控件。
+    var appKitAppearance: NSAppearance? {
+        switch self {
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        case .auto: return nil
+        }
+    }
+}
+
 extension MonitorSnapshot {
     // 窗口、菜单栏和阈值共用同一个百分比，避免把磁盘可用率当成已用率。
     func usagePercent(for metric: MenuMetric) -> Double? {
@@ -41,6 +64,11 @@ final class MonitorSettings: ObservableObject {
     private let defaults: UserDefaults
     private let visibilityKey = "menuVisible"
     private let metricsKey = "menuMetrics"
+    private static let appearanceKey = "appearance"
+    // 只保存用户选的模式，不保存当前系统的明暗值、强调色或 Liquid Glass 强度。
+    @Published var appearance: MonitorAppearance {
+        didSet { defaults.set(appearance.rawValue, forKey: Self.appearanceKey) }
+    }
     // 热状态按系统等级的顺序比较；存储序号可让阈值与面板的显示文字分别维护。
     static let thermalLevels = ["正常", "升高", "严重", "危急"]
     private static let defaultAlertRGB = 0xFF453A
@@ -64,6 +92,8 @@ final class MonitorSettings: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        // 初装、升级或字段损坏时都回到自动，不影响该账户原有的指标和登录项。
+        appearance = defaults.string(forKey: Self.appearanceKey).flatMap(MonitorAppearance.init(rawValue:)) ?? .auto
         // 注册默认值只填补缺失键；空数组表示用户明确选择只显示图标。
         defaults.register(defaults: [
             visibilityKey: true,

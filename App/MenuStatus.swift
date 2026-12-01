@@ -142,6 +142,10 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
             guard let self, self.item.isVisible else { return }
             self.updateReadout(snapshot)
         }.store(in: &subscriptions)
+        // 只改浮层本身，两处设置都能即时更新已打开的浮层，状态按钮仍使用菜单栏的外观。
+        settings.$appearance.removeDuplicates().sink { [weak self] choice in
+            self?.popover?.appearance = choice.appKitAppearance
+        }.store(in: &subscriptions)
     }
 
     private func refresh() {
@@ -181,6 +185,8 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         guard popover == nil else { closePopover(); return }
         guard let button = item.button, button.window != nil else { return }
         let popover = NSPopover()
+        // 系统负责浮层边框、箭头和背景材质，透明宿主让它们作为同一层玻璃绘制。
+        popover.appearance = settings.appearance.appKitAppearance
         popover.behavior = .transient
         popover.animates = false
         popover.delegate = self

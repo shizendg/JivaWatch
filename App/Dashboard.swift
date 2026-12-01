@@ -45,16 +45,25 @@ enum MonitorFormat {
     }
 }
 
-// 两个面板共用原型的深蓝色层次；速率曲线另有线型和方向标签，色觉不影响辨识。
+// 系统语义色随宿主的有效外观和对比度偏好解析；半透明的分组底色透出所在面板的原生材质。
 enum MonitorPalette {
-    static let background = Color(red: 0.067, green: 0.118, blue: 0.196)
-    static let card = Color(red: 0.078, green: 0.129, blue: 0.212)
-    static let network = Color(red: 0.086, green: 0.141, blue: 0.227)
-    static let rule = Color(red: 0.200, green: 0.275, blue: 0.388)
-    static let secondary = Color(red: 0.655, green: 0.718, blue: 0.816)
-    static let upload = Color(red: 0.388, green: 0.855, blue: 0.796)
-    static let download = Color(red: 0.608, green: 0.722, blue: 1.000)
-    static let warning = Color(red: 0.969, green: 0.780, blue: 0.510)
+    static let background = Color(nsColor: .controlBackgroundColor)
+    static let card = Color(nsColor: .controlBackgroundColor).opacity(0.60)
+    static let network = card
+    static let rule = Color(nsColor: .separatorColor)
+    static let secondary = Color(nsColor: .secondaryLabelColor)
+    static let warning = Color(nsColor: .systemOrange)
+    // 上传和下载使用原型的两组明暗色，曲线与读数共享颜色，线型额外区分方向。
+    static let upload = adaptive(light: 0x006D60, dark: 0x6BDCCC)
+    static let download = adaptive(light: 0x195AAA, dark: 0x96BEFF)
+
+    private static func adaptive(light: Int, dark: Int) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let rgb = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        })
+    }
 }
 
 // 两个入口各自记住正在浏览的页，读数与配置则由宿主统一持有，关窗不会中断采集。
@@ -102,10 +111,8 @@ struct DashboardView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .foregroundStyle(Color.white)
-        .background(MonitorPalette.background)
-        .colorScheme(.dark)
-        .tint(MonitorPalette.download)
+        // 根视图保持透明，宿主负责玻璃材质，开关和键盘焦点继承 Mac 的强调色。
+        .foregroundStyle(.primary)
     }
 
     // 登录授权可能在系统设置中变化；开关读取服务状态，错误说明保留在操作入口旁。
@@ -161,6 +168,11 @@ struct DashboardView: View {
     // 选择项始终可编辑，暂时隐藏整个菜单栏时也能为下次显示预先配置。
     private var fields: some View {
         VStack(alignment: .leading, spacing: 10) {
+            AppearanceCards(settings: settings)
+            if #available(macOS 26.0, *) {
+                Text("Liquid Glass 材质由 macOS 管理。")
+                    .font(.caption).foregroundStyle(MonitorPalette.secondary)
+            }
             Text("选择要常驻菜单栏的指标。")
                 .foregroundStyle(MonitorPalette.secondary)
             VStack(spacing: 0) {
@@ -315,7 +327,7 @@ struct DashboardView: View {
                 Spacer()
                 Image(systemName: icon)
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(MonitorPalette.download)
+                    .foregroundStyle(MonitorPalette.secondary)
                     .frame(width: 21, height: 18)
                     .background(MonitorPalette.rule, in: RoundedRectangle(cornerRadius: 4))
                     .accessibilityHidden(true)
@@ -323,12 +335,12 @@ struct DashboardView: View {
             Text(value)
                 .font(.system(size: 21, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(warning ? highlight : Color.white)
+                .foregroundStyle(warning ? highlight : Color.primary)
             HStack(spacing: 5) {
                 if let gauge {
                     ProgressView(value: gauge, total: 100)
                         .progressViewStyle(.linear)
-                        .tint(warning ? highlight : MonitorPalette.download)
+                        .tint(warning ? highlight : Color.accentColor)
                         // 进度条只占一行说明文字的高度，首次 CPU 差分就绪时两列卡片不会错位。
                         .controlSize(.small)
                         .frame(width: 38, height: 8)
@@ -396,7 +408,7 @@ private struct AlertRuleRow: View {
                 } label: {
                     RoundedRectangle(cornerRadius: 3)
                         .fill(Color(nsColor: settings.color(for: metric)))
-                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.primary.opacity(0.45), lineWidth: 1))
                         .frame(width: 34, height: 16)
                 }
                 .buttonStyle(.bordered)
