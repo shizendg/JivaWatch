@@ -75,7 +75,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "常规"
         case .menu: return "菜单栏"
-        case .alerts: return "高负载提醒"
+        case .alerts: return "自定义"
         }
     }
 
@@ -167,23 +167,29 @@ struct DashboardView: View {
 
     // 主页通过区域名称供辅助功能定位，网速卡片直接接在标题栏或浮层按钮下方。
     private var home: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 11) {
-                network
-                metricCards
-                HStack {
-                    Text("本机采样")
-                    Spacer()
-                    Text(metrics.snapshot.history.isEmpty ? "等待首个采样" :
-                         (metrics.snapshot.networkState == "采样中" ? "正在建立采样基线" : "每秒更新"))
+        GeometryReader { viewport in
+            // 在滚动区外测量实际面板，窄浮层和矮窗口也能给坐标与读数留出空间。
+            let inset: CGFloat = isPopover ? 15 : 18
+            let contentWidth = max(0, viewport.size.width - 2 * inset)
+            let chartHeight = max(48, min(120, contentWidth * 0.16, viewport.size.height * 0.15))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 11) {
+                    network(chartHeight: chartHeight)
+                    metricCards
+                    HStack {
+                        Text("本机采样")
+                        Spacer()
+                        Text(metrics.snapshot.history.isEmpty ? "等待首个采样" :
+                             (metrics.snapshot.networkState == "采样中" ? "正在建立采样基线" : "每秒更新"))
+                    }
+                    .font(.caption)
+                    .foregroundStyle(MonitorPalette.secondary)
                 }
-                .font(.caption)
-                .foregroundStyle(MonitorPalette.secondary)
+                .padding(.horizontal, inset)
+                .padding(.top, 4)
+                .padding(.bottom, 15)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, isPopover ? 15 : 18)
-            .padding(.top, 4)
-            .padding(.bottom, 15)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("主页")
@@ -206,8 +212,8 @@ struct DashboardView: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 31)
-            // 给原生列表的行缩进和图标留足空间，窄浮层也能完整显示「高负载提醒」。
-            .frame(width: 138)
+            // 浮层给右侧四列控件留出空间，侧栏仍能完整显示图标与分类名。
+            .frame(width: isPopover ? 112 : 132)
             .background(MonitorPalette.card)
             .accessibilityLabel("设置分类")
             .focused($sidebarFocused)
@@ -303,16 +309,17 @@ struct DashboardView: View {
         }
     }
 
-    // 提醒规则独立于是否常驻菜单栏，关闭某列后仍可配置其详情卡片的提示。
+    // 每行绑定自己的提醒开关，菜单栏是否显示该指标由另一个分类独立控制。
     private var alertSettings: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("达到阈值时，菜单栏读数和下方标签一起变为提醒色。")
+            Text("启用后可编辑阈值和颜色，达到阈值时读数与标签一起变色。")
                 .font(.caption).foregroundStyle(MonitorPalette.secondary)
             VStack(spacing: 0) {
-                HStack {
+                HStack(spacing: 8) {
                     Text("指标").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("阈值").frame(width: 84, alignment: .leading)
-                    Text("提醒颜色").frame(width: 60)
+                    Text("阈值").frame(width: AlertColumns.threshold, alignment: .leading)
+                    Text("提醒颜色").frame(width: AlertColumns.color)
+                    Text("启用").frame(width: AlertColumns.toggle)
                 }
                 .font(.caption).foregroundStyle(MonitorPalette.secondary)
                 .accessibilityHidden(true)
@@ -339,7 +346,7 @@ struct DashboardView: View {
         }
     }
 
-    private var network: some View {
+    private func network(chartHeight: CGFloat) -> some View {
         let sample = metrics.snapshot
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
@@ -358,7 +365,7 @@ struct DashboardView: View {
                 reading("上传", symbol: "arrow.up", rate: sample.upload, color: MonitorPalette.upload)
                 reading("下载", symbol: "arrow.down", rate: sample.download, color: MonitorPalette.download)
             }
-            TrafficChart(history: sample.history, height: isPopover ? 55 : 66)
+            TrafficChart(history: sample.history, height: chartHeight)
         }
         .padding(12)
         .modifier(CardSurface(fill: MonitorPalette.network))
@@ -385,18 +392,16 @@ struct DashboardView: View {
         // 磁盘主值显示剩余容量，命中时补上已用百分比，用户能直接核对触发原因。
         let diskUsage = settings.isHigh(.disk, snapshot: sample)
             ? "已用 \(MonitorFormat.percent(sample.usagePercent(for: .disk))) · " : ""
-        return VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                metricCard(.cpu, icon: "cpu", value: MonitorFormat.percent(sample.usagePercent(for: .cpu)),
-                           detail: "总使用率", gauge: sample.cpu)
-                metricCard(.memory, icon: "memorychip", value: MonitorFormat.percent(sample.usagePercent(for: .memory)),
-                           detail: MonitorFormat.memoryDetail(used: sample.memoryUsed, total: sample.memoryTotal))
-            }
-            HStack(spacing: 8) {
-                metricCard(.disk, icon: "internaldrive", value: MonitorFormat.diskCapacity(sample.diskAvailable),
-                           detail: "可用 · \(diskUsage)总计 \(MonitorFormat.diskCapacity(sample.diskTotal))")
-                metricCard(.thermal, icon: "thermometer.medium", value: sample.thermal, detail: thermalDetail(sample.thermal))
-            }
+        // 两行共用等宽的弹性列，长容量说明可以折行，不能把同列的另一张卡片挤窄。
+        let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8, alignment: .topLeading), count: 2)
+        return LazyVGrid(columns: columns, spacing: 8) {
+            metricCard(.cpu, icon: "cpu", value: MonitorFormat.percent(sample.usagePercent(for: .cpu)),
+                       detail: "总使用率", gauge: sample.cpu)
+            metricCard(.memory, icon: "memorychip", value: MonitorFormat.percent(sample.usagePercent(for: .memory)),
+                       detail: MonitorFormat.memoryDetail(used: sample.memoryUsed, total: sample.memoryTotal))
+            metricCard(.disk, icon: "internaldrive", value: MonitorFormat.diskCapacity(sample.diskAvailable),
+                       detail: "可用 · \(diskUsage)总计 \(MonitorFormat.diskCapacity(sample.diskTotal))")
+            metricCard(.thermal, icon: "thermometer.medium", value: sample.thermal, detail: thermalDetail(sample.thermal))
         }
     }
 
@@ -451,9 +456,60 @@ struct DashboardView: View {
         .lineLimit(1)
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .modifier(CardSurface(fill: MonitorPalette.card))
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("dashboard-card-" + metric.rawValue)
+    }
+}
+
+// 表头与行共用列宽，窄浮层仅收缩指标名的空白，不会错开数字框、热状态菜单或末列开关。
+private enum AlertColumns {
+    static let threshold: CGFloat = 80
+    static let color: CGFloat = 50
+    static let toggle: CGFloat = 32
+}
+
+// 原生弹出按钮接受整列宽度，短等级名称也能拥有与百分比输入框对齐的可见边界和点击区。
+private struct ThermalThresholdMenu: NSViewRepresentable {
+    @Binding var selection: Int
+
+    func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        button.controlSize = .small
+        button.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        button.addItems(withTitles: MonitorSettings.thermalLevels)
+        button.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        button.setAccessibilityLabel("热状态提醒阈值")
+        button.setAccessibilityIdentifier("threshold-thermal")
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.choose(_:))
+        return button
+    }
+
+    // 宽度服从表格单元格，高度沿用系统小型控件，避免仅给文字外层留白而按钮本身仍缩窄。
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSPopUpButton, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? AlertColumns.threshold, height: nsView.intrinsicContentSize.height)
+    }
+
+    func updateNSView(_ button: NSPopUpButton, context: Context) {
+        context.coordinator.selection = $selection
+        button.isEnabled = context.environment.isEnabled
+        if button.indexOfSelectedItem != selection { button.selectItem(at: selection) }
+    }
+
+    // 保留系统菜单的键盘与 VoiceOver 行为，用户选择后直接更新两个入口共用的阈值。
+    @MainActor
+    final class Coordinator: NSObject {
+        var selection: Binding<Int>
+        init(selection: Binding<Int>) { self.selection = selection }
+
+        @objc func choose(_ sender: NSPopUpButton) {
+            guard sender.isEnabled, sender.indexOfSelectedItem >= 0 else { return }
+            selection.wrappedValue = sender.indexOfSelectedItem
+        }
     }
 }
 
@@ -469,43 +525,44 @@ private struct AlertRuleRow: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
+        let enabled = settings.isAlertEnabled(metric)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
                 Text(name).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
                 if metric == .thermal {
-                    Picker("热状态提醒阈值", selection: Binding(
+                    ThermalThresholdMenu(selection: Binding(
                         get: { settings.threshold(for: metric) },
                         set: { settings.setThreshold($0, for: metric) }
-                    )) {
-                        ForEach(MonitorSettings.thermalLevels.indices, id: \.self) { rank in
-                            Text(MonitorSettings.thermalLevels[rank]).tag(rank)
+                    ))
+                    .frame(width: AlertColumns.threshold)
+                    .disabled(!enabled)
+                } else {
+                    TextField("\(name)阈值", text: Binding(get: {
+                        draft ?? String(settings.threshold(for: metric))
+                    }, set: { text in
+                        draft = text
+                        if let percent = validPercent(text) { settings.setThreshold(percent, for: metric) }
+                    }))
+                    .focused($focused)
+                    .onSubmit { draft = nil }
+                    .accessibilityLabel("\(name)阈值（百分比）")
+                    .accessibilityIdentifier("threshold-\(metric.rawValue)")
+                    .frame(width: AlertColumns.threshold)
+                    // 有效百分比最多三位，后缀放在框内可和等级选择框对齐，长草稿编辑时让出文字空间。
+                    .overlay(alignment: .trailing) {
+                        if (draft?.count ?? 0) <= 3 {
+                            Text("%").foregroundStyle(MonitorPalette.secondary).padding(.trailing, 6)
+                                .allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
-                    .labelsHidden().accessibilityLabel("热状态提醒阈值")
-                    .accessibilityIdentifier("threshold-thermal")
-                    .frame(width: 84)
-                } else {
-                    HStack(spacing: 3) {
-                        TextField("\(name)阈值", text: Binding(get: {
-                            draft ?? String(settings.threshold(for: metric))
-                        }, set: { text in
-                            draft = text
-                            if let percent = validPercent(text) { settings.setThreshold(percent, for: metric) }
-                        }))
-                        .focused($focused)
-                        .onSubmit { draft = nil }
-                        .accessibilityLabel("\(name)阈值（百分比）")
-                        .accessibilityIdentifier("threshold-\(metric.rawValue)")
-                        .frame(width: 53)
-                        Text("%").foregroundStyle(MonitorPalette.secondary)
-                    }
-                    .frame(width: 84, alignment: .leading)
+                    .disabled(!enabled)
                 }
                 Button {
                     editingColor = editingColor == metric ? nil : metric
                 } label: {
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(Color(nsColor: settings.color(for: metric)))
+                        // 色块使用显式 sRGB，系统不会自动将它变淡；降低不透明度以显示此行尚不可编辑。
+                        .fill(Color(nsColor: settings.color(for: metric)).opacity(enabled ? 1 : 0.55))
                         .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.primary.opacity(0.45), lineWidth: 1))
                         .frame(width: 34, height: 16)
                 }
@@ -513,18 +570,39 @@ private struct AlertRuleRow: View {
                 .accessibilityLabel("\(name)提醒颜色")
                 .accessibilityValue(String(format: "#%06X", settings.rgb(for: metric)))
                 .accessibilityIdentifier("alert-color-\(metric.rawValue)")
-                .frame(width: 60)
+                .frame(width: AlertColumns.color)
+                .disabled(!enabled)
+                Toggle("启用\(name)提醒", isOn: Binding(
+                    get: { settings.isAlertEnabled(metric) },
+                    set: { settings.setAlertEnabled($0, for: metric) }
+                ))
+                .labelsHidden().toggleStyle(.switch)
+                .accessibilityLabel("启用\(name)提醒")
+                .accessibilityIdentifier("alert-enabled-\(metric.rawValue)")
+                .frame(width: AlertColumns.toggle)
             }
             .controlSize(.small)
-            if let draft, validPercent(draft) == nil {
+            if enabled, let draft, validPercent(draft) == nil {
                 Text("请输入 1 至 100 的整数。").font(.caption).foregroundStyle(MonitorPalette.warning)
             }
-            if editingColor == metric {
+            if enabled && editingColor == metric {
                 // 菜单栏浮层在外部窗口成为活动窗口后会关闭，因此调色控件直接放在色块下方。
                 AlertColorEditor(settings: settings, metric: metric, name: name)
             }
         }
         .onChange(of: focused) { if !$0 { draft = nil } }
+        .onChange(of: enabled) { isOn in
+            // 另一面板关闭提醒时也应丢弃未提交的草稿；下次开启直接使用最后有效的值。
+            if !isOn {
+                draft = nil
+                focused = false
+                if editingColor == metric { editingColor = nil }
+            }
+        }
+        .onChange(of: settings.threshold(for: metric)) { value in
+            // 另一入口刚写入有效值时显示最新数字；自己正在键入同一个数值时保留光标位置。
+            if let draft, validPercent(draft) != value { self.draft = nil }
+        }
     }
 
     // 百分比只接收整数，越界或尚未输入完整时保留此前有效设置。
@@ -574,6 +652,10 @@ private struct AlertColorEditor: View {
         .padding(8)
         .background(MonitorPalette.background, in: RoundedRectangle(cornerRadius: 5))
         .onChange(of: focused) { if !$0 { draft = nil } }
+        .onChange(of: settings.rgb(for: metric)) { value in
+            // 两处都展开调色器时，外部颜色变化应替换本地过时的十六进制草稿。
+            if let draft, parseRGB(draft) != value { self.draft = nil }
+        }
     }
 
     // 限制为六个十六进制数字，避免八位色值意外覆盖不透明度或截断通道。

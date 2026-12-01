@@ -74,6 +74,9 @@ final class MonitorSettings: ObservableObject {
     private static let defaultAlertRGB = 0xFF453A
     private let thresholdsKey = "loadThresholds"
     private let colorsKey = "loadColorsRGB"
+    // 另存逐项开关，关闭提醒仍能保留上次的阈值、颜色和菜单栏显示选择。
+    private let alertSwitchesKey = "loadAlertsEnabled"
+    @Published private var alertSwitches: [String: Bool]
     // 单独存储各项的覆盖值，修改颜色或恢复一项默认值时均不影响其他指标。
     @Published private var thresholds: [String: Int]
     @Published private var colors: [String: Int]
@@ -103,6 +106,11 @@ final class MonitorSettings: ObservableObject {
         selected = Set((defaults.stringArray(forKey: metricsKey) ?? []).compactMap(MenuMetric.init(rawValue:)))
         thresholds = Self.integerPreferences(defaults.dictionary(forKey: thresholdsKey))
         colors = Self.integerPreferences(defaults.dictionary(forKey: colorsKey))
+        // 旧版没有这个字段；损坏的显式开关按关闭处理，数字 1 不能被当作用户授权启用。
+        alertSwitches = (defaults.dictionary(forKey: alertSwitchesKey) ?? [:]).mapValues { value in
+            guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return false }
+            return number.boolValue
+        }
         refreshLogin()
     }
 
@@ -123,15 +131,31 @@ final class MonitorSettings: ObservableObject {
         }
     }
 
+    // 老版本仅存实际编辑过的覆盖值，因此缺少开关键时，仅延续有有效阈值或颜色的旧规则。
+    func isAlertEnabled(_ metric: MenuMetric) -> Bool {
+        guard metric != .network else { return false }
+        let key = metric.rawValue
+        if let enabled = alertSwitches[key] { return enabled }
+        if let threshold = thresholds[key], validThreshold(threshold, for: metric) { return true }
+        return colors[key].map { (0...0xFFFFFF).contains($0) } ?? false
+    }
+
+    // 明确保存 false，防止重启时已停用的旧规则被保留下来的阈值或颜色重新开启。
+    func setAlertEnabled(_ enabled: Bool, for metric: MenuMetric) {
+        guard metric != .network, enabled != isAlertEnabled(metric) else { return }
+        alertSwitches[metric.rawValue] = enabled
+        defaults.set(alertSwitches, forKey: alertSwitchesKey)
+    }
+
     // 按指标解析已保存的阈值，越界值回退到 90% 或“严重”。
     func threshold(for metric: MenuMetric) -> Int {
         if let value = thresholds[metric.rawValue], validThreshold(value, for: metric) { return value }
         return metric == .thermal ? 2 : 90
     }
 
-    // 编辑中出现的空值或越界值由界面提示，只允许有效规则进入持久偏好。
+    // 两处共享此写入口，另一处刚关掉提醒时，失焦提交也不能再覆盖有效阈值。
     func setThreshold(_ value: Int, for metric: MenuMetric) {
-        guard validThreshold(value, for: metric), value != threshold(for: metric) else { return }
+        guard isAlertEnabled(metric), validThreshold(value, for: metric), value != threshold(for: metric) else { return }
         thresholds[metric.rawValue] = value
         defaults.set(thresholds, forKey: thresholdsKey)
     }
@@ -150,15 +174,17 @@ final class MonitorSettings: ObservableObject {
                        blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
     }
 
-    // 色板与十六进制输入共用同一个写入口，非法或重复值不会触发界面刷新。
+    // 色板可能在开关关闭后才结束编辑，拒绝延迟提交以保留最后一次生效的颜色。
     func setRGB(_ value: Int, for metric: MenuMetric) {
-        guard metric != .network, (0...0xFFFFFF).contains(value), value != rgb(for: metric) else { return }
+        guard isAlertEnabled(metric), (0...0xFFFFFF).contains(value), value != rgb(for: metric) else { return }
         colors[metric.rawValue] = value
         defaults.set(colors, forKey: colorsKey)
     }
 
     // 用屏幕上四舍五入后的百分比判断等于或超过；缺样和系统未来新增的热等级均不告警。
     func isHigh(_ metric: MenuMetric, snapshot: MonitorSnapshot) -> Bool {
+        // 菜单栏、卡片和读屏共享同一判断，即使读数仍处于阈值之上也能立即停用提醒。
+        guard isAlertEnabled(metric) else { return false }
         let limit = threshold(for: metric)
         if metric == .thermal {
             guard let level = Self.thermalLevels.firstIndex(of: snapshot.thermal) else { return false }

@@ -183,6 +183,16 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         item.button?.toolTip = summary.isEmpty ? "诺娃监视器" : summary
     }
 
+    // 主页约占菜单栏所在屏幕宽度的三分之一，设置页则给分类栏与表格保留原本的操作空间。
+    static func popoverContentSize(inSettings: Bool, visibleSize: NSSize?) -> NSSize {
+        let preferred = inSettings ? NSSize(width: 470, height: 375) : NSSize(width: 414, height: 460)
+        guard let visibleSize else { return preferred }
+        let width = inSettings ? preferred.width : min(450, max(280, (visibleSize.width * 0.36).rounded()))
+        // visibleFrame 已扣除菜单栏和 Dock，再为浮层的系统边框、阴影与箭头预留间距。
+        return NSSize(width: min(width, max(1, visibleSize.width - 28)),
+                      height: min(preferred.height, max(1, visibleSize.height - 20)))
+    }
+
     @objc private func togglePopover() {
         guard popover == nil else { closePopover(); return }
         guard let button = item.button, button.window != nil else { return }
@@ -201,12 +211,17 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         }
         let host = NSHostingController(rootView: dashboard)
         popover.contentViewController = host
-        // 同一锚点上的设置需要容纳左右两栏，切换三个分类时保持尺寸和鼠标目标位置一致。
-        popoverLayout = navigation.$category.map { $0 != nil }.removeDuplicates().sink { [weak host, weak popover] inSettings in
-            let size = inSettings ? NSSize(width: 470, height: 375) : NSSize(width: 414, height: 460)
-            host?.preferredContentSize = size
-            popover?.contentSize = size
-        }
+        // 显示器变更和页面切换都要重新读取锚点所在屏幕，避免外接屏沿用主显示器的尺寸。
+        let screenChanges = NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+            .map { _ in () }.prepend(())
+        popoverLayout = navigation.$category.map { $0 != nil }.removeDuplicates()
+            .combineLatest(screenChanges)
+            .sink { [weak button, weak host, weak popover] inSettings, _ in
+                let screen = button?.window?.screen ?? NSScreen.main
+                let size = Self.popoverContentSize(inSettings: inSettings, visibleSize: screen?.visibleFrame.size)
+                host?.preferredContentSize = size
+                popover?.contentSize = size
+            }
         // 只有用户按下状态按钮才接管键盘；进程仍是后台策略，登录启动时不会执行这条路径。
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
