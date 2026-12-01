@@ -147,6 +147,16 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         appMenu.addItem(withTitle: "退出诺娃监视器", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
+        // 阈值和色值都支持键盘编辑；由当前文本框接收标准动作，也能直接粘贴十六进制颜色。
+        let editItem = NSMenuItem()
+        bar.addItem(editItem)
+        let editMenu = NSMenu(title: "编辑")
+        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+
         let windowItem = NSMenuItem()
         bar.addItem(windowItem)
         let windowMenu = NSMenu(title: "窗口")

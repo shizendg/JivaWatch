@@ -1,3 +1,5 @@
+// 颜色选择使用不透明的 sRGB，与菜单栏绘制和原型色值保持一致。
+import AppKit
 // 两种显示入口使用原生控件，共享系统键盘导航、VoiceOver 语义和同一份读数。
 import SwiftUI
 
@@ -63,6 +65,8 @@ struct DashboardView: View {
     let isPopover: Bool
     let openWindow: () -> Void
     @State private var showingFields = false
+    // 同时只展开当前指标的调色区域，紧凑浮层内仍能看出改的是哪一项。
+    @State private var editingColor: MenuMetric?
 
     init(metrics: MetricsStore, settings: MonitorSettings, isPopover: Bool, openWindow: @escaping () -> Void) {
         self.metrics = metrics
@@ -145,6 +149,7 @@ struct DashboardView: View {
                 Button("打开窗口", action: openWindow)
             }
             Button(showingFields ? "返回概览" : (isPopover ? "显示设置" : "菜单栏项目")) {
+                editingColor = nil
                 showingFields.toggle()
             }
         }
@@ -183,6 +188,34 @@ struct DashboardView: View {
             Text("菜单栏开启时，即使关闭全部指标，也会保留应用图标。")
                 .font(.caption)
                 .foregroundStyle(MonitorPalette.secondary)
+            alertSettings
+        }
+    }
+
+    // 提醒规则独立于是否常驻菜单栏，关闭某列后仍可配置其详情卡片的提示。
+    private var alertSettings: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("高负载提醒").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("达到阈值时，菜单栏读数和下方标签一起变为提醒色。")
+                .font(.caption).foregroundStyle(MonitorPalette.secondary)
+            VStack(spacing: 0) {
+                HStack {
+                    Text("指标").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("阈值").frame(width: 84, alignment: .leading)
+                    Text("提醒颜色").frame(width: 60)
+                }
+                .font(.caption).foregroundStyle(MonitorPalette.secondary)
+                .accessibilityHidden(true)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                ForEach([MenuMetric.cpu, .memory, .disk, .thermal]) { metric in
+                    Divider().overlay(MonitorPalette.rule)
+                    AlertRuleRow(settings: settings, metric: metric,
+                                 name: metric == .thermal ? "热状态" : fieldInfo(metric).name,
+                                 editingColor: $editingColor)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                }
+            }
+            .modifier(CardSurface(fill: MonitorPalette.card))
         }
     }
 
@@ -239,23 +272,20 @@ struct DashboardView: View {
 
     private var metricCards: some View {
         let sample = metrics.snapshot
-        let memoryPercent: Double? = sample.memoryUsed.flatMap { used in
-            sample.memoryTotal.flatMap { total in
-                total > 0 && used <= total ? Double(used) / Double(total) * 100 : nil
-            }
-        }
+        // 磁盘主值显示剩余容量，命中时补上已用百分比，用户能直接核对触发原因。
+        let diskUsage = settings.isHigh(.disk, snapshot: sample)
+            ? "已用 \(MonitorFormat.percent(sample.usagePercent(for: .disk))) · " : ""
         return VStack(spacing: 8) {
             HStack(spacing: 8) {
-                metricCard("CPU", icon: "cpu", value: MonitorFormat.percent(sample.cpu), detail: "总使用率",
-                           warning: (sample.cpu ?? 0) >= 85, gauge: sample.cpu)
-                metricCard("内存", icon: "memorychip", value: MonitorFormat.percent(memoryPercent),
+                metricCard(.cpu, icon: "cpu", value: MonitorFormat.percent(sample.usagePercent(for: .cpu)),
+                           detail: "总使用率", gauge: sample.cpu)
+                metricCard(.memory, icon: "memorychip", value: MonitorFormat.percent(sample.usagePercent(for: .memory)),
                            detail: MonitorFormat.memoryDetail(used: sample.memoryUsed, total: sample.memoryTotal))
             }
             HStack(spacing: 8) {
-                metricCard("磁盘", icon: "internaldrive", value: MonitorFormat.diskCapacity(sample.diskAvailable),
-                           detail: "可用 · 总计 \(MonitorFormat.diskCapacity(sample.diskTotal))")
-                metricCard("系统热状态", icon: "thermometer.medium", value: sample.thermal, detail: thermalDetail(sample.thermal),
-                           warning: ["严重", "危急"].contains(sample.thermal))
+                metricCard(.disk, icon: "internaldrive", value: MonitorFormat.diskCapacity(sample.diskAvailable),
+                           detail: "可用 · \(diskUsage)总计 \(MonitorFormat.diskCapacity(sample.diskTotal))")
+                metricCard(.thermal, icon: "thermometer.medium", value: sample.thermal, detail: thermalDetail(sample.thermal))
             }
         }
     }
@@ -271,11 +301,17 @@ struct DashboardView: View {
     }
 
     // 同一指标的名称、数值与单位合并为一个朗读元素，装饰图标不会打断读数。
-    private func metricCard(_ title: String, icon: String, value: String, detail: String,
-                            warning: Bool = false, gauge: Double? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(title).font(.system(size: 12, weight: .semibold))
+    private func metricCard(_ metric: MenuMetric, icon: String, value: String, detail: String,
+                            gauge: Double? = nil) -> some View {
+        let warning = settings.isHigh(metric, snapshot: metrics.snapshot)
+        let highlight = Color(nsColor: settings.color(for: metric))
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                Text(fieldInfo(metric).name).font(.system(size: 12, weight: .semibold))
+                if warning {
+                    Text(metric == .thermal ? "达到阈值" : "高负载")
+                        .font(.caption2).foregroundStyle(MonitorPalette.secondary)
+                }
                 Spacer()
                 Image(systemName: icon)
                     .font(.system(size: 10, weight: .semibold))
@@ -287,17 +323,19 @@ struct DashboardView: View {
             Text(value)
                 .font(.system(size: 21, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(warning ? MonitorPalette.warning : Color.white)
+                .foregroundStyle(warning ? highlight : Color.white)
             HStack(spacing: 5) {
                 if let gauge {
                     ProgressView(value: gauge, total: 100)
                         .progressViewStyle(.linear)
+                        .tint(warning ? highlight : MonitorPalette.download)
                         // 进度条只占一行说明文字的高度，首次 CPU 差分就绪时两列卡片不会错位。
                         .controlSize(.small)
                         .frame(width: 38, height: 8)
                         .accessibilityHidden(true)
                 }
                 Text(detail).font(.caption).foregroundStyle(MonitorPalette.secondary)
+                    .lineLimit(2)
             }
         }
         .lineLimit(1)
@@ -306,6 +344,153 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(CardSurface(fill: MonitorPalette.card))
         .accessibilityElement(children: .combine)
+    }
+}
+
+// 阈值与颜色都引用该行自己的指标，两处设置页可以同时打开并即时反映对方的修改。
+@MainActor
+private struct AlertRuleRow: View {
+    @ObservedObject var settings: MonitorSettings
+    let metric: MenuMetric
+    let name: String
+    @Binding var editingColor: MenuMetric?
+    // 编辑草稿只留在当前输入框，半截数字和颜色不会中断其他界面正在使用的提醒。
+    @State private var draft: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(name).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
+                if metric == .thermal {
+                    Picker("热状态提醒阈值", selection: Binding(
+                        get: { settings.threshold(for: metric) },
+                        set: { settings.setThreshold($0, for: metric) }
+                    )) {
+                        ForEach(MonitorSettings.thermalLevels.indices, id: \.self) { rank in
+                            Text(MonitorSettings.thermalLevels[rank]).tag(rank)
+                        }
+                    }
+                    .labelsHidden().accessibilityLabel("热状态提醒阈值")
+                    .accessibilityIdentifier("threshold-thermal")
+                    .frame(width: 84)
+                } else {
+                    HStack(spacing: 3) {
+                        TextField("\(name)阈值", text: Binding(get: {
+                            draft ?? String(settings.threshold(for: metric))
+                        }, set: { text in
+                            draft = text
+                            if let percent = validPercent(text) { settings.setThreshold(percent, for: metric) }
+                        }))
+                        .focused($focused)
+                        .onSubmit { draft = nil }
+                        .accessibilityLabel("\(name)阈值（百分比）")
+                        .accessibilityIdentifier("threshold-\(metric.rawValue)")
+                        .frame(width: 53)
+                        Text("%").foregroundStyle(MonitorPalette.secondary)
+                    }
+                    .frame(width: 84, alignment: .leading)
+                }
+                Button {
+                    editingColor = editingColor == metric ? nil : metric
+                } label: {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Color(nsColor: settings.color(for: metric)))
+                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                        .frame(width: 34, height: 16)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("\(name)提醒颜色")
+                .accessibilityValue(String(format: "#%06X", settings.rgb(for: metric)))
+                .accessibilityIdentifier("alert-color-\(metric.rawValue)")
+                .frame(width: 60)
+            }
+            .controlSize(.small)
+            if let draft, validPercent(draft) == nil {
+                Text("请输入 1 至 100 的整数。").font(.caption).foregroundStyle(MonitorPalette.warning)
+            }
+            if editingColor == metric {
+                // 菜单栏浮层在外部窗口成为活动窗口后会关闭，因此调色控件直接放在色块下方。
+                AlertColorEditor(settings: settings, metric: metric, name: name)
+            }
+        }
+        .onChange(of: focused) { if !$0 { draft = nil } }
+    }
+
+    // 百分比只接收整数，越界或尚未输入完整时保留此前有效设置。
+    private func validPercent(_ text: String) -> Int? {
+        guard !text.isEmpty, text.allSatisfy(\.isNumber), let value = Int(text),
+              (1...100).contains(value) else { return nil }
+        return value
+    }
+}
+
+// 用十六进制可准确复用指定颜色，三个 sRGB 滑杆则支持直接挑选并预览。
+@MainActor
+private struct AlertColorEditor: View {
+    @ObservedObject var settings: MonitorSettings
+    let metric: MenuMetric
+    let name: String
+    @State private var draft: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("十六进制").foregroundStyle(MonitorPalette.secondary)
+                TextField("#RRGGBB", text: Binding(get: {
+                    draft ?? String(format: "#%06X", settings.rgb(for: metric))
+                }, set: { text in
+                    draft = text
+                    if let color = parseRGB(text) { settings.setRGB(color, for: metric) }
+                }))
+                .font(.system(.caption, design: .monospaced))
+                .frame(width: 85)
+                .focused($focused)
+                .onSubmit { draft = nil }
+                .accessibilityLabel("\(name)十六进制颜色")
+                .accessibilityIdentifier("alert-hex-\(metric.rawValue)")
+            }
+            if let draft, parseRGB(draft) == nil {
+                Text("请输入六位十六进制色值，例如 #FF453A。")
+                    .foregroundStyle(MonitorPalette.warning)
+            }
+            channel("红", shift: 16, tint: .red)
+            channel("绿", shift: 8, tint: .green)
+            channel("蓝", shift: 0, tint: .blue)
+        }
+        .font(.caption)
+        .controlSize(.small)
+        .padding(8)
+        .background(MonitorPalette.background, in: RoundedRectangle(cornerRadius: 5))
+        .onChange(of: focused) { if !$0 { draft = nil } }
+    }
+
+    // 限制为六个十六进制数字，避免八位色值意外覆盖不透明度或截断通道。
+    private func parseRGB(_ text: String) -> Int? {
+        let digits = text.hasPrefix("#") ? text.dropFirst() : text[...]
+        guard digits.count == 6, digits.allSatisfy(\.isHexDigit) else { return nil }
+        return Int(digits, radix: 16)
+    }
+
+    // 每次拖动只替换对应的八位分量；另外两个分量从最新偏好读取，以保留另一入口的编辑。
+    private func channel(_ label: String, shift: Int, tint: Color) -> some View {
+        let value = (settings.rgb(for: metric) >> shift) & 0xff
+        return HStack(spacing: 8) {
+            Text(label)
+            Slider(value: Binding(get: {
+                Double((settings.rgb(for: metric) >> shift) & 0xff)
+            }, set: { component in
+                draft = nil
+                let otherChannels = settings.rgb(for: metric) & ~(0xff << shift)
+                settings.setRGB(otherChannels | (Int(component.rounded()) << shift), for: metric)
+            }), in: 0...255, step: 1)
+            .tint(tint)
+            .accessibilityLabel("\(name)提醒颜色，\(label)色分量")
+            .accessibilityValue(String(value))
+            Text(String(value)).monospacedDigit().frame(width: 26, alignment: .trailing)
+                .accessibilityHidden(true)
+        }
     }
 }
 

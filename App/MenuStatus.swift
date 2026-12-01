@@ -10,6 +10,8 @@ private struct MenuColumn: Equatable {
     let bottom: String
     let isNetwork: Bool
     let spoken: String
+    // 把颜色放进列的比较值，读数没变时修改提醒色也会触发重绘。
+    var alertInk: NSColor? = nil
 
     // 列宽同时决定文字中心和分隔线的位置，首尾收边时仍按完整的列排列。
     var width: CGFloat { isNetwork ? 68 : 34 }
@@ -18,8 +20,9 @@ private struct MenuColumn: Equatable {
     var trailingTrim: CGFloat { isNetwork ? 11 : 4 }
 
     // 数值在上便于横向扫读，下方短标签与辅助功能使用的中文名称可分别表达。
-    static func metric(_ label: String, value: String, spokenName: String) -> Self {
-        Self(top: value, bottom: label, isNetwork: false, spoken: "\(spokenName) \(value)")
+    static func metric(_ label: String, value: String, spokenName: String, alertInk: NSColor?) -> Self {
+        let state = alertInk == nil ? "" : "，达到阈值"
+        return Self(top: value, bottom: label, isNetwork: false, spoken: "\(spokenName) \(value)\(state)", alertInk: alertInk)
     }
 }
 
@@ -69,8 +72,10 @@ private final class StatusReadout: NSView {
                 drawLine(column.top, in: row, centerY: middle + 4.75, size: 9, weight: .medium, ink: ink)
                 drawLine(column.bottom, in: row, centerY: middle - 4.75, size: 9, weight: .medium, ink: ink)
             } else {
-                drawLine(column.top, in: cell, centerY: middle + 4.25, size: 10.5, weight: .semibold, ink: ink, centered: true)
-                drawLine(column.bottom, in: cell, centerY: middle - 5.25, size: 7, weight: .medium, ink: ink, centered: true)
+                // 两行共享该指标的状态色，分隔线和相邻项继续随菜单栏外观取色。
+                let textColor = column.alertInk ?? ink
+                drawLine(column.top, in: cell, centerY: middle + 4.25, size: 10.5, weight: .semibold, ink: textColor, centered: true)
+                drawLine(column.bottom, in: cell, centerY: middle - 5.25, size: 7, weight: .medium, ink: textColor, centered: true)
             }
             x += column.width
         }
@@ -149,17 +154,16 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         // 把需要逐行读取的网速放在末尾，其他数值横向对齐。设置仍按原有标识保存。
         let displayOrder: [MenuMetric] = [.cpu, .memory, .disk, .thermal, .network]
         readout.columns = displayOrder.filter(settings.enabled).map { metric in
+            let alertInk = settings.isHigh(metric, snapshot: snapshot) ? settings.color(for: metric) : nil
             switch metric {
             case .cpu:
-                return .metric("CPU", value: MonitorFormat.percent(snapshot.cpu), spokenName: "CPU")
+                return .metric("CPU", value: MonitorFormat.percent(snapshot.usagePercent(for: metric)), spokenName: "CPU", alertInk: alertInk)
             case .memory:
-                let usage = partPercent(snapshot.memoryUsed, of: snapshot.memoryTotal)
-                return .metric("MEM", value: MonitorFormat.percent(usage), spokenName: "内存")
+                return .metric("MEM", value: MonitorFormat.percent(snapshot.usagePercent(for: metric)), spokenName: "内存", alertInk: alertInk)
             case .disk:
-                let free = partPercent(snapshot.diskAvailable, of: snapshot.diskTotal)
-                return .metric("DISK", value: MonitorFormat.percent(free.map { 100 - $0 }), spokenName: "磁盘")
+                return .metric("DISK", value: MonitorFormat.percent(snapshot.usagePercent(for: metric)), spokenName: "磁盘", alertInk: alertInk)
             case .thermal:
-                return .metric("热状态", value: snapshot.thermal, spokenName: "系统热状态")
+                return .metric("热状态", value: snapshot.thermal, spokenName: "系统热状态", alertInk: alertInk)
             case .network:
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
@@ -171,11 +175,6 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         let summary = readout.columns.map(\.spoken).joined(separator: "，")
         item.button?.setAccessibilityValue(summary)
         item.button?.toolTip = summary.isEmpty ? "诺娃监视器" : summary
-    }
-
-    private func partPercent(_ part: UInt64?, of total: UInt64?) -> Double? {
-        guard let part, let total, total > 0, part <= total else { return nil }
-        return Double(part) / Double(total) * 100
     }
 
     @objc private func togglePopover() {

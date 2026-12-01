@@ -1,3 +1,5 @@
+// 菜单栏和详情要用同一组 sRGB 分量绘制，避免系统外观改变用户指定的警示色。
+import AppKit
 // 显示偏好只保存在本应用的沙盒里，两处设置界面共享同一个可观察对象。
 import Combine
 import Foundation
@@ -10,12 +12,43 @@ enum MenuMetric: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+extension MonitorSnapshot {
+    // 窗口、菜单栏和阈值共用同一个百分比，避免把磁盘可用率当成已用率。
+    func usagePercent(for metric: MenuMetric) -> Double? {
+        switch metric {
+        case .cpu:
+            guard let cpu, (0...100).contains(cpu) else { return nil }
+            return cpu
+        case .memory:
+            return percent(memoryUsed, of: memoryTotal)
+        case .disk:
+            return percent(diskAvailable, of: diskTotal).map { 100 - $0 }
+        case .network, .thermal:
+            return nil
+        }
+    }
+
+    // 缺少容量、总量为零或分子大于总量时保留缺样语义，避免显示虚假的高负载。
+    private func percent(_ part: UInt64?, of total: UInt64?) -> Double? {
+        guard let part, let total, total > 0, part <= total else { return nil }
+        return Double(part) / Double(total) * 100
+    }
+}
+
 /// 所有窗口和菜单栏都在主线程观察状态，集中写入可避免两处开关互相覆盖。
 @MainActor
 final class MonitorSettings: ObservableObject {
     private let defaults: UserDefaults
     private let visibilityKey = "menuVisible"
     private let metricsKey = "menuMetrics"
+    // 热状态按系统等级的顺序比较；存储序号可让阈值与面板的显示文字分别维护。
+    static let thermalLevels = ["正常", "升高", "严重", "危急"]
+    private static let defaultAlertRGB = 0xFF453A
+    private let thresholdsKey = "loadThresholds"
+    private let colorsKey = "loadColorsRGB"
+    // 单独存储各项的覆盖值，修改颜色或恢复一项默认值时均不影响其他指标。
+    @Published private var thresholds: [String: Int]
+    @Published private var colors: [String: Int]
 
     // 独立保存总开关，暂时隐藏菜单栏时仍能保留原来的逐项选择。
     @Published var menuVisible: Bool {
@@ -34,11 +67,75 @@ final class MonitorSettings: ObservableObject {
         // 注册默认值只填补缺失键；空数组表示用户明确选择只显示图标。
         defaults.register(defaults: [
             visibilityKey: true,
-            metricsKey: [MenuMetric.cpu.rawValue, MenuMetric.memory.rawValue, MenuMetric.network.rawValue]
+            metricsKey: MenuMetric.allCases.map(\.rawValue)
         ])
         menuVisible = defaults.bool(forKey: visibilityKey)
         selected = Set((defaults.stringArray(forKey: metricsKey) ?? []).compactMap(MenuMetric.init(rawValue:)))
+        thresholds = Self.integerPreferences(defaults.dictionary(forKey: thresholdsKey))
+        colors = Self.integerPreferences(defaults.dictionary(forKey: colorsKey))
         refreshLogin()
+    }
+
+    // 逐项读取，遇到旧格式或损坏的属性只回退该字段；布尔值不能被当作整数 0 或 1。
+    private static func integerPreferences(_ values: [String: Any]?) -> [String: Int] {
+        (values ?? [:]).compactMapValues { value in
+            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+            return value as? Int
+        }
+    }
+
+    // 百分比从 1 起，热状态从“正常”的序号 0 起；网速没有负载规则。
+    private func validThreshold(_ value: Int, for metric: MenuMetric) -> Bool {
+        switch metric {
+        case .cpu, .memory, .disk: return (1...100).contains(value)
+        case .thermal: return Self.thermalLevels.indices.contains(value)
+        case .network: return false
+        }
+    }
+
+    // 按指标解析已保存的阈值，越界值回退到 90% 或“严重”。
+    func threshold(for metric: MenuMetric) -> Int {
+        if let value = thresholds[metric.rawValue], validThreshold(value, for: metric) { return value }
+        return metric == .thermal ? 2 : 90
+    }
+
+    // 编辑中出现的空值或越界值由界面提示，只允许有效规则进入持久偏好。
+    func setThreshold(_ value: Int, for metric: MenuMetric) {
+        guard validThreshold(value, for: metric), value != threshold(for: metric) else { return }
+        thresholds[metric.rawValue] = value
+        defaults.set(thresholds, forKey: thresholdsKey)
+    }
+
+    // 每项用不透明的 24 位 sRGB 保存；非法旧值回退为原型默认的红色。
+    func rgb(for metric: MenuMetric) -> Int {
+        let stored = colors[metric.rawValue]
+        return stored.flatMap { (0...0xFFFFFF).contains($0) ? $0 : nil } ?? Self.defaultAlertRGB
+    }
+
+    // 菜单与卡片取同一个 sRGB 值；系统外观切换不会改写用户选定的颜色。
+    func color(for metric: MenuMetric) -> NSColor {
+        let rgb = rgb(for: metric)
+        return NSColor(srgbRed: CGFloat(rgb >> 16) / 255,
+                       green: CGFloat(rgb >> 8 & 0xFF) / 255,
+                       blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
+    }
+
+    // 色板与十六进制输入共用同一个写入口，非法或重复值不会触发界面刷新。
+    func setRGB(_ value: Int, for metric: MenuMetric) {
+        guard metric != .network, (0...0xFFFFFF).contains(value), value != rgb(for: metric) else { return }
+        colors[metric.rawValue] = value
+        defaults.set(colors, forKey: colorsKey)
+    }
+
+    // 用屏幕上四舍五入后的百分比判断等于或超过；缺样和系统未来新增的热等级均不告警。
+    func isHigh(_ metric: MenuMetric, snapshot: MonitorSnapshot) -> Bool {
+        let limit = threshold(for: metric)
+        if metric == .thermal {
+            guard let level = Self.thermalLevels.firstIndex(of: snapshot.thermal) else { return false }
+            return level >= limit
+        }
+        guard let percent = snapshot.usagePercent(for: metric) else { return false }
+        return Int(percent.rounded()) >= limit
     }
 
     func enabled(_ metric: MenuMetric) -> Bool { selected.contains(metric) }
