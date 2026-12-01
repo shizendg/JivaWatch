@@ -4,68 +4,92 @@ import SwiftUI
 // 状态项跟随采样和偏好刷新，关闭详情不会中断后台采样。
 import Combine
 
-/// 每列预留固定宽度，网络数字变化时不会挤动相邻的系统状态项。
+/// 保留两行显示文本和完整的语音描述，紧凑标签仍可通过悬停与 VoiceOver 读懂。
 private struct MenuColumn: Equatable {
-    let text: String
-    let secondLine: String?
-    let width: CGFloat
+    let top: String
+    let bottom: String
+    let isNetwork: Bool
     let spoken: String
 
-    init(_ text: String, secondLine: String? = nil, width: CGFloat, spoken: String? = nil) {
-        self.text = text
-        self.secondLine = secondLine
-        self.width = width
-        self.spoken = spoken ?? text
-    }
+    // 网速两行都含方向、数值和单位，单独使用较宽的固定列，采样刷新不会推动其他状态项。
+    var width: CGFloat { isNetwork ? 68 : 34 }
 
-    // 四、五项时把名称与值叠为两行；每列预留完整百分比，读数变化不触发状态项重新排位。
-    static func metric(_ name: String, value: String, compact: Bool, spokenName: String? = nil) -> Self {
-        let spoken = "\(spokenName ?? name) \(value)"
-        return compact
-            ? Self(name, secondLine: value, width: 30, spoken: spoken)
-            : Self("\(name) \(value)", width: name == "热" ? 50 : 59, spoken: spoken)
+    // 数值在上便于横向扫读，下方短标签与辅助功能使用的中文名称可分别表达。
+    static func metric(_ label: String, value: String, spokenName: String) -> Self {
+        Self(top: value, bottom: label, isNetwork: false, spoken: "\(spokenName) \(value)")
     }
 }
 
 /// 只绘制图标和读数，事件与 VoiceOver 入口仍由原生 NSStatusBarButton 统一负责。
 @MainActor
 private final class StatusReadout: NSView {
+    // 首尾预留内边距，列间分隔线单独占宽以免侵入百分号。
+    private let edgeInset: CGFloat = 3
+    private let dividerWidth: CGFloat = 1
     var columns: [MenuColumn] = [] {
         didSet { if oldValue != columns { needsDisplay = true } }
     }
 
-    var requiredWidth: CGFloat { columns.reduce(24) { $0 + $1.width } }
+    var requiredWidth: CGFloat {
+        guard !columns.isEmpty else { return 24 }
+        return columns.reduce(2 * edgeInset) { $0 + $1.width } + CGFloat(columns.count - 1) * dividerWidth
+    }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draw(_ dirtyRect: NSRect) {
         let middle = bounds.midY
-        NSColor.labelColor.setFill()
-        // 按高度区分四根柱，浅色、深色和高对比度菜单栏都沿用系统文字颜色。
-        for (index, height) in [CGFloat(6), 12, 9, 15].enumerated() {
-            let frame = NSRect(x: CGFloat(4 + index * 4), y: middle - 7.5, width: 2.7, height: height)
-            NSBezierPath(roundedRect: frame, xRadius: 1.2, yRadius: 1.2).fill()
+        // 沿用系统当前菜单栏的前景色，按住高亮按钮时文字与分隔线一起切换对比度。
+        let ink: NSColor = (superview as? NSStatusBarButton)?.isHighlighted == true ? .selectedMenuItemTextColor : .labelColor
+        if columns.isEmpty {
+            ink.setFill()
+            // 指标全关仍需提供可点击的入口，此时用整个状态项居中承载应用的四柱图标。
+            for (index, height) in [CGFloat(6), 12, 9, 15].enumerated() {
+                let x = bounds.midX - 7.5 + CGFloat(index * 4)
+                let frame = NSRect(x: x, y: middle - 7.5, width: 2.7, height: height)
+                NSBezierPath(roundedRect: frame, xRadius: 1.2, yRadius: 1.2).fill()
+            }
+            return
         }
-        var x: CGFloat = 23
-        for column in columns {
-            if let second = column.secondLine {
-                drawLine(column.text, x: x, centerY: middle + 4.7, size: 9)
-                drawLine(second, x: x, centerY: middle - 4.7, size: 9)
+        var x = bounds.minX + edgeInset
+        for (index, column) in columns.enumerated() {
+            if index > 0 {
+                ink.withAlphaComponent(0.45).setFill()
+                NSBezierPath(rect: NSRect(x: x, y: middle - 7, width: dividerWidth, height: 14)).fill()
+                x += dividerWidth
+            }
+            let cell = NSRect(x: x, y: bounds.minY, width: column.width, height: bounds.height)
+            if column.isNetwork {
+                // 两个箭头共用左边界，数值位数变化不会让每行的起点移动。
+                let row = cell.insetBy(dx: 3, dy: 0)
+                drawLine(column.top, in: row, centerY: middle + 4.75, size: 9, weight: .medium, ink: ink)
+                drawLine(column.bottom, in: row, centerY: middle - 4.75, size: 9, weight: .medium, ink: ink)
             } else {
-                drawLine(column.text, x: x, centerY: middle, size: 11)
+                drawLine(column.top, in: cell, centerY: middle + 4.25, size: 10.5, weight: .semibold, ink: ink, centered: true)
+                drawLine(column.bottom, in: cell, centerY: middle - 5.25, size: 7, weight: .medium, ink: ink, centered: true)
             }
             x += column.width
         }
     }
 
-    private func drawLine(_ text: String, x: CGFloat, centerY: CGFloat, size: CGFloat) {
+    // 系统字体按实际语言和字符回退；极长的网速只缩放本行，完整单位和兄弟列的位置都能保留。
+    private func drawLine(_ text: String, in row: NSRect, centerY: CGFloat, size: CGFloat,
+                          weight: NSFont.Weight, ink: NSColor, centered: Bool = false) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
         let style: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium),
-            .foregroundColor: NSColor.labelColor
+            .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight),
+            .foregroundColor: ink
         ]
         let string = text as NSString
-        string.draw(at: NSPoint(x: x, y: centerY - string.size(withAttributes: style).height / 2),
-                    withAttributes: style)
+        let measured = string.size(withAttributes: style)
+        let scale = measured.width > row.width ? row.width / measured.width : 1
+        let x = centered ? row.midX - measured.width * scale / 2 : row.minX
+        // 缩放已测量的字形可以精确容纳长单位；重新选择小字号时，系统的字距也会变化。
+        context.saveGState()
+        context.translateBy(x: x, y: centerY - measured.height * scale / 2)
+        context.scaleBy(x: scale, y: scale)
+        string.draw(at: .zero, withAttributes: style)
+        context.restoreGState()
     }
 }
 
@@ -113,32 +137,25 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     }
 
     private func updateReadout(_ snapshot: MonitorSnapshot) {
-        // 快捷读数采用与详情相同的单位，只在顶部将磁盘换算为已用比例。
-        let selected = MenuMetric.allCases.filter(settings.enabled)
-        let compact = selected.count >= 4
-        readout.columns = selected.map { metric in
+        // 把需要逐行读取的网速放在末尾，其他数值横向对齐。设置仍按原有标识保存。
+        let displayOrder: [MenuMetric] = [.cpu, .memory, .disk, .thermal, .network]
+        readout.columns = displayOrder.filter(settings.enabled).map { metric in
             switch metric {
             case .cpu:
-                return .metric("CPU", value: MonitorFormat.percent(snapshot.cpu), compact: compact)
+                return .metric("CPU", value: MonitorFormat.percent(snapshot.cpu), spokenName: "CPU")
             case .memory:
                 let usage = partPercent(snapshot.memoryUsed, of: snapshot.memoryTotal)
-                return .metric("内存", value: MonitorFormat.percent(usage), compact: compact)
+                return .metric("MEM", value: MonitorFormat.percent(usage), spokenName: "内存")
             case .disk:
                 let free = partPercent(snapshot.diskAvailable, of: snapshot.diskTotal)
-                return .metric("磁盘", value: MonitorFormat.percent(free.map { 100 - $0 }), compact: compact)
+                return .metric("DISK", value: MonitorFormat.percent(free.map { 100 - $0 }), spokenName: "磁盘")
             case .thermal:
-                return .metric("热", value: snapshot.thermal, compact: compact, spokenName: "系统热状态")
+                return .metric("热状态", value: snapshot.thermal, spokenName: "系统热状态")
             case .network:
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
                 let spoken = "\(snapshot.networkState)，上传 \(up)，下载 \(down)"
-                if compact {
-                    // 箭头指示每秒速率，紧凑模式省略重复的 /s；悬停和 VoiceOver 保留完整单位。
-                    let shortUp = up.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "/s", with: "")
-                    let shortDown = down.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "/s", with: "")
-                    return MenuColumn("↑\(shortUp)", secondLine: "↓\(shortDown)", width: 48, spoken: spoken)
-                }
-                return MenuColumn("↑ \(up)", secondLine: "↓ \(down)", width: 66, spoken: spoken)
+                return MenuColumn(top: "↑ \(up)", bottom: "↓ \(down)", isNetwork: true, spoken: spoken)
             }
         }
         if item.length != readout.requiredWidth { item.length = readout.requiredWidth }
