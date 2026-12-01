@@ -11,8 +11,8 @@ private struct MenuColumn: Equatable {
     let isNetwork: Bool
     let spoken: String
 
-    // 网速两行都含方向、数值和单位，单独使用较宽的固定列，采样刷新不会推动其他状态项。
-    var width: CGFloat { isNetwork ? 68 : 34 }
+    // 百分比按常见两位数预留空间，网速可容纳方向和每秒单位；较长读数在绘制时缩放。
+    var width: CGFloat { isNetwork ? 54 : 27 }
 
     // 数值在上便于横向扫读，下方短标签与辅助功能使用的中文名称可分别表达。
     static func metric(_ label: String, value: String, spokenName: String) -> Self {
@@ -23,8 +23,8 @@ private struct MenuColumn: Equatable {
 /// 只绘制图标和读数，事件与 VoiceOver 入口仍由原生 NSStatusBarButton 统一负责。
 @MainActor
 private final class StatusReadout: NSView {
-    // 首尾预留内边距，列间分隔线单独占宽以免侵入百分号。
-    private let edgeInset: CGFloat = 3
+    // 系统高亮背景本身带有圆弧端部，文字两端各留 1 pt，避免两端重复留白。
+    private let edgeInset: CGFloat = 1
     private let dividerWidth: CGFloat = 1
     var columns: [MenuColumn] = [] {
         didSet { if oldValue != columns { needsDisplay = true } }
@@ -61,7 +61,7 @@ private final class StatusReadout: NSView {
             let cell = NSRect(x: x, y: bounds.minY, width: column.width, height: bounds.height)
             if column.isNetwork {
                 // 两个箭头共用左边界，数值位数变化不会让每行的起点移动。
-                let row = cell.insetBy(dx: 3, dy: 0)
+                let row = cell.insetBy(dx: 1.5, dy: 0)
                 drawLine(column.top, in: row, centerY: middle + 4.75, size: 9, weight: .medium, ink: ink)
                 drawLine(column.bottom, in: row, centerY: middle - 4.75, size: 9, weight: .medium, ink: ink)
             } else {
@@ -155,7 +155,8 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
                 let spoken = "\(snapshot.networkState)，上传 \(up)，下载 \(down)"
-                return MenuColumn(top: "↑ \(up)", bottom: "↓ \(down)", isNetwork: true, spoken: spoken)
+                // 箭头后用窄空格，给长单位留出位置，辅助功能仍读出完整方向和速率。
+                return MenuColumn(top: "↑\u{2009}\(up)", bottom: "↓\u{2009}\(down)", isNetwork: true, spoken: spoken)
             }
         }
         if item.length != readout.requiredWidth { item.length = readout.requiredWidth }
