@@ -48,6 +48,9 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     private let settings = MonitorSettings()
     private var status: MenuStatus?
     private var mainWindow: NSWindowController?
+    // 主窗口保留自己的导航，浮层切换分类时只会同步实际偏好。
+    private let windowNavigation = DashboardNavigation()
+    private var titlebarChanges: AnyCancellable?
     // 独立保留订阅，关窗时仍可从浮层修改偏好，下次开窗直接使用新值。
     private var appearanceChanges: AnyCancellable?
     private var finishedLaunching = false
@@ -131,8 +134,10 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     @objc private func openWindow() {
         status?.closePopover()
         NSApp.setActivationPolicy(.regular)
+        // 从访达、程序坞或浮层显式打开都从主页继续采样，包括已经位于设置页的窗口。
+        windowNavigation.category = nil
         if mainWindow == nil {
-            let view = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
+            let view = DashboardView(metrics: metrics, settings: settings, navigation: windowNavigation, isPopover: false) { [weak self] in
                 self?.openWindow()
             }
             // 先由系统把原有正文尺寸换算成整窗尺寸，材质延伸后仍为读数保留相同的首屏空间。
@@ -169,6 +174,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             // 直接限制原生窗口外框，交互缩放时才能守住 500 × 355 点的正文空间。
             window.minSize = NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 500, height: 355),
                                                 styleMask: titledStyle).size
+            installTitlebarNavigation(in: window)
             window.center()
             window.delegate = self
             mainWindow = NSWindowController(window: window)
@@ -180,9 +186,48 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         window.makeKeyAndOrderFront(nil)
     }
 
+    // 把动作放在原生标题栏的右端，窗口拖动、系统按钮和正文安全区域仍由 AppKit 管理。
+    private func installTitlebarNavigation(in window: NSWindow) {
+        let accessory = NSTitlebarAccessoryViewController()
+        accessory.layoutAttribute = .right
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 52, height: 28))
+        let button = NSButton(title: "", target: self, action: #selector(toggleWindowSettings))
+        button.isBordered = false
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.setAccessibilityIdentifier("window-navigation")
+        container.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -10),
+            button.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            button.widthAnchor.constraint(greaterThanOrEqualToConstant: 32),
+            button.heightAnchor.constraint(equalToConstant: 26)
+        ])
+        accessory.view = container
+        window.addTitlebarAccessoryViewController(accessory)
+        // 同一按钮在返回后仍能接收键盘焦点；只有进入或离开设置时才更新图标与读屏名称。
+        titlebarChanges = windowNavigation.$category.map { $0 != nil }.removeDuplicates().sink { [weak window, weak button, weak container] inSettings in
+            guard let window, let button, let container else { return }
+            // 在原生标题内标明设置页，读屏可区分页面，同时保持标题栏原有的单行高度。
+            window.title = inSettings ? "诺娃监视器 · 设置" : "诺娃监视器"
+            button.title = inSettings ? "主页" : ""
+            button.image = NSImage(systemSymbolName: inSettings ? "chevron.backward" : "gearshape",
+                                   accessibilityDescription: nil)
+            button.imagePosition = inSettings ? .imageLeading : .imageOnly
+            let actionName = inSettings ? "返回主页" : "打开设置"
+            button.setAccessibilityLabel(actionName)
+            button.toolTip = actionName
+            container.setFrameSize(NSSize(width: inSettings ? 77 : 52, height: container.frame.height))
+        }
+    }
+
+    @objc private func toggleWindowSettings() {
+        windowNavigation.category = windowNavigation.category == nil ? .general : nil
+    }
+
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, window === mainWindow?.window else { return }
         status?.closePopover()
+        titlebarChanges = nil
         mainWindow = nil
         NSApp.setActivationPolicy(.accessory)
     }

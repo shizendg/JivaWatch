@@ -66,69 +66,178 @@ enum MonitorPalette {
     }
 }
 
-// 两个入口各自记住正在浏览的页，读数与配置则由宿主统一持有，关窗不会中断采集。
+// 分类只决定当前面板的导航，使用稳定标识可让列表选择在每秒采样时保持不变。
+enum SettingsCategory: String, CaseIterable, Identifiable {
+    case general, menu, alerts
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .general: return "常规"
+        case .menu: return "菜单栏"
+        case .alerts: return "高负载提醒"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: return "slider.horizontal.3"
+        case .menu: return "menubar.rectangle"
+        case .alerts: return "waveform.path.ecg"
+        }
+    }
+}
+
+// 每个窗口或浮层单独持有一份导航，重新打开从主页开始，切换页面不会中断共享采样。
+@MainActor
+final class DashboardNavigation: ObservableObject {
+    @Published var category: SettingsCategory? = nil
+}
+
 @MainActor
 struct DashboardView: View {
     @ObservedObject var metrics: MetricsStore
     @ObservedObject var settings: MonitorSettings
+    @ObservedObject var navigation: DashboardNavigation
     let isPopover: Bool
     let openWindow: () -> Void
-    @State private var showingFields = false
-    // 同时只展开当前指标的调色区域，紧凑浮层内仍能看出改的是哪一项。
+    // 色值和阈值由两处共享，当前展开的编辑器及键盘焦点只属于本面板。
     @State private var editingColor: MenuMetric?
+    @FocusState private var sidebarFocused: Bool
 
-    init(metrics: MetricsStore, settings: MonitorSettings, isPopover: Bool, openWindow: @escaping () -> Void) {
+    init(metrics: MetricsStore, settings: MonitorSettings, navigation: DashboardNavigation,
+         isPopover: Bool, openWindow: @escaping () -> Void) {
         self.metrics = metrics
         self.settings = settings
+        self.navigation = navigation
         self.isPopover = isPopover
         self.openWindow = openWindow
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            if !isPopover { windowPreferences }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 11) {
-                    navigation
-                    if showingFields {
-                        fields
-                    } else {
-                        network
-                        metricCards
-                        HStack {
-                            Text("本机采样")
-                            Spacer()
-                            Text(metrics.snapshot.history.isEmpty ? "等待首个采样" :
-                                 (metrics.snapshot.networkState == "采样中" ? "正在建立采样基线" : "每秒更新"))
-                        }
-                        .font(.caption)
-                        .foregroundStyle(MonitorPalette.secondary)
-                    }
-                }
-                .padding(isPopover ? 15 : 18)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // 主窗口使用原生标题栏操作；浮层自行保留固定入口，让读数与设置可分别滚动。
+            if isPopover { popoverHeader }
+            if let category = navigation.category {
+                settingsPage(category)
+            } else {
+                home
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // 根视图保持透明，宿主负责玻璃材质，开关和键盘焦点继承 Mac 的强调色。
         .foregroundStyle(.primary)
+        .onChange(of: navigation.category) { _ in editingColor = nil }
     }
 
-    // 登录授权可能在系统设置中变化；开关读取服务状态，错误说明保留在操作入口旁。
-    private var windowPreferences: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            HStack(spacing: 18) {
-                Spacer(minLength: 0)
-                Toggle("登录时自动启动", isOn: Binding(get: { settings.loginEnabled }, set: { settings.setLogin($0) }))
-                    .disabled(settings.loginBusy)
-                Toggle("在菜单栏显示", isOn: $settings.menuVisible)
+    private var popoverHeader: some View {
+        HStack(spacing: 8) {
+            if navigation.category != nil {
+                Text("设置").font(.headline).accessibilityAddTraits(.isHeader)
             }
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .font(.system(size: 12))
+            Spacer()
+            if navigation.category == nil {
+                Button("打开窗口", action: openWindow)
+                    .controlSize(.small)
+                Button {
+                    navigation.category = .general
+                } label: {
+                    Image(systemName: "gearshape").font(.system(size: 17))
+                        .frame(width: 30, height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("打开设置")
+                .accessibilityIdentifier("open-settings")
+                .help("打开设置")
+            } else {
+                Button {
+                    navigation.category = nil
+                } label: {
+                    Label("主页", systemImage: "chevron.left").labelStyle(.titleAndIcon)
+                        .frame(minHeight: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("返回主页")
+                .accessibilityIdentifier("return-home")
+            }
+        }
+        .padding(.horizontal, 15)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+
+    // 主页通过区域名称供辅助功能定位，网速卡片直接接在标题栏或浮层按钮下方。
+    private var home: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 11) {
+                network
+                metricCards
+                HStack {
+                    Text("本机采样")
+                    Spacer()
+                    Text(metrics.snapshot.history.isEmpty ? "等待首个采样" :
+                         (metrics.snapshot.networkState == "采样中" ? "正在建立采样基线" : "每秒更新"))
+                }
+                .font(.caption)
+                .foregroundStyle(MonitorPalette.secondary)
+            }
+            .padding(.horizontal, isPopover ? 15 : 18)
+            .padding(.top, 4)
+            .padding(.bottom, 15)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("主页")
+        .accessibilityIdentifier("dashboard-home")
+    }
+
+    private func settingsPage(_ category: SettingsCategory) -> some View {
+        HStack(spacing: 0) {
+            // 原生单选列表处理键盘上下键与读屏行选择。取消行选择不应意外返回主页。
+            List(selection: Binding<SettingsCategory?>(get: { navigation.category }, set: {
+                if let selected = $0 { navigation.category = selected }
+            })) {
+                ForEach(SettingsCategory.allCases) { item in
+                    Label(item.title, systemImage: item.symbol)
+                        .lineLimit(1)
+                        .tag(item)
+                        .accessibilityIdentifier("category-" + item.rawValue)
+                }
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 31)
+            // 给原生列表的行缩进和图标留足空间，窄浮层也能完整显示「高负载提醒」。
+            .frame(width: 138)
+            .background(MonitorPalette.card)
+            .accessibilityLabel("设置分类")
+            .focused($sidebarFocused)
+            .onAppear { sidebarFocused = true }
+            Divider()
+            // 每个分类从顶部开始；输入框或调色器展开时只滚动右栏，左边仍可切换分类。
+            ScrollView {
+                VStack(alignment: .leading, spacing: 13) {
+                    Text(category.title).font(.system(size: 17, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    switch category {
+                    case .general: generalSettings
+                    case .menu: menuSettings
+                    case .alerts: alertSettings
+                    }
+                }
+                .padding(isPopover ? 15 : 17)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .id(category)
+        }
+    }
+
+    // 系统登录授权可在其他应用中更改，直接显示服务状态并在开关旁提供授权入口。
+    private var generalSettings: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            preferenceToggle("登录时自动启动", isOn: Binding(get: { settings.loginEnabled }, set: { settings.setLogin($0) }))
+                .disabled(settings.loginBusy)
             if settings.loginNeedsApproval || settings.loginMessage != nil {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(settings.loginMessage ?? "需在系统设置中允许登录启动")
                         .font(.caption)
                         .foregroundStyle(MonitorPalette.warning)
@@ -139,39 +248,31 @@ struct DashboardView: View {
                     }
                 }
             }
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-        // 开关直接置于整窗材质上，额外的分组底色会在标题栏与正文之间形成色带。
-    }
-
-    private var navigation: some View {
-        HStack(spacing: 8) {
-            Text(showingFields ? (isPopover ? "显示设置" : "菜单栏项目") : "系统概览")
-                .font(.system(size: isPopover ? 17 : 19, weight: .semibold))
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if isPopover && !showingFields {
-                Button("打开窗口", action: openWindow)
-            }
-            Button(showingFields ? "返回概览" : (isPopover ? "显示设置" : "菜单栏项目")) {
-                editingColor = nil
-                showingFields.toggle()
-            }
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .frame(minHeight: 25)
-    }
-
-    // 选择项始终可编辑，暂时隐藏整个菜单栏时也能为下次显示预先配置。
-    private var fields: some View {
-        VStack(alignment: .leading, spacing: 10) {
             AppearanceCards(settings: settings)
             if #available(macOS 26.0, *) {
                 Text("Liquid Glass 材质由 macOS 管理。")
                     .font(.caption).foregroundStyle(MonitorPalette.secondary)
             }
+        }
+    }
+
+    // 两处设置复用同样的总开关样式，名称保持在系统控件上，方便读屏和键盘操作。
+    private func preferenceToggle(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .accessibilityLabel(title)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 38)
+        .modifier(CardSurface(fill: MonitorPalette.card))
+    }
+
+    // 总开关与指标选择分别保存，隐藏整个状态项时也可以在窗口预先配置下一次展示。
+    private var menuSettings: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            preferenceToggle("在菜单栏显示", isOn: $settings.menuVisible)
             Text("选择要常驻菜单栏的指标。")
                 .foregroundStyle(MonitorPalette.secondary)
             VStack(spacing: 0) {
@@ -192,21 +293,19 @@ struct DashboardView: View {
                     .toggleStyle(.switch)
                     .controlSize(.small)
                     .padding(.horizontal, 12)
-                    .frame(minHeight: 49)
+                    .frame(minHeight: 39)
                 }
             }
             .modifier(CardSurface(fill: MonitorPalette.card))
             Text("菜单栏开启时，即使关闭全部指标，也会保留应用图标。")
                 .font(.caption)
                 .foregroundStyle(MonitorPalette.secondary)
-            alertSettings
         }
     }
 
     // 提醒规则独立于是否常驻菜单栏，关闭某列后仍可配置其详情卡片的提示。
     private var alertSettings: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("高负载提醒").font(.headline).accessibilityAddTraits(.isHeader)
             Text("达到阈值时，菜单栏读数和下方标签一起变为提醒色。")
                 .font(.caption).foregroundStyle(MonitorPalette.secondary)
             VStack(spacing: 0) {

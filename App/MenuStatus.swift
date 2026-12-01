@@ -113,6 +113,8 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: 24)
     private let readout = StatusReadout(frame: .zero)
     private var popover: NSPopover?
+    // 收起浮层就释放尺寸订阅，上一轮导航不能改变下一次打开时的主页尺寸。
+    private var popoverLayout: AnyCancellable?
     private var escapeMonitor: Any?
     private let metrics: MetricsStore
     private let settings: MonitorSettings
@@ -191,15 +193,20 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         popover.animates = false
         popover.delegate = self
         self.popover = popover
-        let dashboard = DashboardView(metrics: metrics, settings: settings, isPopover: true) { [weak self] in
+        // 每次点开菜单栏都创建独立导航，沿用现有的采样器和偏好，从实时读数开始。
+        let navigation = DashboardNavigation()
+        let dashboard = DashboardView(metrics: metrics, settings: settings, navigation: navigation, isPopover: true) { [weak self] in
             self?.closePopover()
             self?.openWindow()
         }
         let host = NSHostingController(rootView: dashboard)
-        let size = NSSize(width: 414, height: 460)
-        host.preferredContentSize = size
         popover.contentViewController = host
-        popover.contentSize = size
+        // 同一锚点上的设置需要容纳左右两栏，切换三个分类时保持尺寸和鼠标目标位置一致。
+        popoverLayout = navigation.$category.map { $0 != nil }.removeDuplicates().sink { [weak host, weak popover] inSettings in
+            let size = inSettings ? NSSize(width: 470, height: 375) : NSSize(width: 414, height: 460)
+            host?.preferredContentSize = size
+            popover?.contentSize = size
+        }
         // 只有用户按下状态按钮才接管键盘；进程仍是后台策略，登录启动时不会执行这条路径。
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -228,6 +235,7 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         guard popover === closed else { return }
         if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
         escapeMonitor = nil
+        popoverLayout = nil
         popover = nil
     }
 }
