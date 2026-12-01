@@ -68,8 +68,8 @@ enum MonitorPalette {
     }
 }
 
-// 分类只决定当前面板的导航，使用稳定标识可让列表选择在每秒采样时保持不变。
-enum SettingsCategory: String, CaseIterable, Identifiable {
+// 分类是设置窗口内部的状态，稳定标识让侧栏在编辑偏好时保持当前选择。
+private enum SettingsCategory: String, CaseIterable, Identifiable {
     case general, menu, alerts
     var id: Self { self }
 
@@ -90,12 +90,6 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
     }
 }
 
-// 每个窗口或浮层单独持有一份导航，重新打开从主页开始，切换页面不会中断共享采样。
-@MainActor
-final class DashboardNavigation: ObservableObject {
-    @Published var category: SettingsCategory? = nil
-}
-
 // 测量中扣除可变的绘图区，只在字体、行数或面板宽度改变实际正文高度时更新。
 private struct HomeFixedHeight: PreferenceKey {
     static let defaultValue: CGFloat? = nil
@@ -108,76 +102,61 @@ private struct HomeFixedHeight: PreferenceKey {
 struct DashboardView: View {
     @ObservedObject var metrics: MetricsStore
     @ObservedObject var settings: MonitorSettings
-    @ObservedObject var navigation: DashboardNavigation
     let isPopover: Bool
-    let openWindow: () -> Void
-    // 色值和阈值由两处共享，当前展开的编辑器及键盘焦点只属于本面板。
-    @State private var editingColor: MenuMetric?
+    // 齿轮交给窗口控制器处理，让浮层释放后仍能打开同一个设置窗口。
+    let openSettings: () -> Void
     // 各面板独立测量，窄浮层里的换行不能改变主窗口的图高。
     @State private var fixedHomeHeight: CGFloat?
-    @FocusState private var sidebarFocused: Bool
 
-    init(metrics: MetricsStore, settings: MonitorSettings, navigation: DashboardNavigation,
-         isPopover: Bool, openWindow: @escaping () -> Void) {
+    init(metrics: MetricsStore, settings: MonitorSettings, isPopover: Bool, openSettings: @escaping () -> Void) {
         self.metrics = metrics
         self.settings = settings
-        self.navigation = navigation
         self.isPopover = isPopover
-        self.openWindow = openWindow
+        self.openSettings = openSettings
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            // 主窗口使用原生标题栏操作；浮层自行保留固定入口，让读数与设置可分别滚动。
-            if isPopover { popoverHeader }
-            if let category = navigation.category {
-                settingsPage(category)
-            } else {
-                home
+            home
+            if isPopover {
+                // 浮层底栏放在滚动区域外，屏幕较矮时仍能看到采样状态并打开设置。
+                samplingFooter
+                    .padding(.horizontal, 15)
+                    .padding(.top, 5)
+                    .padding(.bottom, 12)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.primary)
-        .onChange(of: navigation.category) { _ in editingColor = nil }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("主页")
+        .accessibilityIdentifier("dashboard-home")
     }
 
-    private var popoverHeader: some View {
-        HStack(spacing: 8) {
-            if navigation.category != nil {
-                Text("设置").font(.headline).accessibilityAddTraits(.isHeader)
-            }
-            Spacer()
-            if navigation.category == nil {
-                Button("打开窗口", action: openWindow)
-                    .controlSize(.small)
-                Button {
-                    navigation.category = .general
-                } label: {
+    private var samplingFooter: some View {
+        HStack(spacing: 6) {
+            if isPopover {
+                Button(action: openSettings) {
                     Image(systemName: "gearshape").font(.system(size: 17))
+                        .foregroundStyle(.primary)
                         .frame(width: 30, height: 28).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("打开设置")
                 .accessibilityIdentifier("open-settings")
                 .help("打开设置")
-            } else {
-                Button {
-                    navigation.category = nil
-                } label: {
-                    Label("主页", systemImage: "chevron.left").labelStyle(.titleAndIcon)
-                        .frame(minHeight: 28).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("返回主页")
-                .accessibilityIdentifier("return-home")
             }
+            Text("本机采样").accessibilityIdentifier("sampling-source")
+            Spacer(minLength: 4)
+            Text(metrics.snapshot.history.isEmpty ? "等待首个采样" :
+                    (metrics.snapshot.networkState == "采样中" ? "正在建立采样基线" : "每秒更新"))
+                .accessibilityIdentifier("sampling-status")
         }
-        .padding(.horizontal, 15)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .font(.caption)
+        .foregroundStyle(MonitorPalette.secondary)
     }
 
-    // 主页通过区域名称供辅助功能定位，网速卡片直接接在标题栏或浮层按钮下方。
+    // 只有主窗口的页脚随正文滚动，浮层的可用图高已扣除独立底栏的占位。
     private var home: some View {
         GeometryReader { viewport in
             // 标题、两排卡片和页脚取其自然高度，其余空间交给趋势图；到达最小图高后才需滚动。
@@ -187,22 +166,15 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 11) {
                     network(chartHeight: chartHeight)
                     metricCards
-                    HStack {
-                        Text("本机采样")
-                        Spacer()
-                        Text(metrics.snapshot.history.isEmpty ? "等待首个采样" :
-                             (metrics.snapshot.networkState == "采样中" ? "正在建立采样基线" : "每秒更新"))
-                    }
-                    .font(.caption)
-                    .foregroundStyle(MonitorPalette.secondary)
+                    if !isPopover { samplingFooter }
                 }
                 .padding(.horizontal, inset)
-                .padding(.top, 4)
-                .padding(.bottom, 15)
+                .padding(.top, isPopover ? 12 : 4)
+                .padding(.bottom, isPopover ? 0 : 15)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background {
                     GeometryReader { body in
-                        // 包含页脚底边距，但扣除已经分配给图的高度，避免测量反过来不断撑大正文。
+                        // 只保留正文中固定部分的高度，避免已分给图表的空间在下轮测量时再计入。
                         Color.clear.preference(key: HomeFixedHeight.self, value: body.size.height - chartHeight)
                     }
                 }
@@ -214,16 +186,27 @@ struct DashboardView: View {
                   abs(measured - (fixedHomeHeight ?? 0)) > 0.5 else { return }
             fixedHomeHeight = measured
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("主页")
-        .accessibilityIdentifier("dashboard-home")
+    }
+}
+
+// 设置窗口只观察偏好，每秒变化的监控读数不会重建正在编辑的表单。
+@MainActor
+struct SettingsView: View {
+    @ObservedObject var settings: MonitorSettings
+    // 关闭窗口后结束本轮导航和未完成的输入；下次新建窗口时从常规分类开始。
+    @State private var category = SettingsCategory.general
+    @State private var editingColor: MenuMetric?
+    @FocusState private var sidebarFocused: Bool
+
+    init(settings: MonitorSettings) {
+        self.settings = settings
     }
 
-    private func settingsPage(_ category: SettingsCategory) -> some View {
+    var body: some View {
         HStack(spacing: 0) {
-            // 原生单选列表处理键盘上下键与读屏行选择。取消行选择不应意外返回主页。
-            List(selection: Binding<SettingsCategory?>(get: { navigation.category }, set: {
-                if let selected = $0 { navigation.category = selected }
+            // 原生列表处理方向键和读屏选择，点空白时保留当前分类。
+            List(selection: Binding<SettingsCategory?>(get: { category }, set: {
+                if let selected = $0 { category = selected }
             })) {
                 ForEach(SettingsCategory.allCases) { item in
                     Label(item.title, systemImage: item.symbol)
@@ -235,8 +218,8 @@ struct DashboardView: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 31)
-            // 浮层给右侧四列控件留出空间，侧栏仍能完整显示图标与分类名。
-            .frame(width: isPopover ? 112 : 132)
+            // 侧栏保留固定宽度，右侧提醒表在同一窗口内按一致的列宽布局。
+            .frame(width: 132)
             .background(MonitorPalette.card)
             .accessibilityLabel("设置分类")
             .focused($sidebarFocused)
@@ -253,11 +236,13 @@ struct DashboardView: View {
                     case .alerts: alertSettings
                     }
                 }
-                .padding(isPopover ? 15 : 17)
+                .padding(17)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .id(category)
         }
+        .foregroundStyle(.primary)
+        .onChange(of: category) { _ in editingColor = nil }
     }
 
     // 系统登录授权可在其他应用中更改，直接显示服务状态并在开关旁提供授权入口。
@@ -285,7 +270,7 @@ struct DashboardView: View {
         }
     }
 
-    // 两处设置复用同样的总开关样式，名称保持在系统控件上，方便读屏和键盘操作。
+    // 系统开关同时提供标签与键盘入口，登录项和菜单栏开关共用同一种布局。
     private func preferenceToggle(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             Text(title).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
@@ -309,7 +294,7 @@ struct DashboardView: View {
                     if metric != MenuMetric.allCases.first {
                         Divider().overlay(MonitorPalette.rule)
                     }
-                    let info = fieldInfo(metric)
+                    let info = metric.dashboardInfo
                     Toggle(isOn: Binding(get: { settings.enabled(metric) }, set: { settings.setEnabled(metric, $0) })) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(info.name).fontWeight(.semibold)
@@ -350,7 +335,7 @@ struct DashboardView: View {
                 ForEach([MenuMetric.cpu, .memory, .disk, .thermal]) { metric in
                     Divider().overlay(MonitorPalette.rule)
                     AlertRuleRow(settings: settings, metric: metric,
-                                 name: metric == .thermal ? "热状态" : fieldInfo(metric).name,
+                                 name: metric == .thermal ? "热状态" : metric.dashboardInfo.name,
                                  editingColor: $editingColor)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                 }
@@ -358,9 +343,12 @@ struct DashboardView: View {
             .modifier(CardSurface(fill: MonitorPalette.card))
         }
     }
+}
 
-    private func fieldInfo(_ metric: MenuMetric) -> (name: String, detail: String) {
-        switch metric {
+// 设置列表和主页卡片沿用相同的指标名称，避免同一项在两种视图里出现不同的含义。
+private extension MenuMetric {
+    var dashboardInfo: (name: String, detail: String) {
+        switch self {
         case .cpu: return ("CPU", "总使用率")
         case .memory: return ("内存", "已用百分比")
         case .network: return ("网络", "上传与下载速度")
@@ -368,7 +356,9 @@ struct DashboardView: View {
         case .thermal: return ("系统热状态", "系统报告的热负载等级")
         }
     }
+}
 
+extension DashboardView {
     private func network(chartHeight: CGFloat) -> some View {
         let sample = metrics.snapshot
         return VStack(alignment: .leading, spacing: 9) {
@@ -445,7 +435,7 @@ struct DashboardView: View {
         let highlight = Color(nsColor: settings.color(for: metric))
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 5) {
-                Text(fieldInfo(metric).name).font(.system(size: 12, weight: .semibold))
+                Text(metric.dashboardInfo.name).font(.system(size: 12, weight: .semibold))
                 if warning {
                     Text(metric == .thermal ? "达到阈值" : "高负载")
                         .font(.caption2).foregroundStyle(MonitorPalette.secondary)
@@ -486,7 +476,7 @@ struct DashboardView: View {
     }
 }
 
-// 表头与行共用列宽，窄浮层仅收缩指标名的空白，不会错开数字框、热状态菜单或末列开关。
+// 表头与行共用列宽，窗口收窄时只收缩指标名的空白，不会错开数字框、热状态菜单或末列开关。
 private enum AlertColumns {
     static let threshold: CGFloat = 80
     static let color: CGFloat = 50
@@ -523,7 +513,7 @@ private struct ThermalThresholdMenu: NSViewRepresentable {
         if button.indexOfSelectedItem != selection { button.selectItem(at: selection) }
     }
 
-    // 保留系统菜单的键盘与 VoiceOver 行为，用户选择后直接更新两个入口共用的阈值。
+    // 保留系统菜单的键盘与 VoiceOver 行为，用户选择后直接更新状态项与主页共用的阈值。
     @MainActor
     final class Coordinator: NSObject {
         var selection: Binding<Int>
@@ -536,7 +526,7 @@ private struct ThermalThresholdMenu: NSViewRepresentable {
     }
 }
 
-// 阈值与颜色都引用该行自己的指标，两处设置页可以同时打开并即时反映对方的修改。
+// 阈值与颜色都引用该行自己的指标，编辑时只有该指标的提醒规则会更新。
 @MainActor
 private struct AlertRuleRow: View {
     @ObservedObject var settings: MonitorSettings
@@ -609,7 +599,7 @@ private struct AlertRuleRow: View {
                 Text("请输入 1 至 100 的整数。").font(.caption).foregroundStyle(MonitorPalette.warning)
             }
             if enabled && editingColor == metric {
-                // 菜单栏浮层在外部窗口成为活动窗口后会关闭，因此调色控件直接放在色块下方。
+                // 调色控件在该行下方展开，让用户挑选颜色时仍能看见对应的指标与阈值。
                 AlertColorEditor(settings: settings, metric: metric, name: name)
             }
         }
@@ -623,7 +613,7 @@ private struct AlertRuleRow: View {
             }
         }
         .onChange(of: settings.threshold(for: metric)) { value in
-            // 另一入口刚写入有效值时显示最新数字；自己正在键入同一个数值时保留光标位置。
+            // 已有设置变化时显示最新数字；自己正在键入同一个数值时保留光标位置。
             if let draft, validPercent(draft) != value { self.draft = nil }
         }
     }
@@ -676,7 +666,7 @@ private struct AlertColorEditor: View {
         .background(MonitorPalette.background, in: RoundedRectangle(cornerRadius: 5))
         .onChange(of: focused) { if !$0 { draft = nil } }
         .onChange(of: settings.rgb(for: metric)) { value in
-            // 两处都展开调色器时，外部颜色变化应替换本地过时的十六进制草稿。
+            // 通过滑杆写入颜色后应替换已过期的十六进制草稿。
             if let draft, parseRGB(draft) != value { self.draft = nil }
         }
     }
@@ -688,7 +678,7 @@ private struct AlertColorEditor: View {
         return Int(digits, radix: 16)
     }
 
-    // 每次拖动只替换对应的八位分量；另外两个分量从最新偏好读取，以保留另一入口的编辑。
+    // 每次拖动只替换对应的八位分量；另外两个分量从最新偏好读取，以保留此前对其他分量的编辑。
     private func channel(_ label: String, shift: Int, tint: Color) -> some View {
         let value = (settings.rgb(for: metric) >> shift) & 0xff
         return HStack(spacing: 8) {

@@ -41,17 +41,66 @@ func windowMaterial(containing content: NSView) -> NSView {
     return material
 }
 
+/// 两种窗口共用整窗玻璃和系统标题栏，正文尺寸始终以避开标题栏的布局区域为准。
+@MainActor
+private class MonitorWindow: NSWindow {
+    convenience init<Content: View>(title: String, contentSize: NSSize, minimum: NSSize,
+                                    appearance: NSAppearance?, content: Content) {
+        let titled: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+        let fullStyle = titled.union(.fullSizeContentView)
+        let frame = NSWindow.frameRect(forContentRect: NSRect(origin: .zero, size: contentSize), styleMask: titled)
+        self.init(contentRect: NSWindow.contentRect(forFrameRect: frame, styleMask: fullStyle),
+                  styleMask: fullStyle, backing: .buffered, defer: false)
+        self.title = title
+        self.appearance = appearance
+        titlebarAppearsTransparent = true
+        titlebarSeparatorStyle = .none
+        isReleasedWhenClosed = false
+        isRestorable = false
+        isOpaque = false
+        backgroundColor = .clear
+        minSize = NSWindow.frameRect(forContentRect: NSRect(origin: .zero, size: minimum), styleMask: titled).size
+
+        let surface = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        contentView = windowMaterial(containing: surface)
+        let host = NSHostingView(rootView: content)
+        host.translatesAutoresizingMaskIntoConstraints = false
+        surface.addSubview(host)
+        // 用系统导引排前景，既不遮住交通灯，也不打断标题栏下方的材质。
+        let guide = contentLayoutGuide as? NSLayoutGuide ?? surface.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            host.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+            host.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+            host.topAnchor.constraint(equalTo: guide.topAnchor),
+            host.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+        ])
+        center()
+    }
+
+    // 复用已存在的窗口，最小化时先恢复，再将正确窗口带到前台。
+    func present() {
+        if isMiniaturized { deminiaturize(nil) }
+        NSApp.activate(ignoringOtherApps: true)
+        makeKeyAndOrderFront(nil)
+    }
+}
+
+/// 设置是独立窗口，未被文本编辑器或下拉列表消费的 Esc 用来关闭当前设置。
+@MainActor
+private final class MonitorSettingsWindow: MonitorWindow {
+    override func cancelOperation(_ sender: Any?) { performClose(sender) }
+}
+
 /// 一份采样器服务全部入口，关窗时只释放视图和窗口，历史与菜单项继续存活。
 @MainActor
 private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let metrics = MetricsStore()
     private let settings = MonitorSettings()
     private var status: MenuStatus?
-    private var mainWindow: NSWindowController?
-    // 主窗口保留自己的导航，浮层切换分类时只会同步实际偏好。
-    private let windowNavigation = DashboardNavigation()
-    private var titlebarChanges: AnyCancellable?
-    // 独立保留订阅，关窗时仍可从浮层修改偏好，下次开窗直接使用新值。
+    // 两个窗口分别管理，关闭设置不能隐藏仍在使用的监控窗口或结束后台采样。
+    private var mainWindow: MonitorWindow?
+    private var settingsWindow: MonitorSettingsWindow?
+    // 同一个偏好订阅负责已打开的窗口；新建窗口直接取当前值。
     private var appearanceChanges: AnyCancellable?
     private var finishedLaunching = false
     private var pendingOpen = false
@@ -62,9 +111,12 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         let shouldPresent = pendingOpen || Self.isWindowRequest(event)
         installMenu()
         appearanceChanges = settings.$appearance.removeDuplicates().sink { [weak self] choice in
-            self?.mainWindow?.window?.appearance = choice.appKitAppearance
+            self?.mainWindow?.appearance = choice.appKitAppearance
+            self?.settingsWindow?.appearance = choice.appKitAppearance
         }
-        status = MenuStatus(metrics: metrics, settings: settings) { [weak self] in self?.openWindow() }
+        status = MenuStatus(metrics: metrics, settings: settings,
+                            openWindow: { [weak self] in self?.openWindow() },
+                            openSettings: { [weak self] in self?.openSettings() })
         // 入睡时暂停，完整唤醒后重新取样；后台维护可让进程运行，不能只依赖定时器停顿检测。
         let workspaceEvents = NSWorkspace.shared.notificationCenter
         workspaceEvents.addObserver(
@@ -130,68 +182,48 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     @objc private func willSleep(_ notification: Notification) { metrics.pauseForSleep() }
     @objc private func didWake(_ notification: Notification) { metrics.startSampling() }
 
-    // 共用一个窗口；从浮层、访达或 Dock 打开都能将最小化的窗口恢复到前台。
+    // 只有显式打开监控主窗才切换 Dock 策略，已有窗口继续使用同一份历史。
     @objc private func openWindow() {
         status?.closePopover()
         NSApp.setActivationPolicy(.regular)
-        // 从访达、程序坞或浮层显式打开都从主页继续采样，包括已经位于设置页的窗口。
-        windowNavigation.category = nil
         if mainWindow == nil {
-            let view = DashboardView(metrics: metrics, settings: settings, navigation: windowNavigation, isPopover: false) { [weak self] in
-                self?.openWindow()
+            let home = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
+                self?.openSettings()
             }
-            // 初次打开按两排指标卡和常用趋势图的紧凑尺寸展示，标题栏高度由当前系统换算。
-            let titledStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
-            let fullStyle = titledStyle.union(.fullSizeContentView)
-            let initialFrame = NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 590, height: 406),
-                                                  styleMask: titledStyle)
-            let window = NSWindow(contentRect: NSWindow.contentRect(forFrameRect: initialFrame, styleMask: fullStyle),
-                                  styleMask: fullStyle, backing: .buffered, defer: false)
-            window.title = "诺娃监视器"
-            // 由同一层玻璃绘制标题和正文的底色，标题文字、交通灯和拖动区仍由 AppKit 管理。
-            window.titlebarAppearsTransparent = true
-            window.titlebarSeparatorStyle = .none
-            // 仅覆盖监控窗口的外观；自动模式继承系统变化，状态项继续由菜单栏决定外观。
-            window.appearance = settings.appearance.appKitAppearance
-            window.isReleasedWhenClosed = false
-            window.isRestorable = false
-            // 让系统材质取样到窗后内容，固定的窗口底色会挡住玻璃效果。
-            window.isOpaque = false
-            window.backgroundColor = .clear
-            let surface = NSView(frame: NSRect(origin: .zero, size: initialFrame.size))
-            window.contentView = windowMaterial(containing: surface)
-            // 只将前景限制在未被标题栏遮住的区域。导引会随全屏和缩放更新，避免硬编码顶部间距。
-            let guide = window.contentLayoutGuide as? NSLayoutGuide ?? surface.safeAreaLayoutGuide
-            let host = NSHostingView(rootView: view)
-            host.translatesAutoresizingMaskIntoConstraints = false
-            surface.addSubview(host)
-            NSLayoutConstraint.activate([
-                host.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-                host.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-                host.topAnchor.constraint(equalTo: guide.topAnchor),
-                host.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
-            ])
-            // 直接限制原生窗口外框，交互缩放时才能守住 500 × 355 点的正文空间。
-            window.minSize = NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 500, height: 355),
-                                                styleMask: titledStyle).size
-            installTitlebarNavigation(in: window)
-            window.center()
+            let window = MonitorWindow(title: "诺娃监视器", contentSize: NSSize(width: 590, height: 406),
+                                       minimum: NSSize(width: 500, height: 355),
+                                       appearance: settings.appearance.appKitAppearance, content: home)
+            installSettingsButton(in: window)
             window.delegate = self
-            mainWindow = NSWindowController(window: window)
+            mainWindow = window
         }
-        guard let window = mainWindow?.window else { return }
-        if window.isMiniaturized { window.deminiaturize(nil) }
-        NSApp.activate(ignoringOtherApps: true)
-        mainWindow?.showWindow(nil)
-        window.makeKeyAndOrderFront(nil)
+        mainWindow?.present()
+    }
+
+    // 菜单栏和两个齿轮都复用此窗口；后台调出设置时保留 accessory 身份。
+    @objc private func openSettings() {
+        status?.closePopover()
+        if settingsWindow == nil {
+            let window = MonitorSettingsWindow(title: "设置", contentSize: NSSize(width: 560, height: 360),
+                                               minimum: NSSize(width: 480, height: 285),
+                                               appearance: settings.appearance.appKitAppearance,
+                                               content: SettingsView(settings: settings))
+            window.delegate = self
+            settingsWindow = window
+        }
+        settingsWindow?.present()
     }
 
     // 把动作放在原生标题栏的右端，窗口拖动、系统按钮和正文安全区域仍由 AppKit 管理。
-    private func installTitlebarNavigation(in window: NSWindow) {
+    private func installSettingsButton(in window: NSWindow) {
         let accessory = NSTitlebarAccessoryViewController()
         accessory.layoutAttribute = .right
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 52, height: 28))
-        let button = NSButton(title: "", target: self, action: #selector(toggleWindowSettings))
+        let button = NSButton(title: "", target: self, action: #selector(openSettings))
+        button.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        button.imagePosition = .imageOnly
+        button.setAccessibilityLabel("打开设置")
+        button.toolTip = "打开设置"
         button.isBordered = false
         button.translatesAutoresizingMaskIntoConstraints = false
         button.setAccessibilityIdentifier("window-navigation")
@@ -204,32 +236,26 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         ])
         accessory.view = container
         window.addTitlebarAccessoryViewController(accessory)
-        // 同一按钮在返回后仍能接收键盘焦点；只有进入或离开设置时才更新图标与读屏名称。
-        titlebarChanges = windowNavigation.$category.map { $0 != nil }.removeDuplicates().sink { [weak window, weak button, weak container] inSettings in
-            guard let window, let button, let container else { return }
-            // 在原生标题内标明设置页，读屏可区分页面，同时保持标题栏原有的单行高度。
-            window.title = inSettings ? "诺娃监视器 · 设置" : "诺娃监视器"
-            button.title = inSettings ? "主页" : ""
-            button.image = NSImage(systemSymbolName: inSettings ? "chevron.backward" : "gearshape",
-                                   accessibilityDescription: nil)
-            button.imagePosition = inSettings ? .imageLeading : .imageOnly
-            let actionName = inSettings ? "返回主页" : "打开设置"
-            button.setAccessibilityLabel(actionName)
-            button.toolTip = actionName
-            container.setFrameSize(NSSize(width: inSettings ? 77 : 52, height: container.frame.height))
-        }
-    }
-
-    @objc private func toggleWindowSettings() {
-        windowNavigation.category = windowNavigation.category == nil ? .general : nil
     }
 
     func windowWillClose(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow, window === mainWindow?.window else { return }
-        status?.closePopover()
-        titlebarChanges = nil
-        mainWindow = nil
-        NSApp.setActivationPolicy(.accessory)
+        guard let window = notification.object as? NSWindow else { return }
+        if window === settingsWindow {
+            settingsWindow = nil
+        } else if window === mainWindow {
+            status?.closePopover()
+            mainWindow = nil
+            NSApp.setActivationPolicy(.accessory)
+            // 切到后台身份会让 AppKit 交出焦点，待关窗事件结束后再把仍可见的设置窗置前。
+            // 用户已最小化或关闭设置时，保留其选择；此处也不能重新拉起监控主窗。
+            if let remaining = settingsWindow, remaining.isVisible, !remaining.isMiniaturized {
+                DispatchQueue.main.async { [weak self, weak remaining] in
+                    guard let self, let remaining, self.mainWindow == nil, self.settingsWindow === remaining,
+                          remaining.isVisible, !remaining.isMiniaturized else { return }
+                    remaining.present()
+                }
+            }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

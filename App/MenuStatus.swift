@@ -113,22 +113,31 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: 24)
     private let readout = StatusReadout(frame: .zero)
     private var popover: NSPopover?
-    // 收起浮层就释放尺寸订阅，上一轮导航不能改变下一次打开时的主页尺寸。
+    // 只在浮层可见时跟踪显示器尺寸，关闭时解除订阅，避免旧宿主继续参与布局。
     private var popoverLayout: AnyCancellable?
     private var escapeMonitor: Any?
     private let metrics: MetricsStore
     private let settings: MonitorSettings
     private let openWindow: () -> Void
+    private let openSettings: () -> Void
     private var subscriptions = Set<AnyCancellable>()
 
-    init(metrics: MetricsStore, settings: MonitorSettings, openWindow: @escaping () -> Void) {
+    init(metrics: MetricsStore, settings: MonitorSettings,
+         openWindow: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.metrics = metrics
         self.settings = settings
         self.openWindow = openWindow
+        self.openSettings = openSettings
         super.init()
         if let button = item.button {
             button.target = self
-            button.action = #selector(togglePopover)
+            // 保留状态按钮自己的键盘激活与 AXPress，只有辅助点按才进入原生菜单跟踪。
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.action = #selector(statusButtonPressed)
+            button.setAccessibilityHelp("点按查看读数，辅助点按打开快捷菜单。")
+            button.setAccessibilityCustomActions([
+                NSAccessibilityCustomAction(name: "显示快捷菜单", target: self, selector: #selector(showContextMenu))
+            ])
             button.setAccessibilityLabel("诺娃监视器")
             readout.frame = button.bounds
             readout.autoresizingMask = [.width, .height]
@@ -144,7 +153,7 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
             guard let self, self.item.isVisible else { return }
             self.updateReadout(snapshot)
         }.store(in: &subscriptions)
-        // 只改浮层本身，两处设置都能即时更新已打开的浮层，状态按钮仍使用菜单栏的外观。
+        // 只改浮层本身，状态按钮和快捷菜单继续继承系统菜单栏的外观。
         settings.$appearance.removeDuplicates().sink { [weak self] choice in
             self?.popover?.appearance = choice.appKitAppearance
         }.store(in: &subscriptions)
@@ -183,17 +192,59 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         item.button?.toolTip = summary.isEmpty ? "诺娃监视器" : summary
     }
 
-    // 主页约占菜单栏所在屏幕宽度的三分之一，设置页则给分类栏与表格保留原本的操作空间。
-    static func popoverContentSize(inSettings: Bool, visibleSize: NSSize?) -> NSSize {
-        let preferred = inSettings ? NSSize(width: 470, height: 375) : NSSize(width: 414, height: 460)
+    // 直接使用原生事件类型区分辅助点按，键盘或读屏触发按钮时仍执行默认的速览动作。
+    @objc private func statusButtonPressed() {
+        if let event = NSApp.currentEvent, event.type == .rightMouseUp ||
+            (event.type == .leftMouseUp && event.modifierFlags.contains(.control)) {
+            showContextMenu()
+        } else {
+            togglePopover()
+        }
+    }
+
+    // 临时弹出 NSMenu，让 AppKit 负责键盘选择和菜单关停，下一次左键仍可直接查看读数。
+    @discardableResult
+    @objc private func showContextMenu() -> Bool {
+        guard let button = item.button, button.window != nil else { return false }
+        closePopover()
+        let menu = NSMenu(title: "诺娃监视器")
+        let open = menu.addItem(withTitle: "打开", action: #selector(openMainWindow), keyEquivalent: "")
+        open.target = self
+        open.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)
+        let preferences = menu.addItem(withTitle: "设置", action: #selector(openSettingsWindow), keyEquivalent: "")
+        preferences.target = self
+        preferences.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        menu.addItem(.separator())
+        let quit = menu.addItem(withTitle: "退出", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        quit.target = NSApp
+        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
+
+        // popUp 采用阅读方向的起始边作为锚点，折算到状态项右下角，在纯图标模式也保持右沿对齐。
+        let x = button.bounds.maxX - (button.userInterfaceLayoutDirection == .rightToLeft ? 0 : menu.size.width)
+        let y = button.isFlipped ? button.bounds.maxY : button.bounds.minY
+        menu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: button)
+        return true
+    }
+
+    @objc private func openMainWindow() { openWindow() }
+
+    // 从浮层齿轮或快捷菜单进入设置都走同一入口，先释放浮层再把键盘焦点交给独立窗口。
+    @objc private func openSettingsWindow() {
+        closePopover()
+        openSettings()
+    }
+
+    // 主页约占菜单栏所在屏幕宽度的三分之一，系统边框、阴影和箭头另留出空间。
+    private static func popoverContentSize(visibleSize: NSSize?) -> NSSize {
+        let preferred = NSSize(width: 414, height: 460)
         guard let visibleSize else { return preferred }
-        let width = inSettings ? preferred.width : min(450, max(280, (visibleSize.width * 0.36).rounded()))
+        let width = min(450, max(280, (visibleSize.width * 0.36).rounded()))
         // visibleFrame 已扣除菜单栏和 Dock，再为浮层的系统边框、阴影与箭头预留间距。
         return NSSize(width: min(width, max(1, visibleSize.width - 28)),
                       height: min(preferred.height, max(1, visibleSize.height - 20)))
     }
 
-    @objc private func togglePopover() {
+    private func togglePopover() {
         guard popover == nil else { closePopover(); return }
         guard let button = item.button, button.window != nil else { return }
         let popover = NSPopover()
@@ -203,22 +254,18 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         popover.animates = false
         popover.delegate = self
         self.popover = popover
-        // 每次点开菜单栏都创建独立导航，沿用现有的采样器和偏好，从实时读数开始。
-        let navigation = DashboardNavigation()
-        let dashboard = DashboardView(metrics: metrics, settings: settings, navigation: navigation, isPopover: true) { [weak self] in
-            self?.closePopover()
-            self?.openWindow()
+        // 菜单栏与主窗口读取同一份采样历史，打开浮层只创建展示读数的视图。
+        let dashboard = DashboardView(metrics: metrics, settings: settings, isPopover: true) { [weak self] in
+            self?.openSettingsWindow()
         }
         let host = NSHostingController(rootView: dashboard)
         popover.contentViewController = host
-        // 显示器变更和页面切换都要重新读取锚点所在屏幕，避免外接屏沿用主显示器的尺寸。
-        let screenChanges = NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+        // 先按锚点所在屏幕定尺寸，显示器热插拔后再按当前可用空间更新。
+        popoverLayout = NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .map { _ in () }.prepend(())
-        popoverLayout = navigation.$category.map { $0 != nil }.removeDuplicates()
-            .combineLatest(screenChanges)
-            .sink { [weak button, weak host, weak popover] inSettings, _ in
+            .sink { [weak button, weak host, weak popover] _ in
                 let screen = button?.window?.screen ?? NSScreen.main
-                let size = Self.popoverContentSize(inSettings: inSettings, visibleSize: screen?.visibleFrame.size)
+                let size = Self.popoverContentSize(visibleSize: screen?.visibleFrame.size)
                 host?.preferredContentSize = size
                 popover?.contentSize = size
             }
