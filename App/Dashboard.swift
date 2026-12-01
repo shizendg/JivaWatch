@@ -53,9 +53,11 @@ enum MonitorPalette {
     static let rule = Color(nsColor: .separatorColor)
     static let secondary = Color(nsColor: .secondaryLabelColor)
     static let warning = Color(nsColor: .systemOrange)
-    // 上传和下载使用原型的两组明暗色，曲线与读数共享颜色，线型额外区分方向。
-    static let upload = adaptive(light: 0x006D60, dark: 0x6BDCCC)
-    static let download = adaptive(light: 0x195AAA, dark: 0x96BEFF)
+    // 连接点表示网卡状态，独立取色，避免误读为上传或下载活动。
+    static let connected = adaptive(light: 0x006D60, dark: 0x6BDCCC)
+    // 与 HTML 原型共用上传橙、下载绿的明暗色值；趋势图同时用实线与虚线区分方向。
+    static let upload = adaptive(light: 0xA54800, dark: 0xFFAA52)
+    static let download = adaptive(light: 0x137333, dark: 0x65D97D)
 
     private static func adaptive(light: Int, dark: Int) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -375,7 +377,7 @@ struct DashboardView: View {
                 Spacer()
                 HStack(spacing: 5) {
                     Circle()
-                        .fill(sample.upload != nil ? MonitorPalette.upload : MonitorPalette.secondary)
+                        .fill(sample.upload != nil ? MonitorPalette.connected : MonitorPalette.secondary)
                         .frame(width: 5, height: 5)
                         .accessibilityHidden(true)
                     Text(sample.networkState).font(.caption)
@@ -395,14 +397,14 @@ struct DashboardView: View {
     private func reading(_ title: String, symbol: String, rate: Double?, color: Color) -> some View {
         let parts = MonitorFormat.rateComponents(rate)
         return VStack(alignment: .leading, spacing: 2) {
-            Label(title, systemImage: symbol).font(.caption).foregroundStyle(MonitorPalette.secondary)
+            Label(title, systemImage: symbol).font(.caption)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(parts.number)
                     .font(.system(size: isPopover ? 21 : 24, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(color)
-                Text(parts.unit).font(.caption).foregroundStyle(MonitorPalette.secondary)
+                Text(parts.unit).font(.caption)
             }
         }
+        .foregroundStyle(color)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(MonitorFormat.speed(rate))
