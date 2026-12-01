@@ -135,12 +135,17 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             let view = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
                 self?.openWindow()
             }
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 590, height: 490),
-                styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                backing: .buffered, defer: false
-            )
+            // 先由系统把原有正文尺寸换算成整窗尺寸，材质延伸后仍为读数保留相同的首屏空间。
+            let titledStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+            let fullStyle = titledStyle.union(.fullSizeContentView)
+            let initialFrame = NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 590, height: 490),
+                                                  styleMask: titledStyle)
+            let window = NSWindow(contentRect: NSWindow.contentRect(forFrameRect: initialFrame, styleMask: fullStyle),
+                                  styleMask: fullStyle, backing: .buffered, defer: false)
             window.title = "诺娃监视器"
+            // 由同一层玻璃绘制标题和正文的底色，标题文字、交通灯和拖动区仍由 AppKit 管理。
+            window.titlebarAppearsTransparent = true
+            window.titlebarSeparatorStyle = .none
             // 仅覆盖监控窗口的外观；自动模式继承系统变化，状态项继续由菜单栏决定外观。
             window.appearance = settings.appearance.appKitAppearance
             window.isReleasedWhenClosed = false
@@ -148,10 +153,22 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             // 让系统材质取样到窗后内容，固定的窗口底色会挡住玻璃效果。
             window.isOpaque = false
             window.backgroundColor = .clear
+            let surface = NSView(frame: NSRect(origin: .zero, size: initialFrame.size))
+            window.contentView = windowMaterial(containing: surface)
+            // 只将前景限制在未被标题栏遮住的区域。导引会随全屏和缩放更新，避免硬编码顶部间距。
+            let guide = window.contentLayoutGuide as? NSLayoutGuide ?? surface.safeAreaLayoutGuide
             let host = NSHostingView(rootView: view)
-            host.frame = window.contentLayoutRect
-            window.contentView = windowMaterial(containing: host)
-            window.contentMinSize = NSSize(width: 500, height: 355)
+            host.translatesAutoresizingMaskIntoConstraints = false
+            surface.addSubview(host)
+            NSLayoutConstraint.activate([
+                host.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+                host.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+                host.topAnchor.constraint(equalTo: guide.topAnchor),
+                host.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+            ])
+            // 直接限制原生窗口外框，交互缩放时才能守住 500 × 355 点的正文空间。
+            window.minSize = NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 500, height: 355),
+                                                styleMask: titledStyle).size
             window.center()
             window.delegate = self
             mainWindow = NSWindowController(window: window)

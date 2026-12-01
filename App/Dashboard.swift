@@ -142,8 +142,7 @@ struct DashboardView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-        .background(MonitorPalette.network)
-        .overlay(alignment: .bottom) { Rectangle().fill(MonitorPalette.rule).frame(height: 1) }
+        // 开关直接置于整窗材质上，额外的分组底色会在标题栏与正文之间形成色带。
     }
 
     private var navigation: some View {
