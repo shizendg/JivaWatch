@@ -140,10 +140,10 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             let view = DashboardView(metrics: metrics, settings: settings, navigation: windowNavigation, isPopover: false) { [weak self] in
                 self?.openWindow()
             }
-            // 先由系统把原有正文尺寸换算成整窗尺寸，材质延伸后仍为读数保留相同的首屏空间。
+            // 初次打开按两排指标卡和常用趋势图的紧凑尺寸展示，标题栏高度由当前系统换算。
             let titledStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
             let fullStyle = titledStyle.union(.fullSizeContentView)
-            let initialFrame = NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 590, height: 490),
+            let initialFrame = NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 590, height: 406),
                                                   styleMask: titledStyle)
             let window = NSWindow(contentRect: NSWindow.contentRect(forFrameRect: initialFrame, styleMask: fullStyle),
                                   styleMask: fullStyle, backing: .buffered, defer: false)

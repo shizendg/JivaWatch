@@ -94,6 +94,14 @@ final class DashboardNavigation: ObservableObject {
     @Published var category: SettingsCategory? = nil
 }
 
+// 测量中扣除可变的绘图区，只在字体、行数或面板宽度改变实际正文高度时更新。
+private struct HomeFixedHeight: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
+        if let measured = nextValue() { value = measured }
+    }
+}
+
 @MainActor
 struct DashboardView: View {
     @ObservedObject var metrics: MetricsStore
@@ -103,6 +111,8 @@ struct DashboardView: View {
     let openWindow: () -> Void
     // 色值和阈值由两处共享，当前展开的编辑器及键盘焦点只属于本面板。
     @State private var editingColor: MenuMetric?
+    // 各面板独立测量，窄浮层里的换行不能改变主窗口的图高。
+    @State private var fixedHomeHeight: CGFloat?
     @FocusState private var sidebarFocused: Bool
 
     init(metrics: MetricsStore, settings: MonitorSettings, navigation: DashboardNavigation,
@@ -168,10 +178,9 @@ struct DashboardView: View {
     // 主页通过区域名称供辅助功能定位，网速卡片直接接在标题栏或浮层按钮下方。
     private var home: some View {
         GeometryReader { viewport in
-            // 在滚动区外测量实际面板，窄浮层和矮窗口也能给坐标与读数留出空间。
+            // 标题、两排卡片和页脚取其自然高度，其余空间交给趋势图；到达最小图高后才需滚动。
             let inset: CGFloat = isPopover ? 15 : 18
-            let contentWidth = max(0, viewport.size.width - 2 * inset)
-            let chartHeight = max(48, min(120, contentWidth * 0.16, viewport.size.height * 0.15))
+            let chartHeight = fixedHomeHeight.map { max(48, viewport.size.height - $0) } ?? 72
             ScrollView {
                 VStack(alignment: .leading, spacing: 11) {
                     network(chartHeight: chartHeight)
@@ -189,7 +198,19 @@ struct DashboardView: View {
                 .padding(.top, 4)
                 .padding(.bottom, 15)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    GeometryReader { body in
+                        // 包含页脚底边距，但扣除已经分配给图的高度，避免测量反过来不断撑大正文。
+                        Color.clear.preference(key: HomeFixedHeight.self, value: body.size.height - chartHeight)
+                    }
+                }
             }
+        }
+        .onPreferenceChange(HomeFixedHeight.self) { measured in
+            // 实时拖动时忽略半点以内的舍入差，避免同一布局因像素对齐而重复刷新。
+            guard let measured, measured.isFinite, measured > 0,
+                  abs(measured - (fixedHomeHeight ?? 0)) > 0.5 else { return }
+            fixedHomeHeight = measured
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("主页")
