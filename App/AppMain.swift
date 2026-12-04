@@ -102,6 +102,9 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     private var settingsWindow: MonitorSettingsWindow?
     // 同一个偏好订阅负责已打开的窗口；新建窗口直接取当前值。
     private var appearanceChanges: AnyCancellable?
+    // 语言切换只改 AppKit 自有的标题与菜单，窗口内容由 SwiftUI 观察同一语言源自行重算。
+    private var languageChanges: AnyCancellable?
+    private weak var settingsButton: NSButton?
     private var finishedLaunching = false
     private var pendingOpen = false
 
@@ -109,7 +112,15 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         // 当前 Apple 事件只在派发时可读；先辨认来源再建立界面，异步回调可能已看不到事件。
         let event = NSAppleEventManager.shared().currentAppleEvent
         let shouldPresent = pendingOpen || Self.isWindowRequest(event)
+        // 先确定界面语言，之后创建的菜单、状态项和窗口都直接使用该语言的文案。
+        let languages = AppLanguageStore.shared
         installMenu()
+        languageChanges = languages.$language.dropFirst().sink { [weak self] _ in self?.applyLanguage() }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(systemLocaleChanged), name: NSLocale.currentLocaleDidChangeNotification, object: nil
+        )
+        // 交易监听挂在应用委托上，与窗口生命周期无关；Ask to Buy 的事后批准在后台也能记账。
+        SupportTransactionObserver.start()
         appearanceChanges = settings.$appearance.removeDuplicates().sink { [weak self] choice in
             self?.mainWindow?.appearance = choice.appKitAppearance
             self?.settingsWindow?.appearance = choice.appKitAppearance
@@ -176,7 +187,22 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         if finishedLaunching { openWindow() } else { pendingOpen = true }
     }
 
-    func applicationDidBecomeActive(_ notification: Notification) { settings.refreshLogin() }
+    func applicationDidBecomeActive(_ notification: Notification) {
+        settings.refreshLogin()
+        AppLanguageStore.shared.refreshSystemLanguage()
+    }
+
+    @objc private func systemLocaleChanged(_ notification: Notification) {
+        AppLanguageStore.shared.refreshSystemLanguage()
+    }
+
+    private func applyLanguage() {
+        installMenu()
+        mainWindow?.title = L10n.string("app.name")
+        settingsWindow?.title = L10n.string("window.settings")
+        settingsButton?.setAccessibilityLabel(L10n.string("open_settings"))
+        settingsButton?.toolTip = L10n.string("open_settings")
+    }
 
     // 两个通知都进入同一个主线程 Store，窗口与菜单栏同步切换采样状态。
     @objc private func willSleep(_ notification: Notification) { metrics.pauseForSleep() }
@@ -190,7 +216,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             let home = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
                 self?.openSettings()
             }
-            let window = MonitorWindow(title: "诺娃监视器", contentSize: NSSize(width: 590, height: 406),
+            let window = MonitorWindow(title: L10n.string("app.name"), contentSize: NSSize(width: 590, height: 406),
                                        minimum: NSSize(width: 500, height: 355),
                                        appearance: settings.appearance.appKitAppearance, content: home)
             installSettingsButton(in: window)
@@ -204,7 +230,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     @objc private func openSettings() {
         status?.closePopover()
         if settingsWindow == nil {
-            let window = MonitorSettingsWindow(title: "设置", contentSize: NSSize(width: 560, height: 360),
+            let window = MonitorSettingsWindow(title: L10n.string("window.settings"), contentSize: NSSize(width: 560, height: 360),
                                                minimum: NSSize(width: 480, height: 285),
                                                appearance: settings.appearance.appKitAppearance,
                                                content: SettingsView(settings: settings))
@@ -222,8 +248,9 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         let button = NSButton(title: "", target: self, action: #selector(openSettings))
         button.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         button.imagePosition = .imageOnly
-        button.setAccessibilityLabel("打开设置")
-        button.toolTip = "打开设置"
+        button.setAccessibilityLabel(L10n.string("open_settings"))
+        button.toolTip = L10n.string("open_settings")
+        settingsButton = button
         button.isBordered = false
         button.translatesAutoresizingMaskIntoConstraints = false
         button.setAccessibilityIdentifier("window-navigation")
@@ -260,30 +287,30 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    // 纯代码启动没有主菜单资源，必须显式安装标准动作以支持窗口键盘操作和正常退出。
+    // 纯代码启动没有主菜单资源；切换语言时整组重建，快捷键与动作不变，必须显式安装标准动作以支持窗口键盘操作和正常退出。
     private func installMenu() {
         let bar = NSMenu()
         let appItem = NSMenuItem()
         bar.addItem(appItem)
-        let appMenu = NSMenu(title: "诺娃监视器")
-        appMenu.addItem(withTitle: "退出诺娃监视器", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let appMenu = NSMenu(title: L10n.string("app.name"))
+        appMenu.addItem(withTitle: L10n.string("menu.quit_app"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         // 阈值和色值都支持键盘编辑；由当前文本框接收标准动作，也能直接粘贴十六进制颜色。
         let editItem = NSMenuItem()
         bar.addItem(editItem)
-        let editMenu = NSMenu(title: "编辑")
-        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editMenu = NSMenu(title: L10n.string("menu.edit"))
+        editMenu.addItem(withTitle: L10n.string("menu.cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: L10n.string("menu.copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: L10n.string("menu.paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: L10n.string("menu.select_all"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = editMenu
 
         let windowItem = NSMenuItem()
         bar.addItem(windowItem)
-        let windowMenu = NSMenu(title: "窗口")
-        windowMenu.addItem(withTitle: "打开监控窗口", action: #selector(openWindow), keyEquivalent: "0").target = self
-        windowMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let windowMenu = NSMenu(title: L10n.string("menu.window"))
+        windowMenu.addItem(withTitle: L10n.string("menu.open_monitor"), action: #selector(openWindow), keyEquivalent: "0").target = self
+        windowMenu.addItem(withTitle: L10n.string("menu.close_window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowItem.submenu = windowMenu
         NSApp.mainMenu = bar
     }

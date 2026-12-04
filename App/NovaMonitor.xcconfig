@@ -25,5 +25,7 @@ GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_KEY_LSUIElement = YES
 INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.utilities
 INFOPLIST_KEY_CFBundleDisplayName = 诺娃监视器
+// 访达和菜单栏的应用名按系统语言取各 lproj 的 InfoPlist.strings，例如英文系统显示 Nova Monitor。
+INFOPLIST_FILE = App/Info.plist
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 COMBINE_HIDPI_IMAGES = YES

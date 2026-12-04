@@ -3,6 +3,7 @@ import SwiftUI
 
 // 时间轴采用样本的单调时钟，暂停和切换网卡留下的缺口不会被压缩成连续曲线。
 struct TrafficChart: View {
+    @ObservedObject private var language = AppLanguageStore.shared
     let history: [TrafficPoint]
     let height: CGFloat
 
@@ -31,9 +32,9 @@ struct TrafficChart: View {
                 }
                 .frame(height: height)
                 HStack {
-                    Text("60 秒前")
+                    Text(L10n.string("chart.ago"))
                     Spacer()
-                    Text("现在")
+                    Text(L10n.string("chart.now"))
                 }
             }
             VStack(alignment: .trailing, spacing: 0) {
@@ -49,9 +50,9 @@ struct TrafficChart: View {
         .font(.system(size: 9, design: .monospaced))
         .foregroundStyle(MonitorPalette.secondary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("最近 60 秒的网络趋势")
-        .accessibilityValue("上传峰值 \(MonitorFormat.speed(upPeak))，下载峰值 \(MonitorFormat.speed(downPeak))")
-        .help("上传为实线，下载为虚线。采样中断时曲线留空。")
+        .accessibilityLabel(L10n.string("chart.a11y"))
+        .accessibilityValue(L10n.format("chart.a11y_value", MonitorFormat.speed(upPeak), MonitorFormat.speed(downPeak)))
+        .help(L10n.string("chart.help"))
     }
 
     // 纵轴取刚好覆盖峰值的 1、2、5 或 10 倍刻度，空闲时也保留可读的零刻度。

@@ -5,10 +5,11 @@ import SwiftUI
 @MainActor
 struct AppearanceCards: View {
     @ObservedObject var settings: MonitorSettings
+    @ObservedObject private var language = AppLanguageStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("外观").font(.headline)
+            Text(L10n.string("appearance.title")).font(.headline)
             AppearanceRadioGroup(selection: $settings.appearance)
                 .frame(maxWidth: 340)
                 .frame(height: 94)
@@ -29,7 +30,6 @@ private struct AppearanceRadioGroup: NSViewRepresentable {
         row.spacing = 8
         row.setAccessibilityElement(true)
         row.setAccessibilityRole(.radioGroup)
-        row.setAccessibilityLabel("外观")
         for mode in [MonitorAppearance.light, .dark, .auto] {
             let button = AppearanceRadioButton(mode: mode)
             button.target = context.coordinator
@@ -42,7 +42,14 @@ private struct AppearanceRadioGroup: NSViewRepresentable {
 
     func updateNSView(_ row: NSStackView, context: Context) {
         context.coordinator.selection = $selection
+        // 语言切换时宿主重算，卡片名称和读屏标签换成新语言；按钮本身不重建，焦点保持原位。
+        row.setAccessibilityLabel(L10n.string("appearance.title"))
         for case let button as AppearanceRadioButton in row.arrangedSubviews {
+            if button.title != button.mode.title {
+                button.title = button.mode.title
+                button.setAccessibilityLabel(button.mode.title)
+                button.needsDisplay = true
+            }
             let desired: NSControl.StateValue = button.mode == selection ? .on : .off
             if button.state != desired { button.state = desired }
         }

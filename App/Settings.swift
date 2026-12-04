@@ -19,9 +19,9 @@ enum MonitorAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .light: return "浅色"
-        case .dark: return "深色"
-        case .auto: return "自动"
+        case .light: return L10n.string("appearance.light")
+        case .dark: return L10n.string("appearance.dark")
+        case .auto: return L10n.string("appearance.auto")
         }
     }
 
@@ -69,8 +69,6 @@ final class MonitorSettings: ObservableObject {
     @Published var appearance: MonitorAppearance {
         didSet { defaults.set(appearance.rawValue, forKey: Self.appearanceKey) }
     }
-    // 热状态按系统等级的顺序比较；存储序号可让阈值与面板的显示文字分别维护。
-    static let thermalLevels = ["正常", "升高", "严重", "危急"]
     private static let defaultAlertRGB = 0xFF453A
     private let thresholdsKey = "loadThresholds"
     private let colorsKey = "loadColorsRGB"
@@ -90,8 +88,13 @@ final class MonitorSettings: ObservableObject {
     @Published private(set) var loginNeedsApproval = false
     @Published private(set) var loginBusy = false
     // 记录失败操作的方向，应用回到前台时才能判断用户是否已在系统设置中解决了问题。
-    @Published private var failedLoginChange: (enabled: Bool, message: String)?
-    var loginMessage: String? { failedLoginChange?.message }
+    @Published private var failedLoginChange: (enabled: Bool, detail: String)?
+    // 提示按读取时的界面语言组装，切换语言后已有的失败提示也随之更新。
+    var loginMessage: String? {
+        failedLoginChange.map {
+            L10n.format($0.enabled ? "general.login_enable_failed" : "general.login_disable_failed", $0.detail)
+        }
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -126,7 +129,7 @@ final class MonitorSettings: ObservableObject {
     private func validThreshold(_ value: Int, for metric: MenuMetric) -> Bool {
         switch metric {
         case .cpu, .memory, .disk: return (1...100).contains(value)
-        case .thermal: return Self.thermalLevels.indices.contains(value)
+        case .thermal: return ThermalLevel(rawValue: value) != nil
         case .network: return false
         }
     }
@@ -187,8 +190,8 @@ final class MonitorSettings: ObservableObject {
         guard isAlertEnabled(metric) else { return false }
         let limit = threshold(for: metric)
         if metric == .thermal {
-            guard let level = Self.thermalLevels.firstIndex(of: snapshot.thermal) else { return false }
-            return level >= limit
+            guard let level = snapshot.thermal.level else { return false }
+            return level.rawValue >= limit
         }
         guard let percent = snapshot.usagePercent(for: metric) else { return false }
         return Int(percent.rounded()) >= limit
@@ -237,8 +240,7 @@ final class MonitorSettings: ObservableObject {
                 }
                 refreshLogin()
             } catch {
-                let action = value ? "开启" : "关闭"
-                failedLoginChange = (value, "未能\(action)登录时自动启动。\(error.localizedDescription)")
+                failedLoginChange = (value, error.localizedDescription)
                 refreshLogin()
             }
         }

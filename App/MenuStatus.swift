@@ -12,17 +12,33 @@ private struct MenuColumn: Equatable {
     let spoken: String
     // 把颜色放进列的比较值，读数没变时修改提醒色也会触发重绘。
     var alertInk: NSColor? = nil
+    // 拉丁字母语言的热状态词较长，按该语言最长的等级名放宽这一列，读数不被压扁。
+    var minimumWidth: CGFloat = 34
 
     // 列宽同时决定文字中心和分隔线的位置，首尾收边时仍按完整的列排列。
-    var width: CGFloat { isNetwork ? 68 : 34 }
+    var width: CGFloat { isNetwork ? 68 : minimumWidth }
     // 网速靠左，起始箭头前只有少量空隙，末尾则可从单位之后收回更多空间。
     var leadingTrim: CGFloat { isNetwork ? 2 : 4 }
     var trailingTrim: CGFloat { isNetwork ? 11 : 4 }
 
     // 数值在上便于横向扫读，下方短标签与辅助功能使用的中文名称可分别表达。
-    static func metric(_ label: String, value: String, spokenName: String, alertInk: NSColor?) -> Self {
-        let state = alertInk == nil ? "" : "，达到阈值"
-        return Self(top: value, bottom: label, isNetwork: false, spoken: "\(spokenName) \(value)\(state)", alertInk: alertInk)
+    static func metric(_ label: String, value: String, spokenName: String, alertInk: NSColor?,
+                       minimumWidth: CGFloat = 34) -> Self {
+        let spoken = L10n.format(alertInk == nil ? "status.spoken_metric" : "status.spoken_metric_alert", spokenName, value)
+        return Self(top: value, bottom: label, isNetwork: false, spoken: spoken, alertInk: alertInk,
+                    minimumWidth: minimumWidth)
+    }
+
+    /// 与 StatusReadout 绘制时用相同字体测量；只随语言变化，不随当前读数变化，列宽因此保持稳定。
+    static func thermalWidth(label: String) -> CGFloat {
+        let top = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        let bottom = NSFont.monospacedDigitSystemFont(ofSize: 7, weight: .medium)
+        // 只按四个正式等级定宽；系统未来新增等级时显示的「未知」很少出现，超宽时由绘制逻辑等比缩放。
+        let widest = ThermalLevel.allCases.map(\.title)
+            .map { ($0 as NSString).size(withAttributes: [.font: top]).width }
+            .max() ?? 0
+        let labelWidth = (label as NSString).size(withAttributes: [.font: bottom]).width
+        return max(34, ceil(max(widest, labelWidth)) + 6)
     }
 }
 
@@ -134,17 +150,18 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
             // 保留状态按钮自己的键盘激活与 AXPress，只有辅助点按才进入原生菜单跟踪。
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.action = #selector(statusButtonPressed)
-            button.setAccessibilityHelp("点按查看读数，辅助点按打开快捷菜单。")
-            button.setAccessibilityCustomActions([
-                NSAccessibilityCustomAction(name: "显示快捷菜单", target: self, selector: #selector(showContextMenu))
-            ])
-            button.setAccessibilityLabel("诺娃监视器")
             readout.frame = button.bounds
             readout.autoresizingMask = [.width, .height]
             readout.setAccessibilityElement(false)
             button.addSubview(readout)
         }
+        applyLanguage()
         refresh()
+        // 语言切换后立即重排菜单栏读数并更新读屏说明，不必等下一次采样。
+        AppLanguageStore.shared.$language.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
+            self?.applyLanguage()
+            self?.refresh()
+        }.store(in: &subscriptions)
         // objectWillChange 先于赋值发出，延后到主队列再读取整组选项可拿到最终状态。
         settings.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in
             self?.refresh()
@@ -159,6 +176,15 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         }.store(in: &subscriptions)
     }
 
+    private func applyLanguage() {
+        guard let button = item.button else { return }
+        button.setAccessibilityHelp(L10n.string("status.help"))
+        button.setAccessibilityCustomActions([
+            NSAccessibilityCustomAction(name: L10n.string("status.show_menu"), target: self, selector: #selector(showContextMenu))
+        ])
+        button.setAccessibilityLabel(L10n.string("app.name"))
+    }
+
     private func refresh() {
         if !settings.menuVisible { closePopover() }
         if item.isVisible != settings.menuVisible { item.isVisible = settings.menuVisible }
@@ -168,28 +194,33 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     private func updateReadout(_ snapshot: MonitorSnapshot) {
         // 把需要逐行读取的网速放在末尾，其他数值横向对齐。设置仍按原有标识保存。
         let displayOrder: [MenuMetric] = [.cpu, .memory, .disk, .thermal, .network]
+        let thermalLabel = L10n.string("bar.thermal")
         readout.columns = displayOrder.filter(settings.enabled).map { metric in
             let alertInk = settings.isHigh(metric, snapshot: snapshot) ? settings.color(for: metric) : nil
             switch metric {
             case .cpu:
-                return .metric("CPU", value: MonitorFormat.percent(snapshot.usagePercent(for: metric)), spokenName: "CPU", alertInk: alertInk)
+                return .metric(L10n.string("bar.cpu"), value: MonitorFormat.percent(snapshot.usagePercent(for: metric)),
+                               spokenName: L10n.string("metric.cpu"), alertInk: alertInk)
             case .memory:
-                return .metric("MEM", value: MonitorFormat.percent(snapshot.usagePercent(for: metric)), spokenName: "内存", alertInk: alertInk)
+                return .metric(L10n.string("bar.memory"), value: MonitorFormat.percent(snapshot.usagePercent(for: metric)),
+                               spokenName: L10n.string("metric.memory"), alertInk: alertInk)
             case .disk:
-                return .metric("DISK", value: MonitorFormat.percent(snapshot.usagePercent(for: metric)), spokenName: "磁盘", alertInk: alertInk)
+                return .metric(L10n.string("bar.disk"), value: MonitorFormat.percent(snapshot.usagePercent(for: metric)),
+                               spokenName: L10n.string("metric.disk"), alertInk: alertInk)
             case .thermal:
-                return .metric("热状态", value: snapshot.thermal, spokenName: "系统热状态", alertInk: alertInk)
+                return .metric(thermalLabel, value: snapshot.thermal.title, spokenName: L10n.string("metric.thermal"),
+                               alertInk: alertInk, minimumWidth: MenuColumn.thermalWidth(label: thermalLabel))
             case .network:
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
-                let spoken = "\(snapshot.networkState)，上传 \(up)，下载 \(down)"
+                let spoken = L10n.format("status.spoken_network", snapshot.networkState.title, up, down)
                 return MenuColumn(top: "↑ \(up)", bottom: "↓ \(down)", isNetwork: true, spoken: spoken)
             }
         }
         if item.length != readout.requiredWidth { item.length = readout.requiredWidth }
-        let summary = readout.columns.map(\.spoken).joined(separator: "，")
+        let summary = readout.columns.map(\.spoken).joined(separator: L10n.string("status.separator"))
         item.button?.setAccessibilityValue(summary)
-        item.button?.toolTip = summary.isEmpty ? "诺娃监视器" : summary
+        item.button?.toolTip = summary.isEmpty ? L10n.string("app.name") : summary
     }
 
     // 直接使用原生事件类型区分辅助点按，键盘或读屏触发按钮时仍执行默认的速览动作。
@@ -207,15 +238,15 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     @objc private func showContextMenu() -> Bool {
         guard let button = item.button, button.window != nil else { return false }
         closePopover()
-        let menu = NSMenu(title: "诺娃监视器")
-        let open = menu.addItem(withTitle: "打开", action: #selector(openMainWindow), keyEquivalent: "")
+        let menu = NSMenu(title: L10n.string("app.name"))
+        let open = menu.addItem(withTitle: L10n.string("status.open"), action: #selector(openMainWindow), keyEquivalent: "")
         open.target = self
         open.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)
-        let preferences = menu.addItem(withTitle: "设置", action: #selector(openSettingsWindow), keyEquivalent: "")
+        let preferences = menu.addItem(withTitle: L10n.string("status.settings"), action: #selector(openSettingsWindow), keyEquivalent: "")
         preferences.target = self
         preferences.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         menu.addItem(.separator())
-        let quit = menu.addItem(withTitle: "退出", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        let quit = menu.addItem(withTitle: L10n.string("status.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         quit.target = NSApp
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
 

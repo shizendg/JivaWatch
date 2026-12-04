@@ -16,6 +16,54 @@ struct TrafficPoint: Sendable {
     let download: Double?
 }
 
+/// 系统热压力的四个等级，rawValue 即设置里保存的阈值序号，顺序与 macOS 从低到高一致。
+enum ThermalLevel: Int, CaseIterable, Sendable {
+    case nominal, fair, serious, critical
+
+    var title: String {
+        switch self {
+        case .nominal: return L10n.string("thermal.nominal")
+        case .fair: return L10n.string("thermal.fair")
+        case .serious: return L10n.string("thermal.serious")
+        case .critical: return L10n.string("thermal.critical")
+        }
+    }
+}
+
+/// 读数只保存语义，界面按当前语言取词；切换语言后无需等下一次采样就能显示新文案。
+enum ThermalReading: Equatable, Sendable {
+    case pending
+    case known(ThermalLevel)
+    // 系统未来新增的枚举值保留为未知，与当前四个等级区分，也不参与阈值判断。
+    case unknown
+
+    var level: ThermalLevel? {
+        if case .known(let level) = self { return level }
+        return nil
+    }
+
+    var title: String {
+        switch self {
+        case .pending: return "—"
+        case .known(let level): return level.title
+        case .unknown: return L10n.string("thermal.unknown")
+        }
+    }
+}
+
+enum NetworkState: Equatable, Sendable {
+    case sampling, offline, unavailable, connected
+
+    var title: String {
+        switch self {
+        case .sampling: return L10n.string("network.state_sampling")
+        case .offline: return L10n.string("network.state_offline")
+        case .unavailable: return L10n.string("network.state_unavailable")
+        case .connected: return L10n.string("network.state_connected")
+        }
+    }
+}
+
 // 快照只保存数值与接口状态，不保存网络地址。可选数值把采样未就绪与真实的零区分开。
 struct MonitorSnapshot: Sendable {
     var cpu: Double?
@@ -23,8 +71,8 @@ struct MonitorSnapshot: Sendable {
     var memoryTotal: UInt64?
     var diskAvailable: UInt64?
     var diskTotal: UInt64?
-    var thermal = "—"
-    var networkState = "采样中"
+    var thermal = ThermalReading.pending
+    var networkState = NetworkState.sampling
     var upload: Double?
     var download: Double?
     var history: [TrafficPoint] = []
@@ -40,7 +88,7 @@ struct MonitorSnapshot: Sendable {
         cpu = nil
         upload = nil
         download = nil
-        networkState = "采样中"
+        networkState = .sampling
         if !history.isEmpty { recordTraffic(at: secondsSinceStart()) }
     }
 }
@@ -124,15 +172,15 @@ private actor SystemSampler {
         values.upload = nil
         values.download = nil
         switch network["state"] as? String {
-        case "offline": values.networkState = "网络未连接"
-        case "online": values.networkState = link == nil ? "受监控接口不可用" : "采样中"
-        default: values.networkState = "受监控接口不可用"
+        case "offline": values.networkState = .offline
+        case "online": values.networkState = link == nil ? .unavailable : .sampling
+        default: values.networkState = .unavailable
         }
         if contiguous, let link, let prior = previousLink, link.interface == prior.interface,
            link.received >= prior.received, link.sent >= prior.sent {
             values.download = Double(link.received - prior.received) / interval
             values.upload = Double(link.sent - prior.sent) / interval
-            values.networkState = "已连接"
+            values.networkState = .connected
         }
         previousTime = now
         previousTicks = currentTicks
@@ -198,13 +246,13 @@ final class MetricsStore: ObservableObject {
     }
 
     // 系统未来若新增枚举值，保留未知态以便与当前的四个热等级区分。
-    private func thermalState() -> String {
+    private func thermalState() -> ThermalReading {
         switch ProcessInfo.processInfo.thermalState {
-        case .nominal: return "正常"
-        case .fair: return "升高"
-        case .serious: return "严重"
-        case .critical: return "危急"
-        @unknown default: return "未知"
+        case .nominal: return .known(.nominal)
+        case .fair: return .known(.fair)
+        case .serious: return .known(.serious)
+        case .critical: return .known(.critical)
+        @unknown default: return .unknown
         }
     }
 

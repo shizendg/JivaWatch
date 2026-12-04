@@ -19,29 +19,30 @@ enum MonitorFormat {
     static func rateComponents(_ value: Double?) -> (number: String, unit: String) {
         guard let value, value.isFinite, value >= 0 else { return ("—", "") }
         var scaled = value
-        let units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s"]
+        let units = ["unit.bps", "unit.kbps", "unit.mbps", "unit.gbps", "unit.tbps"].map(L10n.string)
         var index = 0
         while scaled >= 1000 && index < units.count - 1 {
             scaled /= 1000
             index += 1
         }
         let places = index == 0 || scaled >= 100 ? 0 : (scaled >= 10 ? 1 : 2)
-        return (scaled.formatted(.number.precision(.fractionLength(0...places))), units[index])
+        // 小数点与界面语言一致，例如德语、法语显示 4,2 MB/s。
+        return (scaled.formatted(.number.precision(.fractionLength(0...places)).locale(L10n.locale)), units[index])
     }
 
     // 内存沿用物理页的二进制口径，启动盘与访达一致使用十进制容量。
     fileprivate static func memoryDetail(used: UInt64?, total: UInt64?) -> String {
-        guard let used, let total, total > 0, used <= total else { return "暂未取得内存读数" }
+        guard let used, let total, total > 0, used <= total else { return L10n.string("memory.unavailable") }
         let gibibyte = 1_073_741_824.0
-        let usedText = (Double(used) / gibibyte).formatted(.number.precision(.fractionLength(1)))
-        let totalText = (Double(total) / gibibyte).formatted(.number.precision(.fractionLength(0...1)))
-        return "\(usedText) / \(totalText) GiB 已用"
+        let usedText = (Double(used) / gibibyte).formatted(.number.precision(.fractionLength(1)).locale(L10n.locale))
+        let totalText = (Double(total) / gibibyte).formatted(.number.precision(.fractionLength(0...1)).locale(L10n.locale))
+        return L10n.format("memory.used", usedText, "\(totalText) \(L10n.string("unit.gib"))")
     }
 
     fileprivate static func diskCapacity(_ bytes: UInt64?) -> String {
         guard let bytes else { return "—" }
-        let number = (Double(bytes) / 1_000_000_000).formatted(.number.precision(.fractionLength(0...1)))
-        return "\(number) GB"
+        let number = (Double(bytes) / 1_000_000_000).formatted(.number.precision(.fractionLength(0...1)).locale(L10n.locale))
+        return "\(number) \(L10n.string("unit.gb"))"
     }
 }
 
@@ -70,22 +71,29 @@ enum MonitorPalette {
 
 // 分类是设置窗口内部的状态，稳定标识让侧栏在编辑偏好时保持当前选择。
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case general, menu, alerts
+    case general, menu, alerts, about, support
     var id: Self { self }
 
     var title: String {
         switch self {
-        case .general: return "常规"
-        case .menu: return "菜单栏"
-        case .alerts: return "自定义"
+        case .general: return L10n.string("category.general")
+        case .menu: return L10n.string("category.menu")
+        case .alerts: return L10n.string("category.alerts")
+        case .about: return L10n.string("category.about")
+        case .support: return L10n.string("category.support")
         }
     }
+
+    // 侧栏用短名，右栏标题与 Nova 一样把「支持」写全为「支持诺娃监视器」。
+    var heading: String { self == .support ? L10n.string("support.title") : title }
 
     var symbol: String {
         switch self {
         case .general: return "slider.horizontal.3"
         case .menu: return "menubar.rectangle"
         case .alerts: return "waveform.path.ecg"
+        case .about: return "info.circle"
+        case .support: return "heart"
         }
     }
 }
@@ -113,15 +121,18 @@ private struct PopoverSettingsButton: NSViewRepresentable {
         button.imagePosition = .imageOnly
         button.imageScaling = .scaleNone
         button.contentTintColor = .secondaryLabelColor
-        button.setAccessibilityLabel("打开设置")
         button.setAccessibilityIdentifier("open-settings")
-        button.toolTip = "打开设置"
         button.target = button
         button.action = #selector(Control.activateSettings)
         return button
     }
 
-    func updateNSView(_ button: Control, context: Context) { button.openSettings = openSettings }
+    func updateNSView(_ button: Control, context: Context) {
+        button.openSettings = openSettings
+        // 语言切换后由宿主视图重算，提示与读屏标签随之换成新语言。
+        button.setAccessibilityLabel(L10n.string("open_settings"))
+        button.toolTip = L10n.string("open_settings")
+    }
 
     final class Control: NSButton {
         var openSettings: (() -> Void)?
@@ -151,6 +162,7 @@ private struct PopoverSettingsButton: NSViewRepresentable {
 struct DashboardView: View {
     @ObservedObject var metrics: MetricsStore
     @ObservedObject var settings: MonitorSettings
+    @ObservedObject private var language = AppLanguageStore.shared
     let isPopover: Bool
     // 齿轮交给窗口控制器处理，让浮层释放后仍能打开同一个设置窗口。
     let openSettings: () -> Void
@@ -178,8 +190,9 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.primary)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("主页")
+        .accessibilityLabel(L10n.string("home"))
         .accessibilityIdentifier("dashboard-home")
+        .environment(\.locale, language.language.locale)
     }
 
     private var samplingFooter: some View {
@@ -188,10 +201,10 @@ struct DashboardView: View {
                 PopoverSettingsButton(openSettings: openSettings)
                     .frame(width: 30, height: 28)
             }
-            Text("本机采样").accessibilityIdentifier("sampling-source")
+            Text(L10n.string("sampling.source")).accessibilityIdentifier("sampling-source")
             Spacer(minLength: 4)
-            Text(metrics.snapshot.history.isEmpty ? "等待首个采样" :
-                    (metrics.snapshot.networkState == "采样中" ? "正在建立采样基线" : "每秒更新"))
+            Text(L10n.string(metrics.snapshot.history.isEmpty ? "sampling.waiting" :
+                    (metrics.snapshot.networkState == .sampling ? "sampling.baseline" : "sampling.every_second")))
                 .accessibilityIdentifier("sampling-status")
         }
         .font(.caption)
@@ -235,6 +248,7 @@ struct DashboardView: View {
 @MainActor
 struct SettingsView: View {
     @ObservedObject var settings: MonitorSettings
+    @ObservedObject private var language = AppLanguageStore.shared
     // 关闭窗口后结束本轮导航和未完成的输入；下次新建窗口时从常规分类开始。
     @State private var category = SettingsCategory.general
     @State private var editingColor: MenuMetric?
@@ -258,24 +272,30 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.sidebar)
+            // List 会缓存已绘制的行，换语言时按新语言重建侧栏；所选分类存在外层，不受影响。
+            .id(language.language)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 31)
-            // 侧栏保留固定宽度，右侧提醒表在同一窗口内按一致的列宽布局。
-            .frame(width: 132)
+            // 侧栏宽度随语言变化但在同一语言内固定，右侧提醒表按一致的列宽布局。
+            .frame(width: sidebarWidth)
             .background(MonitorPalette.card)
-            .accessibilityLabel("设置分类")
+            .accessibilityLabel(L10n.string("settings.categories"))
             .focused($sidebarFocused)
-            .onAppear { sidebarFocused = true }
+            // 开启全键盘控制时，AppKit 会先把初始焦点交给常规页的语言弹出按钮；推迟一轮再聚焦侧栏，
+            // 新开的设置窗口仍从分类开始，方向键不会误开语言菜单。
+            .onAppear { DispatchQueue.main.async { sidebarFocused = true } }
             Divider()
             // 每个分类从顶部开始；输入框或调色器展开时只滚动右栏，左边仍可切换分类。
             ScrollView {
                 VStack(alignment: .leading, spacing: 13) {
-                    Text(category.title).font(.system(size: 17, weight: .semibold))
+                    Text(category.heading).font(.system(size: 17, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
                     switch category {
                     case .general: generalSettings
                     case .menu: menuSettings
                     case .alerts: alertSettings
+                    case .about: AboutSettings()
+                    case .support: SupportSettings()
                     }
                 }
                 .padding(17)
@@ -284,31 +304,71 @@ struct SettingsView: View {
             .id(category)
         }
         .foregroundStyle(.primary)
+        .environment(\.locale, language.language.locale)
         .onChange(of: category) { _ in editingColor = nil }
+    }
+
+    // 按当前语言最长的分类名放宽侧栏，避免「Unterstützen」「Barre des menus」被截断；中日韩仍为 132 点。
+    // 64 点为图标、图文间距与列表行的左右内边距，在 macOS 26 的侧栏样式下实测得出。
+    private var sidebarWidth: CGFloat {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let widest = SettingsCategory.allCases
+            .map { ($0.title as NSString).size(withAttributes: [.font: font]).width }
+            .max() ?? 0
+        return max(132, ceil(widest) + 64)
     }
 
     // 系统登录授权可在其他应用中更改，直接显示服务状态并在开关旁提供授权入口。
     private var generalSettings: some View {
         VStack(alignment: .leading, spacing: 12) {
-            preferenceToggle("登录时自动启动", isOn: Binding(get: { settings.loginEnabled }, set: { settings.setLogin($0) }))
+            preferenceToggle(L10n.string("general.launch_at_login"), isOn: Binding(get: { settings.loginEnabled }, set: { settings.setLogin($0) }))
                 .disabled(settings.loginBusy)
             if settings.loginNeedsApproval || settings.loginMessage != nil {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(settings.loginMessage ?? "需在系统设置中允许登录启动")
+                    Text(settings.loginMessage ?? L10n.string("general.login_needs_approval"))
                         .font(.caption)
                         .foregroundStyle(MonitorPalette.warning)
                         .fixedSize(horizontal: false, vertical: true)
                     if settings.loginNeedsApproval {
-                        Button("打开登录项设置") { settings.openLoginSettings() }
+                        Button(L10n.string("general.open_login_items")) { settings.openLoginSettings() }
                             .controlSize(.small)
                     }
                 }
             }
+            languagePicker
             AppearanceCards(settings: settings)
             if #available(macOS 26.0, *) {
-                Text("Liquid Glass 材质由 macOS 管理。")
+                Text(L10n.string("general.glass"))
                     .font(.caption).foregroundStyle(MonitorPalette.secondary)
             }
+        }
+    }
+
+    // 与 Nova 一致只列九种语言，没选过时按系统首选语言决定，不另设「跟随系统」项。
+    private var languagePicker: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(L10n.string("general.language")).fontWeight(.semibold)
+                Spacer()
+                Picker(L10n.string("general.language"), selection: Binding(
+                    get: { language.language }, set: { language.select($0) }
+                )) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(verbatim: option.localizedName).tag(option)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityIdentifier("language-picker")
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 38)
+            .modifier(CardSurface(fill: MonitorPalette.card))
+            Text(L10n.string("general.language_footer"))
+                .font(.caption).foregroundStyle(MonitorPalette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -328,8 +388,8 @@ struct SettingsView: View {
     // 总开关与指标选择分别保存，隐藏整个状态项时也可以在窗口预先配置下一次展示。
     private var menuSettings: some View {
         VStack(alignment: .leading, spacing: 9) {
-            preferenceToggle("在菜单栏显示", isOn: $settings.menuVisible)
-            Text("选择要常驻菜单栏的指标。")
+            preferenceToggle(L10n.string("menu.show_in_menu_bar"), isOn: $settings.menuVisible)
+            Text(L10n.string("menu.choose"))
                 .foregroundStyle(MonitorPalette.secondary)
             VStack(spacing: 0) {
                 ForEach(MenuMetric.allCases) { metric in
@@ -353,7 +413,7 @@ struct SettingsView: View {
                 }
             }
             .modifier(CardSurface(fill: MonitorPalette.card))
-            Text("菜单栏开启时，即使关闭全部指标，也会保留应用图标。")
+            Text(L10n.string("menu.hint"))
                 .font(.caption)
                 .foregroundStyle(MonitorPalette.secondary)
         }
@@ -362,14 +422,14 @@ struct SettingsView: View {
     // 每行绑定自己的提醒开关，菜单栏是否显示该指标由另一个分类独立控制。
     private var alertSettings: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("启用后可编辑阈值和颜色，达到阈值时读数与标签一起变色。")
+            Text(L10n.string("alerts.intro"))
                 .font(.caption).foregroundStyle(MonitorPalette.secondary)
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    Text("指标").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("阈值").frame(width: AlertColumns.threshold, alignment: .leading)
-                    Text("提醒颜色").frame(width: AlertColumns.color)
-                    Text("启用").frame(width: AlertColumns.toggle)
+                    Text(L10n.string("alerts.col_metric")).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L10n.string("alerts.col_threshold")).frame(width: AlertColumns.threshold, alignment: .leading)
+                    Text(L10n.string("alerts.col_color")).frame(width: AlertColumns.color)
+                    Text(L10n.string("alerts.col_enabled")).frame(width: AlertColumns.toggle)
                 }
                 .font(.caption).foregroundStyle(MonitorPalette.secondary)
                 .accessibilityHidden(true)
@@ -377,7 +437,7 @@ struct SettingsView: View {
                 ForEach([MenuMetric.cpu, .memory, .disk, .thermal]) { metric in
                     Divider().overlay(MonitorPalette.rule)
                     AlertRuleRow(settings: settings, metric: metric,
-                                 name: metric == .thermal ? "热状态" : metric.dashboardInfo.name,
+                                 name: metric == .thermal ? L10n.string("alerts.thermal_short") : metric.dashboardInfo.name,
                                  editingColor: $editingColor)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                 }
@@ -391,11 +451,11 @@ struct SettingsView: View {
 private extension MenuMetric {
     var dashboardInfo: (name: String, detail: String) {
         switch self {
-        case .cpu: return ("CPU", "总使用率")
-        case .memory: return ("内存", "已用百分比")
-        case .network: return ("网络", "上传与下载速度")
-        case .disk: return ("磁盘", "启动卷已用百分比")
-        case .thermal: return ("系统热状态", "系统报告的热负载等级")
+        case .cpu: return (L10n.string("metric.cpu"), L10n.string("metric.cpu_detail"))
+        case .memory: return (L10n.string("metric.memory"), L10n.string("metric.memory_detail"))
+        case .network: return (L10n.string("metric.network"), L10n.string("metric.network_detail"))
+        case .disk: return (L10n.string("metric.disk"), L10n.string("metric.disk_detail"))
+        case .thermal: return (L10n.string("metric.thermal"), L10n.string("metric.thermal_detail"))
         }
     }
 }
@@ -405,20 +465,20 @@ extension DashboardView {
         let sample = metrics.snapshot
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("网络速度").font(.system(size: 13, weight: .semibold))
+                Text(L10n.string("network.title")).font(.system(size: 13, weight: .semibold))
                 Spacer()
                 HStack(spacing: 5) {
                     Circle()
                         .fill(sample.upload != nil ? MonitorPalette.connected : MonitorPalette.secondary)
                         .frame(width: 5, height: 5)
                         .accessibilityHidden(true)
-                    Text(sample.networkState).font(.caption)
+                    Text(sample.networkState.title).font(.caption)
                 }
                 .foregroundStyle(MonitorPalette.secondary)
             }
             HStack(spacing: isPopover ? 25 : 44) {
-                reading("上传", symbol: "arrow.up", rate: sample.upload, color: MonitorPalette.upload)
-                reading("下载", symbol: "arrow.down", rate: sample.download, color: MonitorPalette.download)
+                reading(L10n.string("network.upload"), symbol: "arrow.up", rate: sample.upload, color: MonitorPalette.upload)
+                reading(L10n.string("network.download"), symbol: "arrow.down", rate: sample.download, color: MonitorPalette.download)
             }
             TrafficChart(history: sample.history, height: chartHeight)
         }
@@ -445,28 +505,30 @@ extension DashboardView {
     private var metricCards: some View {
         let sample = metrics.snapshot
         // 磁盘主值显示剩余容量，命中时补上已用百分比，用户能直接核对触发原因。
-        let diskUsage = settings.isHigh(.disk, snapshot: sample)
-            ? "已用 \(MonitorFormat.percent(sample.usagePercent(for: .disk))) · " : ""
+        let diskTotal = MonitorFormat.diskCapacity(sample.diskTotal)
+        let diskDetail = settings.isHigh(.disk, snapshot: sample)
+            ? L10n.format("disk.available_used_total", MonitorFormat.percent(sample.usagePercent(for: .disk)), diskTotal)
+            : L10n.format("disk.available_total", diskTotal)
         // 两行共用等宽的弹性列，长容量说明可以折行，不能把同列的另一张卡片挤窄。
         let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8, alignment: .topLeading), count: 2)
         return LazyVGrid(columns: columns, spacing: 8) {
             metricCard(.cpu, icon: "cpu", value: MonitorFormat.percent(sample.usagePercent(for: .cpu)),
-                       detail: "总使用率", gauge: sample.cpu)
+                       detail: L10n.string("metric.cpu_detail"), gauge: sample.cpu)
             metricCard(.memory, icon: "memorychip", value: MonitorFormat.percent(sample.usagePercent(for: .memory)),
                        detail: MonitorFormat.memoryDetail(used: sample.memoryUsed, total: sample.memoryTotal))
             metricCard(.disk, icon: "internaldrive", value: MonitorFormat.diskCapacity(sample.diskAvailable),
-                       detail: "可用 · \(diskUsage)总计 \(MonitorFormat.diskCapacity(sample.diskTotal))")
-            metricCard(.thermal, icon: "thermometer.medium", value: sample.thermal, detail: thermalDetail(sample.thermal))
+                       detail: diskDetail)
+            metricCard(.thermal, icon: "thermometer.medium", value: sample.thermal.title, detail: thermalDetail(sample.thermal))
         }
     }
 
-    private func thermalDetail(_ state: String) -> String {
-        switch state {
-        case "正常": return "系统热负载处于正常水平"
-        case "升高": return "系统热负载有所升高"
-        case "严重": return "系统热负载较高"
-        case "危急": return "系统热负载已达危急等级"
-        default: return "系统尚未提供可识别的等级"
+    private func thermalDetail(_ state: ThermalReading) -> String {
+        switch state.level {
+        case .nominal: return L10n.string("thermal.detail_nominal")
+        case .fair: return L10n.string("thermal.detail_fair")
+        case .serious: return L10n.string("thermal.detail_serious")
+        case .critical: return L10n.string("thermal.detail_critical")
+        case nil: return L10n.string("thermal.detail_unknown")
         }
     }
 
@@ -479,7 +541,7 @@ extension DashboardView {
             HStack(spacing: 5) {
                 Text(metric.dashboardInfo.name).font(.system(size: 12, weight: .semibold))
                 if warning {
-                    Text(metric == .thermal ? "达到阈值" : "高负载")
+                    Text(L10n.string(metric == .thermal ? "card.threshold_reached" : "card.high_load"))
                         .font(.caption2).foregroundStyle(MonitorPalette.secondary)
                 }
                 Spacer()
@@ -535,9 +597,8 @@ private struct ThermalThresholdMenu: NSViewRepresentable {
         let button = NSPopUpButton(frame: .zero, pullsDown: false)
         button.controlSize = .small
         button.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
-        button.addItems(withTitles: MonitorSettings.thermalLevels)
+        button.addItems(withTitles: ThermalLevel.allCases.map(\.title))
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        button.setAccessibilityLabel("热状态提醒阈值")
         button.setAccessibilityIdentifier("threshold-thermal")
         button.target = context.coordinator
         button.action = #selector(Coordinator.choose(_:))
@@ -552,6 +613,11 @@ private struct ThermalThresholdMenu: NSViewRepresentable {
     func updateNSView(_ button: NSPopUpButton, context: Context) {
         context.coordinator.selection = $selection
         button.isEnabled = context.environment.isEnabled
+        // 语言切换只换标题，保留菜单项的顺序与选中序号。
+        for (item, level) in zip(button.itemArray, ThermalLevel.allCases) where item.title != level.title {
+            item.title = level.title
+        }
+        button.setAccessibilityLabel(L10n.string("alerts.thermal_threshold_a11y"))
         if button.indexOfSelectedItem != selection { button.selectItem(at: selection) }
     }
 
@@ -572,6 +638,7 @@ private struct ThermalThresholdMenu: NSViewRepresentable {
 @MainActor
 private struct AlertRuleRow: View {
     @ObservedObject var settings: MonitorSettings
+    @ObservedObject private var language = AppLanguageStore.shared
     let metric: MenuMetric
     let name: String
     @Binding var editingColor: MenuMetric?
@@ -592,7 +659,7 @@ private struct AlertRuleRow: View {
                     .frame(width: AlertColumns.threshold)
                     .disabled(!enabled)
                 } else {
-                    TextField("\(name)阈值", text: Binding(get: {
+                    TextField(L10n.format("alerts.threshold_placeholder", name), text: Binding(get: {
                         draft ?? String(settings.threshold(for: metric))
                     }, set: { text in
                         draft = text
@@ -600,7 +667,7 @@ private struct AlertRuleRow: View {
                     }))
                     .focused($focused)
                     .onSubmit { draft = nil }
-                    .accessibilityLabel("\(name)阈值（百分比）")
+                    .accessibilityLabel(L10n.format("alerts.threshold_a11y", name))
                     .accessibilityIdentifier("threshold-\(metric.rawValue)")
                     .frame(width: AlertColumns.threshold)
                     // 有效百分比最多三位，后缀放在框内可和等级选择框对齐，长草稿编辑时让出文字空间。
@@ -622,23 +689,23 @@ private struct AlertRuleRow: View {
                         .frame(width: 34, height: 16)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityLabel("\(name)提醒颜色")
+                .accessibilityLabel(L10n.format("alerts.color_a11y", name))
                 .accessibilityValue(String(format: "#%06X", settings.rgb(for: metric)))
                 .accessibilityIdentifier("alert-color-\(metric.rawValue)")
                 .frame(width: AlertColumns.color)
                 .disabled(!enabled)
-                Toggle("启用\(name)提醒", isOn: Binding(
+                Toggle(L10n.format("alerts.enable", name), isOn: Binding(
                     get: { settings.isAlertEnabled(metric) },
                     set: { settings.setAlertEnabled($0, for: metric) }
                 ))
                 .labelsHidden().toggleStyle(.switch)
-                .accessibilityLabel("启用\(name)提醒")
+                .accessibilityLabel(L10n.format("alerts.enable", name))
                 .accessibilityIdentifier("alert-enabled-\(metric.rawValue)")
                 .frame(width: AlertColumns.toggle)
             }
             .controlSize(.small)
             if enabled, let draft, validPercent(draft) == nil {
-                Text("请输入 1 至 100 的整数。").font(.caption).foregroundStyle(MonitorPalette.warning)
+                Text(L10n.string("alerts.invalid_percent")).font(.caption).foregroundStyle(MonitorPalette.warning)
             }
             if enabled && editingColor == metric {
                 // 调色控件在该行下方展开，让用户挑选颜色时仍能看见对应的指标与阈值。
@@ -672,6 +739,7 @@ private struct AlertRuleRow: View {
 @MainActor
 private struct AlertColorEditor: View {
     @ObservedObject var settings: MonitorSettings
+    @ObservedObject private var language = AppLanguageStore.shared
     let metric: MenuMetric
     let name: String
     @State private var draft: String?
@@ -680,7 +748,7 @@ private struct AlertColorEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text("十六进制").foregroundStyle(MonitorPalette.secondary)
+                Text(L10n.string("color.hex")).foregroundStyle(MonitorPalette.secondary)
                 TextField("#RRGGBB", text: Binding(get: {
                     draft ?? String(format: "#%06X", settings.rgb(for: metric))
                 }, set: { text in
@@ -691,16 +759,16 @@ private struct AlertColorEditor: View {
                 .frame(width: 85)
                 .focused($focused)
                 .onSubmit { draft = nil }
-                .accessibilityLabel("\(name)十六进制颜色")
+                .accessibilityLabel(L10n.format("color.hex_a11y", name))
                 .accessibilityIdentifier("alert-hex-\(metric.rawValue)")
             }
             if let draft, parseRGB(draft) == nil {
-                Text("请输入六位十六进制色值，例如 #FF453A。")
+                Text(L10n.string("color.invalid_hex"))
                     .foregroundStyle(MonitorPalette.warning)
             }
-            channel("红", shift: 16, tint: .red)
-            channel("绿", shift: 8, tint: .green)
-            channel("蓝", shift: 0, tint: .blue)
+            channel(L10n.string("color.red"), shift: 16, tint: .red)
+            channel(L10n.string("color.green"), shift: 8, tint: .green)
+            channel(L10n.string("color.blue"), shift: 0, tint: .blue)
         }
         .font(.caption)
         .controlSize(.small)
@@ -733,7 +801,7 @@ private struct AlertColorEditor: View {
                 settings.setRGB(otherChannels | (Int(component.rounded()) << shift), for: metric)
             }), in: 0...255, step: 1)
             .tint(tint)
-            .accessibilityLabel("\(name)提醒颜色，\(label)色分量")
+            .accessibilityLabel(L10n.format("color.channel_a11y", name, label))
             .accessibilityValue(String(value))
             Text(String(value)).monospacedDigit().frame(width: 26, alignment: .trailing)
                 .accessibilityHidden(true)
@@ -742,7 +810,7 @@ private struct AlertColorEditor: View {
 }
 
 // 网络区和指标卡的边界使用相同圆角，让紧凑浮层和可调整大小的窗口保持一致。
-private struct CardSurface: ViewModifier {
+struct CardSurface: ViewModifier {
     let fill: Color
 
     func body(content: Content) -> some View {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 其余键由 xcconfig 的 INFOPLIST_KEY_* 生成；这里只补生成器不支持的键：让访达按系统语言显示应用名。 -->
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
+</dict>
+</plist>

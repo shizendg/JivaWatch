@@ -1,0 +1,3 @@
+/* 访达与菜单栏应用名随系统语言显示。 */
+"CFBundleDisplayName" = "諾娃監視器";
+"CFBundleName" = "諾娃監視器";

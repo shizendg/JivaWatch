@@ -12,6 +12,7 @@
         <BuildableProductRunnable runnableDebuggingMode="0">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DA72475A3B8F5F5421B2F7B8" BuildableName="NovaMonitor.app" BlueprintName="NovaMonitor" ReferencedContainer="container:NovaMonitor.xcodeproj"/>
         </BuildableProductRunnable>
+        <StoreKitConfigurationFileReference identifier="../../NovaMonitor.storekit"/>
     </LaunchAction>
     <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" useCustomWorkingDirectory="NO">
         <BuildableProductRunnable runnableDebuggingMode="0">
