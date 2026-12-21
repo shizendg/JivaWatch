@@ -51,3 +51,7 @@ Wi-Fi 断开或物理网卡切换时，上下行网速显示为「—」，取�
 登录开关显示系统实际授权状态。macOS 要求批准时，使用设置旁的按钮前往系统登录项。应用在本机保存显示偏好，退出后清除内存中的网络趋势。
 
 [确认版原型、技术方案与验收记录](https://github.com/shizendg/AiWorkFolder/tree/main/docs/状态栏监控)
+
+## 许可证
+
+本仓库以 [Apache-2.0](LICENSE) 授权，包括 Mac 版与 Windows、Linux 版。第三方依赖的许可证见 [Windows 与 Linux 版技术方案 §8](https://github.com/shizendg/AiWorkFolder/blob/main/docs/%E7%8A%B6%E6%80%81%E6%A0%8F%E7%9B%91%E6%8E%A7/Windows%E4%B8%8ELinux%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md#8-%E4%BE%9D%E8%B5%96%E4%B8%8E%E8%AE%B8%E5%8F%AF%E8%AF%81)。

@@ -26,6 +26,8 @@
     "active": true,
     "targets": ["nsis", "deb"],
     "category": "Utility",
+    "license": "Apache-2.0",
+    "licenseFile": "../../LICENSE",
     "shortDescription": "Nova Monitor",
     "longDescription": "本机实时监控 CPU、内存、系统盘、网速与热状态。",
     "icon": [
