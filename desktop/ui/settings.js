@@ -97,8 +97,10 @@ function bind() {
   for (const toggle of document.querySelectorAll("[data-tray-item]")) {
     toggle.addEventListener("change", event => JW.update(prefs => { prefs.trayItems[toggle.dataset.trayItem] = event.target.checked; }));
   }
-  // 只有 Windows 11 会把新托盘图标收进折叠区，其他系统不显示这条说明。
-  $("tray-windows-hint").hidden = !/Windows/.test(navigator.userAgent);
+  const isWindows = /Windows/.test(navigator.userAgent);
+  $("tray-windows-hint").hidden = !isWindows;
+  // Windows 没有热状态读数，只移除告警控件，保留已存偏好与独立的托盘开关。
+  if (isWindows) document.querySelector('.load-row[data-metric="thermal"]').remove();
 
   for (const row of document.querySelectorAll(".load-row")) {
     const metric = row.dataset.metric;

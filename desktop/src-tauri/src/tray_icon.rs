@@ -1,5 +1,9 @@
-//! 动态托盘图标：每项指标一个圆角色块，上行是读数，下行是指标简称，与 Mac 版菜单栏的两行排列一致。
-//! 用内置的 5 × 7 点阵字形加超采样抗锯齿，不依赖系统字体，Windows 与 Linux 画出来一致。
+//! 动态托盘图标：各平台共用读数格式和点阵字形。Windows 的透明图标和 Linux 的简称按 16 像素托盘对齐。
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "windows")]
+pub mod windows;
 
 /// 平时的色块颜色：深灰，在浅色与深色任务栏上都看得清白字。
 pub const NEUTRAL: [u8; 3] = [0x3a, 0x3a, 0x3c];
@@ -110,6 +114,7 @@ struct TextRow {
 
 impl TextRow {
     /// 字间留一个单元；单元宽度先撑满可用宽度，再受高度、宽高比和 `max_cell` 限制，最后水平居中。
+    #[cfg(any(not(target_os = "windows"), test))]
     fn layout(text: &str, size: f64, top: f64, height: f64, max_cell: f64, bold: f64) -> Self {
         let glyphs: Vec<Glyph> = text.chars().map(glyph).collect();
         let units = Self::units(&glyphs);
@@ -210,6 +215,7 @@ impl Upper {
 }
 
 /// 画出 `size × size` 的 RGBA 图标：上行读数，下行简称。
+#[cfg(any(not(target_os = "windows"), test))]
 pub fn render(reading: &Reading, caption: &str, background: [u8; 3], size: u32) -> Vec<u8> {
     const SAMPLES: usize = 4;
     let size_f = size as f64;
@@ -219,10 +225,19 @@ pub fn render(reading: &Reading, caption: &str, background: [u8; 3], size: u32) 
     let caption_h = inner * 0.34;
     let gap = inner * 0.05;
     let upper_h = inner - caption_h - gap;
-    let caption_cell = inner / 17.0;
-    let caption_row = TextRow::layout(caption, size_f, pad + upper_h + gap, caption_h, caption_cell, 0.3);
+    let text_row = |text: &str, is_caption: bool| {
+        if is_caption {
+            TextRow::layout(text, size_f, pad + upper_h + gap, caption_h, inner / 17.0, 0.3)
+        } else {
+            TextRow::layout(text, size_f, pad, upper_h, f64::INFINITY, 0.5)
+        }
+    };
+    #[cfg(target_os = "linux")]
+    let caption_row = linux::caption_row(caption, size_f);
+    #[cfg(not(target_os = "linux"))]
+    let caption_row = text_row(caption, true);
     let upper = match reading {
-        Reading::Text(text) => Upper::Text(TextRow::layout(text, size_f, pad, upper_h, f64::INFINITY, 0.5)),
+        Reading::Text(text) => Upper::Text(text_row(text, false)),
         Reading::Level(level) => {
             let width = inner * 0.72;
             Upper::Bars {
