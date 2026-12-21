@@ -22,17 +22,17 @@
 | 平台 | 状态 |
 |---|---|
 | macOS 13 及以上 | 可在 Releases 下载；Mac App Store 上架准备中 |
-| Windows 10 / 11 | 暂停开发：采样核心、主窗口、托盘与设置已完成，尚未真机验收，没有安装包 |
-| Linux（deepin、Ubuntu 等） | 暂停开发：采样核心、主窗口、托盘与设置已完成，尚未真机验收，没有安装包 |
+| Windows 10 / 11 | 开发中：采样核心、主窗口、托盘与设置已完成，正在真机验收，还没有正式安装包 |
+| Linux（deepin、Ubuntu 等） | 开发中：采样核心、主窗口、托盘与设置已完成，正在真机验收，还没有正式安装包 |
 
 ## 下载
 
-到 [Releases 页面](https://github.com/shizendg/JivaWatch/releases/latest)下载最新版本，每个版本按平台提供安装文件。
+到 [Releases 页面](https://github.com/shizendg/JivaWatch/releases)下载。各平台分别发布，每个 Release 只对应一个平台，标题写明平台与版本；找到对应平台最新的一个即可。
 
 | 平台 | 下载文件 | 安装 |
 |---|---|---|
 | macOS 13 及以上 | `JivaWatch-<版本>-macOS.zip` | 解压后把 `JivaWatch.app` 拖进「应用程序」。已用 Developer ID 签名并经苹果公证，可以直接打开 |
-| Windows、Linux | 暂无 | 暂停开发，恢复并完成真机验收后再提供 |
+| Windows、Linux | 暂无 | 完成真机验收后提供 |
 
 下载版不含「支持」打赏页，其余功能与 App Store 版相同。
 
@@ -91,6 +91,8 @@ xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release
 - [Discord](https://discord.gg/mHXajXZzaM)
 - QQ 群 153194510
 - 也可以直接在本仓库提交 Issue
+
+参与开发前请先读 [分支与发布](CONTRIBUTING.md)。
 
 ## 许可证
 

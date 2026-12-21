@@ -24,17 +24,17 @@ The screenshots show the Simplified Chinese interface.
 | Platform | Status |
 |---|---|
 | macOS 13 or later | Available on Releases; preparing for the Mac App Store |
-| Windows 10 / 11 | Paused: sampling core, main window, tray, and Settings done; not yet tested on devices, no installer |
-| Linux (deepin, Ubuntu, and others) | Paused: sampling core, main window, tray, and Settings done; not yet tested on devices, no package |
+| Windows 10 / 11 | In development: sampling core, main window, tray, and Settings done; device testing under way, no release yet |
+| Linux (deepin, Ubuntu, and others) | In development: sampling core, main window, tray, and Settings done; device testing under way, no release yet |
 
 ## Download
 
-Get the latest version from the [Releases page](https://github.com/shizendg/JivaWatch/releases/latest). Each release provides a download for each platform.
+Download from the [Releases page](https://github.com/shizendg/JivaWatch/releases). Each platform is released separately: every release is for one platform, named with the platform and version. Pick the newest one for your platform.
 
 | Platform | File | Install |
 |---|---|---|
 | macOS 13 or later | `JivaWatch-<version>-macOS.zip` | Unzip and drag `JivaWatch.app` into Applications. It is signed with Developer ID and notarized by Apple, so it opens directly |
-| Windows, Linux | None yet | Development is paused; downloads will follow once it resumes and device testing is complete |
+| Windows, Linux | None yet | Available once testing on real devices is complete |
 
 The downloaded version has no Support (tip) page; everything else matches the App Store version.
 
@@ -93,6 +93,8 @@ JivaWatch shares its community with Nova Retro. Feedback and ideas are welcome:
 - [Discord](https://discord.gg/mHXajXZzaM)
 - QQ group 153194510
 - Or open an issue in this repository
+
+Before contributing, read [Branches and releases](CONTRIBUTING.md#branches-and-releases).
 
 ## License
 
