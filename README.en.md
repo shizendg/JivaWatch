@@ -2,7 +2,7 @@
 
 English · [简体中文](README.md)
 
-See your computer's CPU, memory, disk, upload and download speed, and thermal state at a glance — in the menu bar and in a small window. The Mac version is a native app; Windows and Linux versions are in development.
+See your computer's CPU, memory, disk, upload and download speed, and thermal state at a glance — in the menu bar and in a small window. The Mac version is a native app. Development of the Windows and Linux versions is paused; their sampling core and interface are done.
 
 ![JivaWatch main window](assets/screenshots/mac-main.png)
 
@@ -24,10 +24,10 @@ The screenshots show the Simplified Chinese interface.
 | Platform | Status |
 |---|---|
 | macOS 13 or later | First version complete; preparing for the Mac App Store |
-| Windows 10 / 11 | In development: sampling core and main window done; device testing and installer pending |
-| Linux (deepin, Ubuntu, and others) | In development: sampling core and main window done; device testing and package pending |
+| Windows 10 / 11 | Paused: sampling core, main window, tray, and Settings done; not yet tested on devices, no installer |
+| Linux (deepin, Ubuntu, and others) | Paused: sampling core, main window, tray, and Settings done; not yet tested on devices, no package |
 
-No official builds have been released yet; build from source as described below. Windows installers and Linux DEB packages will be published on this repository's Releases page.
+No official builds have been released yet; build from source as described below. Once Windows and Linux development resumes and testing is complete, installers will be published on this repository's Releases page.
 
 ## Privacy
 

@@ -40,7 +40,7 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；动态托盘图标（所选指标的百分比，达到告警时用告警色）与五项悬停提示；托盘浮层与右键菜单；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
 
-待完成：Windows 与 Linux 真机验收与安装包。
+目前暂停开发。待完成：Windows 与 Linux 真机验收与安装包；平台代码只在 Mac 上做过交叉编译检查，尚未在 Windows 与 Linux 上运行。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 
