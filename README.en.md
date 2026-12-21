@@ -2,7 +2,7 @@
 
 English · [简体中文](README.md)
 
-See CPU, memory, disk usage and network speeds in the menu bar or system tray. Thermal state is available on macOS and on Linux devices that report temperature thresholds. Windows comes as a portable ZIP and Linux as an amd64 DEB.
+JivaWatch shows CPU, memory and disk usage, thermal state, and upload and download speeds in your Mac’s menu bar.
 
 ![JivaWatch main window](assets/screenshots/mac-main.png)
 
@@ -19,29 +19,15 @@ The screenshots show the Simplified Chinese interface.
 
 ![Alert settings](assets/screenshots/mac-alerts.png)
 
-## Platforms
+## Download and install
 
-| Platform | Status |
-|---|---|
-| macOS 13 or later | [v0.1.1](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.1) is available. A Mac App Store release is in preparation. |
-| Windows 10 (1809 or later) / 11, x64 | [Portable v0.1.0](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0), no installation required |
-| Linux amd64 | [v0.1.0 DEB](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0), tested on Ubuntu 26.04.1 LTS |
+Requires **macOS 13 or later**.
 
-## Download
+[Download JivaWatch v0.1.1 (ZIP)](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip.sha256) · [Release notes](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.1) · [All releases](https://github.com/shizendg/JivaWatch/releases)
 
-The latest version may differ by platform. The links below download files directly from **Assets** for the listed version. For other versions, find the version number under [Releases](https://github.com/shizendg/JivaWatch/releases). All platforms share one page per version.
+Unzip the download and drag `JivaWatch.app` into Applications. The app is signed with Developer ID and notarized by Apple.
 
-| Platform | File | Install |
-|---|---|---|
-| macOS 13 or later | [v0.1.1 ZIP](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip.sha256) | Unzip and drag `JivaWatch.app` into Applications. It is signed with Developer ID and notarized by Apple, so it opens directly |
-| Windows x64 | [v0.1.0 portable ZIP](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | Extract the entire ZIP and run `JivaWatch.exe`. Microsoft Edge WebView2 is required. The app is unsigned, so SmartScreen may display a warning on first launch. |
-| Linux amd64 | [v0.1.0 DEB](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb.sha256) | Verify the checksum, then run `sudo apt install ./JivaWatch_0.1.0_amd64.deb` in the download directory. |
-
-To keep readings visible on Windows 11, enable JivaWatch in Settings → Personalization → Taskbar → Other system tray icons.
-
-On GNOME, enable the AppIndicator extension. Click a top bar icon and choose **Open** to see the readings and network graph.
-
-The Mac download omits the Support page for tips. All other Mac features match the App Store version.
+A Mac App Store release is in preparation. The GitHub download omits the Support page for tips. All other features are the same.
 
 ## Privacy
 
@@ -50,8 +36,6 @@ The Mac download omits the Support page for tips. All other Mac features match t
 - Display preferences are stored on your computer; the network trend lives only in memory and is cleared when you quit.
 
 ## Build from source
-
-### macOS
 
 Requires Xcode 26 or later (Liquid Glass uses the macOS 26 SDK). Open `JivaWatch.xcodeproj` and run the `JivaWatch` scheme, or build from the command line:
 
@@ -62,10 +46,6 @@ xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release
 The app is written to `.build/Build/Products/Release/JivaWatch.app`. The project uses ad hoc signing, so it runs locally without a developer account.
 
 Maintainers build the Releases download with `scripts/release-mac.sh <Team ID>`. Xcode must be signed in to a paid developer account on that team; the script signs, notarizes, and verifies the app, then writes the zip and its SHA-256.
-
-### Windows and Linux
-
-Requires stable Rust and the Tauri 2 CLI. See [desktop/README.md](desktop/README.md) for platform dependencies and build commands.
 
 ## Usage
 
@@ -87,7 +67,6 @@ Left-click the menu bar reading to open the details popover. Right-click or Cont
 | `App/` | Mac app source and resources; strings for all nine languages in `App/Resources/<language>.lproj/` |
 | `SystemMetrics.*`, `NetworkMetrics.*` | System metric and network counter queries for the Mac app |
 | `MetricsProbe.xcodeproj` | Command-line probe that samples six times and prints raw counters and computed values |
-| `desktop/` | Windows and Linux versions: Rust sampling core and Tauri 2 shell |
 
 Keep all nine languages in sync when changing interface text. Running the `JivaWatch` scheme in Xcode loads `JivaWatch.storekit` from the repository root, so the tip flow can be tried with local test products.
 
@@ -103,4 +82,4 @@ Before contributing, read [Branches and releases](CONTRIBUTING.md#branches-and-r
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). The Mac app has no third-party dependencies. Third-party Rust crates used by the Windows and Linux versions, with their licenses, are listed in [desktop/THIRD-PARTY-NOTICES.txt](desktop/THIRD-PARTY-NOTICES.txt), which also ships with the installers.
+JivaWatch is licensed under the [Apache License 2.0](LICENSE) and has no third-party dependencies.
