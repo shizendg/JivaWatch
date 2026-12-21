@@ -12,11 +12,11 @@ Both screenshots show the same dark macOS menu bar and default order. Readings u
 
 ## Download and install
 
-Requires **macOS 13 or later**. GitHub Releases is the only distribution channel. The current release is **v0.1.2 (build 3)**. **Development version 0.1.3 (build 4)** adds menu bar reordering, in-app update checks, and a separate button to copy the QQ group number. It has been tested on a Mac and is still unreleased.
+The current release, **v0.1.3 (build 4)**, runs on Apple silicon and Intel Macs with **macOS 13 or later**. JivaWatch is signed with Developer ID, notarized by Apple, and distributed exclusively through GitHub Releases.
 
-[Download v0.1.2 (build 3, ZIP)](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip.sha256) · [Release notes](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.2) · [All releases](https://github.com/shizendg/JivaWatch/releases)
+[Download v0.1.3 (build 4, ZIP)](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip.sha256) · [Release notes](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.3) · [All releases](https://github.com/shizendg/JivaWatch/releases)
 
-Unzip the download and drag `JivaWatch.app` into Applications. To verify the download, save both files in the same directory and run `shasum -a 256 -c JivaWatch-0.1.2-macOS.zip.sha256` there.
+Quit any running copy of JivaWatch. Unzip the download, drag `JivaWatch.app` into Applications, and replace the previous version if prompted. To verify the download, save both files in the same directory and run `shasum -a 256 -c JivaWatch-0.1.3-macOS.zip.sha256` there.
 
 ## Reading the monitor
 
@@ -30,7 +30,7 @@ A fresh install shows all eight readings. Click the menu bar item for details. R
 
 ## Settings
 
-Click the gear in the main window or details popover. The three Settings screenshots below show **development version 0.1.3** in Simplified Chinese. The stable release has General, Menu Bar, Alerts, and About. The development build adds Updates.
+Click the gear in the main window or details popover, or right-click the menu bar item and choose **Settings...**. The five sections are General, Menu Bar, Alerts, Updates, and About. The screenshots below show the Simplified Chinese interface.
 
 In **General**, choose whether to start at login and select light, dark, or automatic appearance. Switch instantly between English, 简体中文, 繁體中文, 日本語, Español, Português (Brasil), 한국어, Français, and Deutsch.
 
@@ -38,7 +38,7 @@ In **General**, choose whether to start at login and select light, dark, or auto
 
 Choose which readings to show. Leave the menu bar item enabled and deselect every reading to show just the icon.
 
-In the development build, drag a row or use its up and down arrows. The example moves Network from the end to just after Disk. Hidden readings keep their place and can also be moved. Your order survives a restart. **Reset Order** preserves visibility and alerts. Reordering affects only the menu bar.
+Drag a row or use its up and down arrows to change the order. The example moves Network from the end to just after Disk. Hidden readings keep their place and can also be moved. Your order survives a restart. **Reset Order** preserves visibility and alerts. Reordering affects only the menu bar.
 
 ![Menu Bar settings with Network between Disk and CPU Temperature, plus drag handles, arrows, and visibility switches](assets/screenshots/mac-menu-settings.png)
 
@@ -50,7 +50,7 @@ All seven alerts are off by default. Enable a rule to set its threshold and colo
 
 ![Alerts settings with separate sample colors for CPU, GPU, memory, disk, both temperatures, and fan speed](assets/screenshots/mac-alerts.png)
 
-### Updates (development build)
+### Updates
 
 - Checks at launch and scheduled checks are independent and both enabled by default. The interval defaults to 24 hours and accepts 1–168 hours. **Check for updates** works even with both switches off.
 - **No proxy** is the default. You can also select **System proxy** or configure an **HTTP proxy**. Valid choices are preserved. Restoring defaults or loading a missing or invalid proxy mode selects **No proxy**.
@@ -87,6 +87,6 @@ The [four offline regression suites](CONTRIBUTING.md#regression-commands) cover 
 
 ## Community and license
 
-[Open an issue](https://github.com/shizendg/JivaWatch/issues) or join the [Discord server](https://discord.gg/mHXajXZzaM) shared with Nova Retro. In the development build, click [QQ Group 1001778967](https://qm.qq.com/q/oq0zp3xZv2) in **About** to open the invitation. The copy icon on the right copies just the digits and tells you whether it succeeded.
+[Open an issue](https://github.com/shizendg/JivaWatch/issues) or join the [Discord server](https://discord.gg/mHXajXZzaM) shared with Nova Retro. Click [QQ Group 1001778967](https://qm.qq.com/q/oq0zp3xZv2) in **About** to open the invitation. The copy icon on the right copies just the digits and tells you whether it succeeded.
 
 JivaWatch uses the [Apache License 2.0](LICENSE) and has no third-party dependencies.

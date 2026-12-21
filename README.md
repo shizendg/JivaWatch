@@ -12,11 +12,11 @@
 
 ## 下载与安装
 
-适用于 **macOS 13 及以上版本**，仅通过 GitHub Releases 发布。当前正式版为 **v0.1.2（构建 3）**。**0.1.3（构建 4）开发版**增加菜单栏排序、应用内检查更新和独立的群号复制按钮，已在 Mac 真机验证，尚未发布。
+当前正式版为 **v0.1.3（构建 4）**，适用于 **macOS 13 及以上版本**，支持 Apple 芯片和 Intel Mac。应用已使用 Developer ID 签名并通过苹果公证，仅通过 GitHub Releases 分发。
 
-[下载 v0.1.2（构建 3，ZIP）](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.2) · [所有版本](https://github.com/shizendg/JivaWatch/releases)
+[下载 v0.1.3（构建 4，ZIP）](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.3) · [所有版本](https://github.com/shizendg/JivaWatch/releases)
 
-解压后将 `JivaWatch.app` 拖入「应用程序」。如需校验，请把 ZIP 和校验文件放在同一目录，在该目录运行 `shasum -a 256 -c JivaWatch-0.1.2-macOS.zip.sha256`。
+如已安装旧版，请先退出。解压 ZIP，将 `JivaWatch.app` 拖入「应用程序」，按提示替换旧版。如需校验，请把 ZIP 和校验文件放在同一目录，在该目录运行 `shasum -a 256 -c JivaWatch-0.1.3-macOS.zip.sha256`。
 
 ## 查看读数
 
@@ -30,7 +30,7 @@
 
 ## 设置
 
-主窗口和详情中的齿轮都能打开设置。下方三张设置截图来自 **0.1.3 开发版**。正式版有「常规」「菜单栏」「告警」「关于」四类，开发版增加「更新」。
+点按主窗口或详情中的齿轮，或右键点按菜单栏读数并选择「设置...」。设置分为「常规」「菜单栏」「告警」「更新」和「关于」五类。
 
 在「常规」中可设置登录时自动启动、外观和语言。外观有浅色、深色、自动三种。界面支持简体中文、繁體中文、English、日本語、Español、Português (Brasil)、한국어、Français 和 Deutsch，切换即时生效。
 
@@ -38,7 +38,7 @@
 
 可单独显示或隐藏每项读数。保持总开关开启并取消全部勾选，菜单栏就只显示图标。
 
-开发版可拖动指标，或点上下箭头逐行移动。下图把「网络」从末尾移到了「磁盘」之后。隐藏项保留位置，也能移动，重启后仍按保存的顺序显示。「还原默认顺序」只重排菜单栏，保留显隐和告警设置。
+拖动指标或点按上下箭头即可调整顺序。下图把「网络」从末尾移到了「磁盘」之后。隐藏项保留位置，也能移动，重启后仍按保存的顺序显示。「还原默认顺序」只重排菜单栏，保留显隐和告警设置。
 
 ![菜单栏设置，网络已移到磁盘与 CPU 温度之间，每行都有拖动柄、上下箭头和显示开关](assets/screenshots/mac-menu-settings.png)
 
@@ -50,14 +50,14 @@
 
 ![告警设置，CPU、GPU、内存、磁盘、两项温度和风扇分别使用七种示例颜色](assets/screenshots/mac-alerts.png)
 
-### 更新（开发版）
+### 更新
 
 - 启动时检查和定时检查相互独立，默认都开启。定时间隔默认为 24 小时，可设为 1–168 小时。关闭两项后仍可点「检查更新」。
 - 默认「不使用代理」，也可选「系统代理」或自定义 HTTP 代理。已有的有效选择会保留。恢复默认、缺少设置或代理模式无效时使用直连。
 - 自定义 HTTP 代理可启用身份认证。用户名和密码仅在本次运行有效。切换代理类型、更改服务器或端口、关闭认证都会清空凭据。
 - 发现更高的 GitHub 正式版时，设置齿轮和「更新」分类会出现提示。点「保存 ZIP…」才会下载 Mac 安装包。应用按 GitHub 发布信息核对字节数和 SHA-256，通过后再请你选择保存位置。退出应用，解压并手动替换 `JivaWatch.app`。
 
-![更新设置，启动和定时检查均已开启，间隔 24 小时，不使用代理，开发版 0.1.3 未发现更新](assets/screenshots/mac-updates.png)
+![更新设置，启动和定时检查均已开启，间隔 24 小时，不使用代理，0.1.3 未发现更新](assets/screenshots/mac-updates.png)
 
 ## 隐私与硬件兼容性
 
@@ -87,6 +87,6 @@ xcodebuild -project MetricsProbe.xcodeproj -scheme MetricsProbe -configuration R
 
 ## 社区与许可证
 
-欢迎提交 [Issue](https://github.com/shizendg/JivaWatch/issues)，或加入与 Nova Retro 共用的 [Discord](https://discord.gg/mHXajXZzaM)。在开发版「关于」中，点按 [QQ 群 1001778967](https://qm.qq.com/q/oq0zp3xZv2) 打开邀请页，点按右侧复制图标只复制群号数字，并显示操作结果。
+欢迎提交 [Issue](https://github.com/shizendg/JivaWatch/issues)，或加入与 Nova Retro 共用的 [Discord](https://discord.gg/mHXajXZzaM)。在「关于」中，点按 [QQ 群 1001778967](https://qm.qq.com/q/oq0zp3xZv2) 打开邀请页，点按右侧复制图标只复制群号数字，并显示操作结果。
 
 项目采用 [Apache License 2.0](LICENSE)，无第三方依赖。
