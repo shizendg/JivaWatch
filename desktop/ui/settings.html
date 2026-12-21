@@ -29,9 +29,13 @@
       <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" data-panel="general">
         <h3 data-i18n="tabGeneral">常规</h3>
         <div class="setting-list">
+          <!-- 开关状态每次都从系统回读，不另存偏好。 -->
+          <label class="setting"><strong data-i18n="launchAtLogin">登录时自动启动</strong><input class="switch" type="checkbox" role="switch" id="launch-at-login" aria-describedby="login-hint"></label>
           <!-- 与 Mac 版一致：只列九种语言，没选过时按系统语言决定，不另设「跟随系统」项。 -->
           <label class="setting"><strong data-i18n="language">语言</strong><select id="language" aria-describedby="language-footer"></select></label>
         </div>
+        <p class="settings-hint" id="login-hint" data-i18n="loginHint"></p>
+        <p class="settings-hint settings-error" id="login-error" role="status" hidden></p>
         <p class="settings-hint" id="language-footer" data-i18n="languageFooter"></p>
         <fieldset class="appearance-setting">
           <legend data-i18n="appearance">外观</legend>

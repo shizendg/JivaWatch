@@ -479,6 +479,9 @@ function novaText(language, key, vars = {}) {
 // 桌面版专属词条覆盖共用词条中的同名项；热状态说明与网络不可用沿用 Mac 版译文。
 const DESKTOP_STRINGS = {
   "zh-Hans": {
+    "loginEnableFailed": "未能开启登录时自动启动。{error}",
+    "loginDisableFailed": "未能关闭登录时自动启动。{error}",
+    "loginHint": "登录时只在托盘中运行，不打开监控窗口。",
     "tabTray": "托盘",
     "showInTray": "在托盘显示",
     "trayMetric": "图标读数",
@@ -497,6 +500,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "系统尚未提供可识别的等级"
   },
   "zh-Hant": {
+    "loginEnableFailed": "無法開啟登入時自動啟動。{error}",
+    "loginDisableFailed": "無法關閉登入時自動啟動。{error}",
+    "loginHint": "登入時只在系統匣中執行，不打開監控視窗。",
     "tabTray": "系統匣",
     "showInTray": "在系統匣顯示",
     "trayMetric": "圖示讀數",
@@ -515,6 +521,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "系統尚未提供可辨識的等級"
   },
   "en": {
+    "loginEnableFailed": "Couldn't turn on Open at Login. {error}",
+    "loginDisableFailed": "Couldn't turn off Open at Login. {error}",
+    "loginHint": "At login, the app runs in the tray without opening the monitor window.",
     "tabTray": "Tray",
     "showInTray": "Show in Tray",
     "trayMetric": "Icon Reading",
@@ -533,6 +542,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "The system hasn't reported a recognized level"
   },
   "ja": {
+    "loginEnableFailed": "ログイン時に起動をオンにできませんでした。{error}",
+    "loginDisableFailed": "ログイン時に起動をオフにできませんでした。{error}",
+    "loginHint": "ログイン時はトレイでのみ動作し、監視ウインドウは開きません。",
     "tabTray": "トレイ",
     "showInTray": "トレイに表示",
     "trayMetric": "アイコンの値",
@@ -551,6 +563,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "システムから認識できるレベルが報告されていません"
   },
   "es": {
+    "loginEnableFailed": "No se pudo activar «Abrir al iniciar sesión». {error}",
+    "loginDisableFailed": "No se pudo desactivar «Abrir al iniciar sesión». {error}",
+    "loginHint": "Al iniciar sesión, la app se ejecuta en la bandeja sin abrir la ventana de monitorización.",
     "tabTray": "Bandeja",
     "showInTray": "Mostrar en la bandeja",
     "trayMetric": "Lectura del icono",
@@ -569,6 +584,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "El sistema aún no ha indicado un nivel reconocible"
   },
   "pt-BR": {
+    "loginEnableFailed": "Não foi possível ativar “Abrir ao iniciar sessão”. {error}",
+    "loginDisableFailed": "Não foi possível desativar “Abrir ao iniciar sessão”. {error}",
+    "loginHint": "Ao iniciar sessão, o app roda na bandeja sem abrir a janela de monitoramento.",
     "tabTray": "Bandeja",
     "showInTray": "Mostrar na bandeja",
     "trayMetric": "Leitura do ícone",
@@ -587,6 +605,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "O sistema ainda não informou um nível reconhecível"
   },
   "ko": {
+    "loginEnableFailed": "로그인 시 열기를 켜지 못했습니다. {error}",
+    "loginDisableFailed": "로그인 시 열기를 끄지 못했습니다. {error}",
+    "loginHint": "로그인 시에는 트레이에서만 실행되며 모니터링 윈도우를 열지 않습니다.",
     "tabTray": "트레이",
     "showInTray": "트레이에 표시",
     "trayMetric": "아이콘 표시 값",
@@ -605,6 +626,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "시스템이 아직 인식 가능한 수준을 보고하지 않았습니다"
   },
   "fr": {
+    "loginEnableFailed": "Impossible d’activer « Ouvrir à la connexion ». {error}",
+    "loginDisableFailed": "Impossible de désactiver « Ouvrir à la connexion ». {error}",
+    "loginHint": "À la connexion, l’app tourne dans la zone de notification sans ouvrir la fenêtre de surveillance.",
     "tabTray": "Zone de notification",
     "showInTray": "Afficher l’icône",
     "trayMetric": "Valeur de l’icône",
@@ -623,6 +647,9 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "Le système n’a pas encore signalé de niveau reconnu"
   },
   "de": {
+    "loginEnableFailed": "„Beim Anmelden öffnen“ konnte nicht aktiviert werden. {error}",
+    "loginDisableFailed": "„Beim Anmelden öffnen“ konnte nicht deaktiviert werden. {error}",
+    "loginHint": "Beim Anmelden läuft die App im Infobereich, ohne das Überwachungsfenster zu öffnen.",
     "tabTray": "Infobereich",
     "showInTray": "Im Infobereich anzeigen",
     "trayMetric": "Wert im Symbol",

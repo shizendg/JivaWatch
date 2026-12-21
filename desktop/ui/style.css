@@ -145,6 +145,7 @@ label.setting:hover { background: var(--hover); }
 .switch:checked { background: var(--accent); border-color: var(--accent); }
 .switch:checked::after { inset-inline-start: 16px; }
 .settings-hint { margin-block: 8px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.settings-error { color: var(--warning); }
 .settings-copy { margin-block: 16px 6px; color: var(--muted); font-size: 12px; line-height: 1.65; }
 
 .appearance-setting { min-inline-size: 0; padding: 0; margin: 20px 0 0; border: 0; }

@@ -1,4 +1,4 @@
-//! 托盘与窗口标题需要在网页加载前确定的少量词条，译文与 ui/i18n.js 一致。
+//! 托盘菜单、悬停提示与窗口标题需要在网页加载前确定的词条，译文与 ui/i18n.js 一致。
 
 pub struct Text {
     pub app_name: &'static str,
@@ -6,33 +6,112 @@ pub struct Text {
     pub settings: &'static str,
     pub quit: &'static str,
     pub memory: &'static str,
+    pub disk: &'static str,
+    pub thermal: &'static str,
+    /// 正常、升高、严重、危急，顺序与 ThermalLevel 一致。
+    pub thermal_levels: [&'static str; 4],
+    pub unavailable: &'static str,
 }
 
-const fn text(
-    app_name: &'static str,
-    open: &'static str,
-    settings: &'static str,
-    quit: &'static str,
-    memory: &'static str,
-) -> Text {
-    Text {
-        app_name,
-        open,
-        settings,
-        quit,
-        memory,
-    }
-}
-
-const ZH_HANS: Text = text("机娃监控", "打开", "设置", "退出", "内存");
-const ZH_HANT: Text = text("機娃監控", "打開", "設定", "結束", "記憶體");
-const EN: Text = text("JivaWatch", "Open", "Settings", "Quit", "Memory");
-const JA: Text = text("JivaWatch", "開く", "設定", "終了", "メモリ");
-const ES: Text = text("JivaWatch", "Abrir", "Ajustes", "Salir", "Memoria");
-const PT_BR: Text = text("JivaWatch", "Abrir", "Ajustes", "Sair", "Memória");
-const KO: Text = text("JivaWatch", "열기", "설정", "종료", "메모리");
-const FR: Text = text("JivaWatch", "Ouvrir", "Réglages", "Quitter", "Mémoire");
-const DE: Text = text("JivaWatch", "Öffnen", "Einstellungen", "Beenden", "Arbeitsspeicher");
+const ZH_HANS: Text = Text {
+    app_name: "机娃监控",
+    open: "打开",
+    settings: "设置",
+    quit: "退出",
+    memory: "内存",
+    disk: "磁盘",
+    thermal: "热状态",
+    thermal_levels: ["正常", "升高", "严重", "危急"],
+    unavailable: "不可用",
+};
+const ZH_HANT: Text = Text {
+    app_name: "機娃監控",
+    open: "打開",
+    settings: "設定",
+    quit: "結束",
+    memory: "記憶體",
+    disk: "磁碟",
+    thermal: "熱狀態",
+    thermal_levels: ["正常", "升高", "嚴重", "危急"],
+    unavailable: "無法使用",
+};
+const EN: Text = Text {
+    app_name: "JivaWatch",
+    open: "Open",
+    settings: "Settings",
+    quit: "Quit",
+    memory: "Memory",
+    disk: "Disk",
+    thermal: "Thermal",
+    thermal_levels: ["Nominal", "Fair", "Serious", "Critical"],
+    unavailable: "Unavailable",
+};
+const JA: Text = Text {
+    app_name: "JivaWatch",
+    open: "開く",
+    settings: "設定",
+    quit: "終了",
+    memory: "メモリ",
+    disk: "ディスク",
+    thermal: "熱状態",
+    thermal_levels: ["正常", "やや高", "高", "危険"],
+    unavailable: "利用不可",
+};
+const ES: Text = Text {
+    app_name: "JivaWatch",
+    open: "Abrir",
+    settings: "Ajustes",
+    quit: "Salir",
+    memory: "Memoria",
+    disk: "Disco",
+    thermal: "Térmico",
+    thermal_levels: ["Normal", "Elevado", "Grave", "Crítico"],
+    unavailable: "No disponible",
+};
+const PT_BR: Text = Text {
+    app_name: "JivaWatch",
+    open: "Abrir",
+    settings: "Ajustes",
+    quit: "Sair",
+    memory: "Memória",
+    disk: "Disco",
+    thermal: "Térmico",
+    thermal_levels: ["Normal", "Elevado", "Grave", "Crítico"],
+    unavailable: "Indisponível",
+};
+const KO: Text = Text {
+    app_name: "JivaWatch",
+    open: "열기",
+    settings: "설정",
+    quit: "종료",
+    memory: "메모리",
+    disk: "디스크",
+    thermal: "발열 상태",
+    thermal_levels: ["정상", "상승", "심각", "위험"],
+    unavailable: "사용 불가",
+};
+const FR: Text = Text {
+    app_name: "JivaWatch",
+    open: "Ouvrir",
+    settings: "Réglages",
+    quit: "Quitter",
+    memory: "Mémoire",
+    disk: "Disque",
+    thermal: "Thermique",
+    thermal_levels: ["Normal", "Élevé", "Grave", "Critique"],
+    unavailable: "Indisponible",
+};
+const DE: Text = Text {
+    app_name: "JivaWatch",
+    open: "Öffnen",
+    settings: "Einstellungen",
+    quit: "Beenden",
+    memory: "Arbeitsspeicher",
+    disk: "Festplatte",
+    thermal: "Thermisch",
+    thermal_levels: ["Normal", "Erhöht", "Ernst", "Kritisch"],
+    unavailable: "Nicht verfügbar",
+};
 
 /// 与 ui/i18n.js 的 resolveNovaLanguage 相同：繁体地区归繁中，欧洲葡语回退英文，其余未支持语言回退英文。
 pub fn resolve(identifier: &str) -> &'static Text {

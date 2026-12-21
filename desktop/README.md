@@ -38,10 +38,12 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 ## 当前进度
 
-已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；托盘浮层与右键菜单；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
+已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；动态托盘图标（所选指标的百分比，达到告警时用告警色）与五项悬停提示；托盘浮层与右键菜单；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
 
-待完成：动态托盘图标、登录自启、平台真机验收与安装包。
+待完成：Windows 与 Linux 真机验收与安装包。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
+
+登录自启写入系统自己的启动项：Windows 为当前用户注册表的 Run 项，Linux 为 `~/.config/autostart` 下的 desktop 文件，macOS 预览为 `~/Library/LaunchAgents` 下的 plist。启动项带 `--autostart` 参数，此时只进托盘、不打开主窗口；设置中的开关每次都从系统回读。
 
 Linux 的 StatusNotifierItem 托盘不向应用传递点击事件，左键点托盘图标会弹出菜单而不是浮层；可从菜单打开主窗口和设置。

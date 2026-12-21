@@ -149,7 +149,7 @@ function render(snapshot) {
   const memoryPercent = snapshot.memoryUsed != null && snapshot.memoryTotal ? snapshot.memoryUsed / snapshot.memoryTotal * 100 : null;
   const diskPercent = snapshot.diskAvailable != null && snapshot.diskTotal
     ? (snapshot.diskTotal - snapshot.diskAvailable) / snapshot.diskTotal * 100 : null;
-  markAlert("cpu", alert => cpu != null && cpu >= alert.threshold);
+  markAlert("cpu", alert => cpu != null && Math.round(cpu) >= alert.threshold);
   markAlert("memory", alert => memoryPercent != null && Math.round(memoryPercent) >= alert.threshold);
   markAlert("disk", alert => diskPercent != null && Math.round(diskPercent) >= alert.threshold);
   markAlert("thermal", alert => thermal.state === "level" && THERMAL_ORDER.indexOf(thermal.level) >= THERMAL_ORDER.indexOf(alert.level));

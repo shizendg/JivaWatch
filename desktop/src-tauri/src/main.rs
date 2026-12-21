@@ -4,21 +4,26 @@
 
 mod locale;
 mod prefs;
+mod tray_icon;
 
-use monitor_core::{Sampler, Snapshot, platform::SystemSource};
+use monitor_core::{Sampler, Snapshot, ThermalReading, platform::SystemSource};
 use prefs::{Appearance, Prefs};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, Rect, Theme, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent,
 };
+use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 
 const TRAY_ID: &str = "status";
+/// 动态托盘图标的像素尺寸：Windows 在 200% 缩放下的托盘图标为 32 像素，低缩放时系统再缩小。
+const TRAY_ICON_SIZE: u32 = 32;
 /// 登录自启时带此参数，只进托盘，不弹主窗口。
 const AUTOSTART_FLAG: &str = "--autostart";
 /// 浮层的逻辑尺寸，与 Mac 版菜单栏浮层的读数布局相当。
@@ -41,6 +46,9 @@ struct Settings {
 
 /// 浮层最近一次因失焦收起的时间。
 struct PopoverBlur(Mutex<Option<Instant>>);
+
+/// 托盘图标当前画的文字与底色，没变就不重画。
+struct TrayBadge(Mutex<Option<(String, [u8; 3])>>);
 
 fn current_prefs(app: &AppHandle) -> Prefs {
     app.state::<Settings>()
@@ -100,6 +108,21 @@ fn open_community(app: AppHandle, which: String) -> Result<(), String> {
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|error| error.to_string())
+}
+
+/// 登录自启的实际状态以系统记录为准（Windows 注册表启动项、Linux autostart 目录、macOS LaunchAgent），不另存偏好。
+#[tauri::command]
+fn get_login(app: AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|error| error.to_string())
+}
+
+/// 改动后回读系统状态；失败时返回错误，界面据此提示并恢复开关。
+#[tauri::command]
+fn set_login(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    let launcher = app.autolaunch();
+    let result = if enabled { launcher.enable() } else { launcher.disable() };
+    result.map_err(|error| error.to_string())?;
+    launcher.is_enabled().map_err(|error| error.to_string())
 }
 
 fn show_main(app: &AppHandle) {
@@ -237,6 +260,10 @@ fn apply_prefs(app: &AppHandle) {
             text.app_name
         });
     }
+    let latest = app.state::<Latest>().0.lock().ok().and_then(|latest| latest.clone());
+    if let Some(snapshot) = latest {
+        refresh_tray(app, &snapshot);
+    }
 }
 
 fn percent(value: Option<f64>) -> String {
@@ -250,7 +277,6 @@ fn memory_percent(snapshot: &Snapshot) -> Option<f64> {
     }
 }
 
-#[cfg(target_os = "macos")]
 fn disk_used_percent(snapshot: &Snapshot) -> Option<f64> {
     match (snapshot.disk_available, snapshot.disk_total) {
         (Some(available), Some(total)) if total > 0 => {
@@ -267,15 +293,59 @@ fn tray_summary(text: &locale::Text, snapshot: &Snapshot) -> String {
         Some(v) if v >= 1_000.0 => format!("{} KB/s", (v / 1_000.0).round()),
         Some(v) => format!("{} B/s", v.round()),
     };
+    let thermal = match snapshot.thermal {
+        ThermalReading::Level(level) => text.thermal_levels[level as usize],
+        ThermalReading::Unavailable => text.unavailable,
+        ThermalReading::Pending => "—",
+    };
     format!(
-        "{}\nCPU {} · {} {}\n↑ {} · ↓ {}",
+        "{}\nCPU {} · {} {} · {} {}\n{} {}\n↑ {} · ↓ {}",
         text.app_name,
         percent(snapshot.cpu),
         text.memory,
         percent(memory_percent(snapshot)),
+        text.disk,
+        percent(disk_used_percent(snapshot)),
+        text.thermal,
+        thermal,
         speed(snapshot.upload),
         speed(snapshot.download)
     )
+}
+
+/// 托盘图标显示的读数，以及是否达到该项告警。判定与界面相同：四舍五入后的百分比不低于阈值。
+fn tray_reading(prefs: &Prefs, snapshot: &Snapshot) -> (Option<f64>, Option<[u8; 3]>) {
+    let (value, alert) = match prefs.tray_metric {
+        prefs::TrayMetric::Cpu => (snapshot.cpu, &prefs.alerts.cpu),
+        prefs::TrayMetric::Memory => (memory_percent(snapshot), &prefs.alerts.memory),
+        prefs::TrayMetric::Disk => (disk_used_percent(snapshot), &prefs.alerts.disk),
+    };
+    let reached = alert.enabled && value.is_some_and(|v| v.round() >= f64::from(alert.threshold));
+    (value, reached.then(|| tray_icon::parse_color(&alert.color)))
+}
+
+/// 每秒和偏好变化后调用：更新悬停提示，读数或颜色变了才重画图标。
+fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    let _ = tray.set_tooltip(Some(tray_summary(text(app), snapshot)));
+    let (value, alert) = tray_reading(&current_prefs(app), snapshot);
+    let badge = (tray_icon::label(value), alert.unwrap_or(tray_icon::NEUTRAL));
+    let state = app.state::<TrayBadge>();
+    let Ok(mut drawn) = state.0.lock() else {
+        return;
+    };
+    if drawn.as_ref() == Some(&badge) {
+        return;
+    }
+    let pixels = tray_icon::render(&badge.0, badge.1, TRAY_ICON_SIZE);
+    if tray
+        .set_icon(Some(Image::new_owned(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE)))
+        .is_ok()
+    {
+        *drawn = Some(badge);
+    }
 }
 
 fn start_sampling(app: AppHandle) {
@@ -285,19 +355,7 @@ fn start_sampling(app: AppHandle) {
         loop {
             let began = Instant::now();
             let snapshot = sampler.collect(start.elapsed().as_secs_f64()).clone();
-            if let Some(tray) = app.tray_by_id(TRAY_ID) {
-                let _ = tray.set_tooltip(Some(tray_summary(text(&app), &snapshot)));
-                // macOS 预览时在菜单栏直接显示所选读数；Windows 与 Linux 的动态图标见 02 的 2.3。
-                #[cfg(target_os = "macos")]
-                {
-                    let reading = match current_prefs(&app).tray_metric {
-                        prefs::TrayMetric::Cpu => snapshot.cpu,
-                        prefs::TrayMetric::Memory => memory_percent(&snapshot),
-                        prefs::TrayMetric::Disk => disk_used_percent(&snapshot),
-                    };
-                    let _ = tray.set_title(Some(percent(reading)));
-                }
-            }
+            refresh_tray(&app, &snapshot);
             if let Ok(mut latest) = app.state::<Latest>().0.lock() {
                 *latest = Some(snapshot.clone());
             }
@@ -345,15 +403,25 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
+        // 系统登录时带上 --autostart 启动，只进托盘；macOS 预览用 LaunchAgent。
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .args([AUTOSTART_FLAG])
+                .macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent)
+                .build(),
+        )
         .manage(Latest(Mutex::new(None)))
         .manage(PopoverBlur(Mutex::new(None)))
+        .manage(TrayBadge(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             latest_snapshot,
             get_prefs,
             set_prefs,
             open_settings,
             close_popover,
-            open_community
+            open_community,
+            get_login,
+            set_login
         ])
         .setup(|app| {
             let file = prefs::path(&app.path().app_config_dir()?);
@@ -363,10 +431,9 @@ fn main() {
             });
             let handle = app.handle().clone();
             build_tray(&handle)?;
-            if let Some(window) = app.get_webview_window("main")
-                && std::env::args().any(|arg| arg == AUTOSTART_FLAG)
-            {
-                window.hide()?;
+            // 主窗口在配置中先不显示；登录自启时保持隐藏，只进托盘，避免开机时闪一下窗口。
+            if !std::env::args().any(|arg| arg == AUTOSTART_FLAG) {
+                show_main(&handle);
             }
             apply_prefs(&handle);
             start_sampling(handle);

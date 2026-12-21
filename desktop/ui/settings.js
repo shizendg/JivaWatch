@@ -48,7 +48,35 @@ function render(prefs) {
   }
 }
 
+// 登录自启以系统记录为准：打开窗口、窗口重新获得焦点和每次改动后都回读。
+async function refreshLogin() {
+  try {
+    $("launch-at-login").checked = await JW.invoke("get_login");
+    $("launch-at-login").disabled = false;
+  } catch {
+    $("launch-at-login").disabled = true;
+  }
+}
+
+async function changeLogin(enabled) {
+  const toggle = $("launch-at-login");
+  const error = $("login-error");
+  toggle.disabled = true;
+  error.hidden = true;
+  try {
+    toggle.checked = await JW.invoke("set_login", { enabled });
+  } catch (reason) {
+    error.textContent = JW.t(enabled ? "loginEnableFailed" : "loginDisableFailed", { error: String(reason) });
+    error.hidden = false;
+    await refreshLogin();
+  }
+  toggle.disabled = false;
+}
+
 function bind() {
+  $("launch-at-login").addEventListener("change", event => changeLogin(event.target.checked));
+  window.addEventListener("focus", refreshLogin);
+
   for (const tab of tabs) tab.addEventListener("click", () => selectTab(tab));
   document.querySelector('[role="tablist"]').addEventListener("keydown", event => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -100,4 +128,5 @@ bind();
 selectTab(tabs[0]);
 JW.onPrefs(render);
 JW.start();
+refreshLogin();
 window.__TAURI__.app.getVersion().then(version => { $("version").textContent = version; });
