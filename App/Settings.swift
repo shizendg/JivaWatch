@@ -40,6 +40,17 @@ enum MenuMetric: String, CaseIterable, Identifiable {
         return value
     }
 
+    // 顺序与显隐分别保存。只保留已知项的首次出现，未保存的项按默认顺序追加。
+    static func orderedMetrics(from saved: [Any]?) -> [Self] {
+        var seen = Set<Self>()
+        var order: [Self] = []
+        for case let key as String in saved ?? [] {
+            guard let metric = Self(rawValue: key), seen.insert(metric).inserted else { continue }
+            order.append(metric)
+        }
+        return order + allCases.filter { !seen.contains($0) }
+    }
+
     // 旧用户的选择只展开旧热状态这一项，保留明确的空数组和其他自选组合。
     static func selection(from saved: [String]?) -> Set<Self> {
         guard let saved else { return Set(allCases) }
@@ -132,6 +143,7 @@ final class MonitorSettings: ObservableObject {
     private let defaults: UserDefaults
     private let visibilityKey = "menuVisible"
     private let metricsKey = "menuMetrics"
+    private let orderKey = "menuMetricOrder"
     private static let appearanceKey = "appearance"
     // 只保存用户选的模式，不保存当前系统的明暗值、强调色或 Liquid Glass 强度。
     @Published var appearance: MonitorAppearance {
@@ -152,6 +164,12 @@ final class MonitorSettings: ObservableObject {
         didSet { defaults.set(menuVisible, forKey: visibilityKey) }
     }
     @Published private var selected: Set<MenuMetric>
+    // 包含未显示的项目，重新勾选时回到该项自己的位置。
+    @Published private(set) var menuOrder: [MenuMetric] {
+        didSet { defaults.set(menuOrder.map(\.rawValue), forKey: orderKey) }
+    }
+    var visibleMenuMetrics: [MenuMetric] { menuOrder.filter(selected.contains) }
+
     @Published private(set) var loginEnabled = false
     @Published private(set) var loginNeedsApproval = false
     @Published private(set) var loginBusy = false
@@ -172,6 +190,7 @@ final class MonitorSettings: ObservableObject {
         defaults.register(defaults: [visibilityKey: true])
         menuVisible = defaults.bool(forKey: visibilityKey)
         selected = MenuMetric.selection(from: defaults.stringArray(forKey: metricsKey))
+        menuOrder = MenuMetric.orderedMetrics(from: defaults.array(forKey: orderKey))
         thresholds = Self.integerPreferences(defaults.dictionary(forKey: thresholdsKey))
         colors = Self.integerPreferences(defaults.dictionary(forKey: colorsKey))
         // 旧版没有这个字段；损坏的显式开关按关闭处理，数字 1 不能被当作用户授权启用。
@@ -251,6 +270,22 @@ final class MonitorSettings: ObservableObject {
     func isHigh(_ metric: MenuMetric, displayedValue: Int?) -> Bool {
         guard isAlertEnabled(metric), let displayedValue else { return false }
         return displayedValue >= threshold(for: metric)
+    }
+
+    // 目标下标表示移动后的最终位置。一次性发布完整顺序，避免读屏读到删除中的中间状态。
+    func moveMenuMetric(_ metric: MenuMetric, to destination: Int) {
+        guard menuOrder.indices.contains(destination), let source = menuOrder.firstIndex(of: metric),
+              source != destination else { return }
+        var order = menuOrder
+        order.remove(at: source)
+        order.insert(metric, at: destination)
+        menuOrder = order
+    }
+
+    // 只重排菜单栏，保持显示选择、总开关和各项告警原样。
+    func restoreMenuOrder() {
+        guard menuOrder != MenuMetric.allCases else { return }
+        menuOrder = MenuMetric.allCases
     }
 
     func enabled(_ metric: MenuMetric) -> Bool { selected.contains(metric) }

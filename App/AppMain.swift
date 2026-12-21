@@ -96,6 +96,8 @@ private final class MonitorSettingsWindow: MonitorWindow {
 private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let metrics = MetricsStore()
     private let settings = MonitorSettings()
+    private let updates = UpdateController()
+    private var updateChanges: AnyCancellable?
     private var status: MenuStatus?
     // 两个窗口分别管理，关闭设置不能隐藏仍在使用的监控窗口或结束后台采样。
     private var mainWindow: MonitorWindow?
@@ -104,7 +106,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     private var appearanceChanges: AnyCancellable?
     // 语言切换只改 AppKit 自有的标题与菜单，窗口内容由 SwiftUI 观察同一语言源自行重算。
     private var languageChanges: AnyCancellable?
-    private weak var settingsButton: NSButton?
+    private weak var settingsButton: UpdateSettingsButton?
     private var finishedLaunching = false
     private var pendingOpen = false
 
@@ -123,7 +125,11 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             self?.mainWindow?.appearance = choice.appKitAppearance
             self?.settingsWindow?.appearance = choice.appKitAppearance
         }
-        status = MenuStatus(metrics: metrics, settings: settings,
+        // 静默检查只改变齿轮和设置侧栏标记，不弹窗或激活应用。
+        updateChanges = updates.$release.map { $0 != nil }.removeDuplicates().sink { [weak self] available in
+            self?.settingsButton?.showUpdate(available)
+        }
+        status = MenuStatus(metrics: metrics, settings: settings, updates: updates,
                             openWindow: { [weak self] in self?.openWindow() },
                             openSettings: { [weak self] in self?.openSettings() })
         // 入睡时暂停，完整唤醒后重新取样；后台维护可让进程运行，不能只依赖定时器停顿检测。
@@ -135,6 +141,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil
         )
         metrics.startSampling()
+        updates.start()
         finishedLaunching = true
         if shouldPresent { openWindow() }
     }
@@ -198,8 +205,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         installMenu()
         mainWindow?.title = L10n.string("app.name")
         settingsWindow?.title = L10n.string("window.settings")
-        settingsButton?.setAccessibilityLabel(L10n.string("open_settings"))
-        settingsButton?.toolTip = L10n.string("open_settings")
+        settingsButton?.showUpdate(updates.release != nil)
     }
 
     // 两个通知都进入同一个主线程 Store，窗口与菜单栏同步切换采样状态。
@@ -211,7 +217,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         status?.closePopover()
         NSApp.setActivationPolicy(.regular)
         if mainWindow == nil {
-            let home = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
+            let home = DashboardView(metrics: metrics, settings: settings, updates: updates, isPopover: false) { [weak self] in
                 self?.openSettings()
             }
             let window = MonitorWindow(title: L10n.string("app.name"), contentSize: NSSize(width: 590, height: 580),
@@ -231,7 +237,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             let window = MonitorSettingsWindow(title: L10n.string("window.settings"), contentSize: NSSize(width: 600, height: 500),
                                                minimum: NSSize(width: 540, height: 285),
                                                appearance: settings.appearance.appKitAppearance,
-                                               content: SettingsView(settings: settings))
+                                               content: SettingsView(settings: settings, updates: updates))
             window.delegate = self
             settingsWindow = window
         }
@@ -243,11 +249,10 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         let accessory = NSTitlebarAccessoryViewController()
         accessory.layoutAttribute = .right
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 52, height: 28))
-        let button = NSButton(title: "", target: self, action: #selector(openSettings))
+        let button = UpdateSettingsButton(title: "", target: self, action: #selector(openSettings))
         button.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         button.imagePosition = .imageOnly
-        button.setAccessibilityLabel(L10n.string("open_settings"))
-        button.toolTip = L10n.string("open_settings")
+        button.showUpdate(updates.release != nil)
         settingsButton = button
         button.isBordered = false
         button.translatesAutoresizingMaskIntoConstraints = false

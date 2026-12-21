@@ -139,14 +139,16 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     private var escapeMonitor: Any?
     private let metrics: MetricsStore
     private let settings: MonitorSettings
+    private let updates: UpdateController
     private let openWindow: () -> Void
     private let openSettings: () -> Void
     private var subscriptions = Set<AnyCancellable>()
 
-    init(metrics: MetricsStore, settings: MonitorSettings,
+    init(metrics: MetricsStore, settings: MonitorSettings, updates: UpdateController,
          openWindow: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.metrics = metrics
         self.settings = settings
+        self.updates = updates
         self.openWindow = openWindow
         self.openSettings = openSettings
         super.init()
@@ -197,8 +199,8 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     }
 
     private func updateReadout(_ snapshot: MonitorSnapshot) {
-        // 把需要逐行读取的网速放在末尾，其他数值横向对齐。设置仍按原有标识保存。
-        readout.columns = MenuMetric.allCases.filter(settings.enabled).map { metric in
+        // 画面、悬停说明和读屏共用可见列顺序，网速上下行始终作为同一列移动。
+        readout.columns = settings.visibleMenuMetrics.map { metric in
             if metric == .network {
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
@@ -280,7 +282,7 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         popover.delegate = self
         self.popover = popover
         // 菜单栏与主窗口读取同一份采样历史，打开浮层只创建展示读数的视图。
-        let dashboard = DashboardView(metrics: metrics, settings: settings, isPopover: true) { [weak self] in
+        let dashboard = DashboardView(metrics: metrics, settings: settings, updates: updates, isPopover: true) { [weak self] in
             self?.openSettingsWindow()
         }
         let host = NSHostingController(rootView: dashboard)
