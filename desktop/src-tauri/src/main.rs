@@ -2,10 +2,14 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "linux")]
+mod linux_tray;
 mod locale;
 mod prefs;
 mod tray_icon;
 
+#[cfg(target_os = "linux")]
+use linux_tray::sync_trays;
 use monitor_core::{Sampler, Snapshot, ThermalReading, platform::SystemSource};
 use prefs::{Appearance, Prefs, TrayItem};
 use std::collections::HashMap;
@@ -52,7 +56,7 @@ struct PopoverBlur(Mutex<Option<Instant>>);
 /// 各托盘图标当前画的读数与底色，没变就不重画。
 struct TrayBadge(Mutex<HashMap<&'static str, (tray_icon::Reading, [u8; 3])>>);
 
-/// 当前托盘里的图标，按创建顺序。
+/// 当前可见的托盘图标，按显示顺序。
 struct TrayLayout(Mutex<Vec<&'static str>>);
 
 fn current_prefs(app: &AppHandle) -> Prefs {
@@ -363,6 +367,7 @@ fn wanted_trays(prefs: &Prefs) -> Vec<&'static str> {
 
 /// 让托盘里的图标与偏好一致。项目有增减时全部按顺序重建，保证从左到右始终是 CPU、内存、磁盘、热状态、网速；
 /// 只改语言等其他设置时保留图标，只换菜单。
+#[cfg(not(target_os = "linux"))]
 fn sync_trays(app: &AppHandle, prefs: &Prefs) {
     let wanted = wanted_trays(prefs);
     let layout = app.state::<TrayLayout>();
@@ -376,7 +381,7 @@ fn sync_trays(app: &AppHandle, prefs: &Prefs) {
         if let Ok(mut badges) = app.state::<TrayBadge>().0.lock() {
             badges.clear();
         }
-        // macOS 把后建的状态项放在左边，按相反顺序建；Windows 与 Linux 按托盘顺序建。
+        // macOS 把后建的状态项放在左边，按相反顺序建；Windows 按托盘顺序建。
         let order: Vec<&'static str> = if cfg!(target_os = "macos") {
             wanted.iter().rev().copied().collect()
         } else {
@@ -437,18 +442,27 @@ fn start_sampling(app: AppHandle) {
         loop {
             let began = Instant::now();
             let snapshot = sampler.collect(start.elapsed().as_secs_f64()).clone();
+            #[cfg(not(target_os = "linux"))]
             refresh_tray(&app, &snapshot);
             if let Ok(mut latest) = app.state::<Latest>().0.lock() {
                 *latest = Some(snapshot.clone());
             }
             let _ = app.emit("snapshot", &snapshot);
+            // GTK 的图标操作需要在主线程执行，避免采样线程持有图标缓存锁等待设置窗口。
+            #[cfg(target_os = "linux")]
+            {
+                let handle = app.clone();
+                if let Err(error) = app.run_on_main_thread(move || refresh_tray(&handle, &snapshot)) {
+                    eprintln!("无法刷新 Linux 托盘：{error}");
+                }
+            }
             std::thread::sleep(Duration::from_secs(1).saturating_sub(began.elapsed()));
         }
     });
 }
 
 /// 建一个托盘图标。点击与菜单事件在启动时统一注册，这里不再挂处理函数，重建图标也不会重复注册。
-fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<()> {
+fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<tauri::tray::TrayIcon<tauri::Wry>> {
     let mut builder = TrayIconBuilder::with_id(id)
         .tooltip(text(app).app_name)
         .menu(&tray_menu(app)?)
@@ -467,8 +481,7 @@ fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<()> {
     } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
-    builder.build(app)?;
-    Ok(())
+    builder.build(app)
 }
 
 /// 所有托盘图标共用的菜单与点击处理。

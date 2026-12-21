@@ -64,12 +64,17 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 ## 当前进度
 
-已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；逐项托盘图标（CPU、内存、磁盘、热状态、网速可分别开关，每项一个图标：上行读数、下行简称，达到告警时用告警色；五项全关时保留应用图标）与五项悬停提示；托盘浮层与右键菜单；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
+已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；逐项托盘图标（CPU、内存、磁盘、热状态、网速可分别开关，每项一个图标：上行读数、下行简称，达到告警时用告警色；五项全关时保留应用图标）；托盘菜单（Windows 另有悬停提示和浮层）；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
 
-目前暂停开发。Windows 绿色版可在 Mac 上交叉编译，Linux 的 DEB 已在 Ubuntu 26.04 上编译通过；两者都尚未在 Windows 与 Linux 桌面上运行验收，所以还没有发布到 Releases。
+Windows 绿色版可在 Mac 上交叉编译。Linux 版在 Ubuntu 26.04.1 的 GNOME 50.1（Wayland、100% 缩放）上进行桌面验收。deepin 25 任务栏兼容性和完整注销后重新登录仍待验证。两个平台的 0.1.0 均未发布到 Releases。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 
 登录自启写入系统自己的启动项：Windows 为当前用户注册表的 Run 项，Linux 为 `~/.config/autostart` 下的 desktop 文件，macOS 预览为 `~/Library/LaunchAgents` 下的 plist。启动项带 `--autostart` 参数，此时只进托盘、不打开主窗口；设置中的开关每次都从系统回读。
 
-Linux 的 StatusNotifierItem 托盘不向应用传递点击事件，左键点托盘图标会弹出菜单而不是浮层；可从菜单打开主窗口和设置。
+### Linux 托盘
+
+- GNOME 需要启用 AppIndicator 扩展，Ubuntu 默认启用。点击图标会弹出「打开 / 设置 / 退出」菜单。当前 Linux 后端不提供点击浮层或自定义悬停提示。
+- GNOME 把新注册的图标插在左侧，应用按反序注册，使顶栏从左到右显示 CPU、MEM、DSK、TMP、NET。简称按 16 像素网格绘制。其他桌面的实际排列由托盘宿主决定。
+- 每个图标只注册一次。切换开关时通过 StatusNotifierItem 的 Active / Passive 状态显示或隐藏，避免重复注册同一 D-Bus 路径。五项全关时显示应用图标，关闭「在托盘显示」则全部隐藏。此时重新启动应用可唤回主窗口。
+- 热状态需要系统提供可用的 thermal zone 和温度阈值。缺少数据时，主窗口显示「不可用」，TMP 显示两条短横。

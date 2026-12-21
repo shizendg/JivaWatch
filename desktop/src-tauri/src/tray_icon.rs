@@ -1,5 +1,8 @@
 //! 动态托盘图标：每项指标一个圆角色块，上行是读数，下行是指标简称，与 Mac 版菜单栏的两行排列一致。
-//! 用内置的 5 × 7 点阵字形加超采样抗锯齿，不依赖系统字体，Windows 与 Linux 画出来一致。
+//! 使用内置点阵字形，不依赖系统字体。Linux 的简称按 16 像素托盘对齐。
+
+#[cfg(target_os = "linux")]
+mod linux;
 
 /// 平时的色块颜色：深灰，在浅色与深色任务栏上都看得清白字。
 pub const NEUTRAL: [u8; 3] = [0x3a, 0x3a, 0x3c];
@@ -219,8 +222,10 @@ pub fn render(reading: &Reading, caption: &str, background: [u8; 3], size: u32) 
     let caption_h = inner * 0.34;
     let gap = inner * 0.05;
     let upper_h = inner - caption_h - gap;
-    let caption_cell = inner / 17.0;
-    let caption_row = TextRow::layout(caption, size_f, pad + upper_h + gap, caption_h, caption_cell, 0.3);
+    #[cfg(target_os = "linux")]
+    let caption_row = linux::caption_row(caption, size_f);
+    #[cfg(not(target_os = "linux"))]
+    let caption_row = TextRow::layout(caption, size_f, pad + upper_h + gap, caption_h, inner / 17.0, 0.3);
     let upper = match reading {
         Reading::Text(text) => Upper::Text(TextRow::layout(text, size_f, pad, upper_h, f64::INFINITY, 0.5)),
         Reading::Level(level) => {
