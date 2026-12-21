@@ -32,7 +32,7 @@
 "card.high_load" = "Carga alta";
 "card.threshold_reached" = "Umbral alcanzado";
 "category.about" = "Información";
-"category.alerts" = "Personalizar";
+"category.alerts" = "Alertas";
 "category.general" = "General";
 "category.menu" = "Barra de menús";
 "category.support" = "Apoyo";

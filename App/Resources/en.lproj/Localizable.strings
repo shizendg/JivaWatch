@@ -32,7 +32,7 @@
 "card.high_load" = "High load";
 "card.threshold_reached" = "Threshold reached";
 "category.about" = "About";
-"category.alerts" = "Custom";
+"category.alerts" = "Alerts";
 "category.general" = "General";
 "category.menu" = "Menu Bar";
 "category.support" = "Support";

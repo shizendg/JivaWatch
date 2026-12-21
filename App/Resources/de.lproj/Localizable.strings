@@ -32,7 +32,7 @@
 "card.high_load" = "Hohe Last";
 "card.threshold_reached" = "Schwelle erreicht";
 "category.about" = "Über";
-"category.alerts" = "Anpassen";
+"category.alerts" = "Warnungen";
 "category.general" = "Allgemein";
 "category.menu" = "Menüleiste";
 "category.support" = "Unterstützen";

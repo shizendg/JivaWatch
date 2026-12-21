@@ -32,7 +32,7 @@
 "card.high_load" = "高负载";
 "card.threshold_reached" = "达到阈值";
 "category.about" = "关于";
-"category.alerts" = "自定义";
+"category.alerts" = "告警";
 "category.general" = "常规";
 "category.menu" = "菜单栏";
 "category.support" = "支持";
