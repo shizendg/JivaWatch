@@ -1,10 +1,10 @@
-// 主窗口：订阅外壳每秒推送的 snapshot 事件并渲染。偏好、告警与设置窗口待实现。
+// 主窗口与托盘浮层：订阅外壳每秒推送的 snapshot 事件并渲染，按告警设置给读数着色。
 "use strict";
 
-const tauri = window.__TAURI__;
-const language = resolveNovaLanguage(navigator.languages?.[0] ?? navigator.language);
-const t = (key, vars) => novaText(language, key, vars);
-const decimal = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const isPopover = new URLSearchParams(location.search).get("view") === "popover";
+const t = (key, vars) => JW.t(key, vars);
+let decimal = new Intl.NumberFormat(JW.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const THERMAL_ORDER = ["nominal", "fair", "serious", "critical"];
 const KILOBYTE = 1000;
 const MEGABYTE = 1000 * 1000;
 const GIGABYTE = 1000 * 1000 * 1000;
@@ -20,10 +20,22 @@ const $ = id => document.getElementById(id);
 let latest = null;
 
 function applyLanguage() {
-  document.documentElement.lang = language;
+  decimal = new Intl.NumberFormat(JW.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   document.title = t("appName");
-  for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
-  for (const node of document.querySelectorAll("[data-i18n-title]")) node.title = t(node.dataset.i18nTitle);
+  JW.translate();
+}
+
+// 与 Mac 版相同：百分比达到阈值、热状态达到所选等级即视为超限；告警关闭或没有读数时保持常规颜色。
+function markAlert(metric, reached) {
+  const alert = JW.prefs?.alerts[metric];
+  const card = document.querySelector(`[data-alert="${metric}"]`);
+  const value = card.querySelector(".metric-value");
+  if (alert?.enabled && reached(alert)) {
+    value.dataset.loadHigh = "";
+    card.style.setProperty("--load-color", alert.color);
+  } else {
+    delete value.dataset.loadHigh;
+  }
 }
 
 // 与 Mac 版相同的固定量纲；null 贯穿到界面，断网和缺样本不会显示为 0。
@@ -131,11 +143,33 @@ function render(snapshot) {
   $("thermal-value").textContent = valueKey ? t(valueKey) : "—";
   $("thermal-detail").textContent = t(detailKey);
 
-  $("sample-status").textContent = t(snapshot.networkState === "sampling" && snapshot.cpu == null ? "sampleBaseline" : "sampleEverySecond");
+  const status = t(snapshot.networkState === "sampling" && snapshot.cpu == null ? "sampleBaseline" : "sampleEverySecond");
+  for (const node of document.querySelectorAll(".sample-status")) node.textContent = status;
+
+  const memoryPercent = snapshot.memoryUsed != null && snapshot.memoryTotal ? snapshot.memoryUsed / snapshot.memoryTotal * 100 : null;
+  const diskPercent = snapshot.diskAvailable != null && snapshot.diskTotal
+    ? (snapshot.diskTotal - snapshot.diskAvailable) / snapshot.diskTotal * 100 : null;
+  markAlert("cpu", alert => cpu != null && cpu >= alert.threshold);
+  markAlert("memory", alert => memoryPercent != null && Math.round(memoryPercent) >= alert.threshold);
+  markAlert("disk", alert => diskPercent != null && Math.round(diskPercent) >= alert.threshold);
+  markAlert("thermal", alert => thermal.state === "level" && THERMAL_ORDER.indexOf(thermal.level) >= THERMAL_ORDER.indexOf(alert.level));
 }
 
+if (isPopover) {
+  document.body.classList.add("popover");
+  // Esc 收起浮层，与 Mac 菜单栏浮层一致；失焦和再次点击托盘图标由外壳处理。
+  document.addEventListener("keydown", event => event.key === "Escape" && JW.invoke("close_popover"));
+}
+for (const button of document.querySelectorAll(".open-settings")) {
+  button.addEventListener("click", () => JW.invoke("open_settings"));
+}
+JW.onPrefs(() => {
+  applyLanguage();
+  if (latest) render(latest);
+});
 applyLanguage();
-$("open-settings").addEventListener("click", () => tauri.core.invoke("open_settings"));
 new ResizeObserver(() => latest && render(latest)).observe($("network-chart"));
-tauri.event.listen("snapshot", event => render(event.payload));
-tauri.core.invoke("latest_snapshot").then(snapshot => snapshot && render(snapshot));
+JW.start().then(() => {
+  JW.listen("snapshot", event => render(event.payload));
+  return JW.invoke("latest_snapshot");
+}).then(snapshot => snapshot && render(snapshot));

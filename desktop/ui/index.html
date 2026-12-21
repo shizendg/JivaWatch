@@ -6,12 +6,14 @@
   <meta name="color-scheme" content="light dark">
   <title>机娃监控</title>
   <link rel="stylesheet" href="style.css">
+  <script src="i18n.js"></script>
+  <script src="common.js"></script>
 </head>
 <body>
-  <!-- 读数全部来自外壳推送的真实快照。 -->
-  <div class="toolbar">
-    <button class="icon-button" type="button" id="open-settings" data-i18n-title="openSettings" title="打开设置">⚙︎</button>
-  </div>
+  <!-- 主窗口与浮层共用本页，浮层以 ?view=popover 打开；读数全部来自外壳推送的真实快照。 -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-gear" viewBox="0 0 24 24"><path d="m9.9 2.8 4.2 0 .5 2.3 1.8 1 2.3-.7 2.1 3.6-1.8 1.6v2.2l1.8 1.6-2.1 3.6-2.3-.7-1.8 1-.5 2.3H9.9l-.5-2.3-1.8-1-2.3.7-2.1-3.6L5 12.8v-2.2L3.2 9l2.1-3.6 2.3.7 1.8-1z"/><circle cx="12" cy="11.7" r="3.3"/></symbol>
+  </svg>
 
   <section class="network" aria-labelledby="network-heading">
     <div class="network-heading">
@@ -36,34 +38,35 @@
   </section>
 
   <div class="metric-grid">
-    <section class="metric">
+    <section class="metric" data-alert="cpu">
       <div class="metric-heading"><h3 data-i18n="cpu">CPU</h3><span class="metric-symbol" aria-hidden="true">▣</span></div>
       <p class="metric-value" id="cpu-value">—</p>
       <p class="metric-detail"><span class="meter" aria-hidden="true"><span id="cpu-meter"></span></span> <span data-i18n="cpuDetail">总使用率</span></p>
     </section>
-    <section class="metric">
+    <section class="metric" data-alert="memory">
       <div class="metric-heading"><h3 data-i18n="memory">内存</h3><span class="metric-symbol" aria-hidden="true">▤</span></div>
       <p class="metric-value" id="memory-value">—</p>
       <p class="metric-detail" id="memory-detail">—</p>
     </section>
-    <section class="metric">
+    <section class="metric" data-alert="disk">
       <div class="metric-heading"><h3 data-i18n="disk">磁盘</h3><span class="metric-symbol" aria-hidden="true">▰</span></div>
       <p class="metric-value" id="disk-value">—</p>
       <p class="metric-detail" id="disk-detail">—</p>
     </section>
-    <section class="metric">
+    <section class="metric" data-alert="thermal">
       <div class="metric-heading"><h3 data-i18n="thermal">系统热状态</h3><span class="metric-symbol" aria-hidden="true">≈</span></div>
       <p class="metric-value word" id="thermal-value">—</p>
       <p class="metric-detail" id="thermal-detail">—</p>
     </section>
   </div>
 
+  <!-- 主窗口与浮层共用底栏：左侧齿轮打开设置，中间为数据来源，右侧为采样状态。 -->
   <footer class="metric-footer">
+    <button class="icon-button open-settings" type="button" data-i18n-title="openSettings" data-i18n-aria-label="openSettings"><svg class="glyph"><use href="#icon-gear"></use></svg></button>
     <span data-i18n="localSampling">本机采样</span>
-    <span id="sample-status" data-i18n="sampleWaiting">等待首个采样</span>
+    <span class="sample-status" data-i18n="sampleWaiting">等待首个采样</span>
   </footer>
 
-  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

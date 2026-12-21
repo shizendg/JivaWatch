@@ -5,12 +5,129 @@
   <meta name="color-scheme" content="light dark">
   <title>设置</title>
   <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <!-- 骨架占位：常规、托盘、告警、关于四个分类待实现。 -->
-  <h3 data-i18n="settingsTitle">设置</h3>
-  <p class="metric-detail" id="pending"></p>
   <script src="i18n.js"></script>
+  <script src="common.js"></script>
+</head>
+<body class="settings">
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-general" viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></symbol>
+    <symbol id="icon-tray" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 15h18m-6 2h3"/></symbol>
+    <symbol id="icon-alerts" viewBox="0 0 24 24"><path d="M4 12h4l2-6 4 12 2-6h4"/></symbol>
+    <symbol id="icon-about" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
+  </svg>
+
+  <!-- 与 Mac 版设置窗口一致：左侧分类，右侧内容；Windows 与 Linux 版不接入支付，没有「支持」分类。 -->
+  <div class="settings-shell">
+    <div class="settings-nav" role="tablist" aria-orientation="vertical" data-i18n-aria-label="settingsCategories">
+      <button type="button" role="tab" id="tab-general" aria-controls="panel-general" data-category="general"><svg class="glyph"><use href="#icon-general"></use></svg><span data-i18n="tabGeneral">常规</span></button>
+      <button type="button" role="tab" id="tab-tray" aria-controls="panel-tray" data-category="tray"><svg class="glyph"><use href="#icon-tray"></use></svg><span data-i18n="tabTray">托盘</span></button>
+      <button type="button" role="tab" id="tab-alerts" aria-controls="panel-alerts" data-category="alerts"><svg class="glyph"><use href="#icon-alerts"></use></svg><span data-i18n="tabAlerts">告警</span></button>
+      <button type="button" role="tab" id="tab-about" aria-controls="panel-about" data-category="about"><svg class="glyph"><use href="#icon-about"></use></svg><span data-i18n="tabAbout">关于</span></button>
+    </div>
+
+    <div class="settings-panels">
+      <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" data-panel="general">
+        <h3 data-i18n="tabGeneral">常规</h3>
+        <div class="setting-list">
+          <!-- 与 Mac 版一致：只列九种语言，没选过时按系统语言决定，不另设「跟随系统」项。 -->
+          <label class="setting"><strong data-i18n="language">语言</strong><select id="language" aria-describedby="language-footer"></select></label>
+        </div>
+        <p class="settings-hint" id="language-footer" data-i18n="languageFooter"></p>
+        <fieldset class="appearance-setting">
+          <legend data-i18n="appearance">外观</legend>
+          <div class="appearance-options">
+            <label class="appearance-option"><input type="radio" name="appearance" value="light">
+              <span class="appearance-preview" aria-hidden="true"><span class="mini-desktop"></span></span><span data-i18n="appearanceLight">浅色</span>
+            </label>
+            <label class="appearance-option"><input type="radio" name="appearance" value="dark">
+              <span class="appearance-preview" aria-hidden="true"><span class="mini-desktop mini-dark"></span></span><span data-i18n="appearanceDark">深色</span>
+            </label>
+            <label class="appearance-option"><input type="radio" name="appearance" value="auto">
+              <span class="appearance-preview" aria-hidden="true"><span class="mini-desktop"></span><span class="mini-desktop mini-dark"></span></span><span data-i18n="appearanceAuto">自动</span>
+            </label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="panel-tray" role="tabpanel" aria-labelledby="tab-tray" data-panel="tray" hidden>
+        <h3 data-i18n="tabTray">托盘</h3>
+        <div class="setting-list">
+          <label class="setting"><strong data-i18n="showInTray">在托盘显示</strong><input class="switch" type="checkbox" role="switch" id="tray-visible"></label>
+          <label class="setting"><strong data-i18n="trayMetric">托盘图标读数</strong>
+            <select id="tray-metric" aria-describedby="tray-copy">
+              <option value="cpu" data-i18n="cpu">CPU</option>
+              <option value="memory" data-i18n="memory">内存</option>
+              <option value="disk" data-i18n="disk">磁盘</option>
+            </select>
+          </label>
+        </div>
+        <p class="settings-hint" id="tray-copy" data-i18n="trayCopy"></p>
+        <p class="settings-hint" data-i18n="trayHint"></p>
+      </section>
+
+      <section id="panel-alerts" role="tabpanel" aria-labelledby="tab-alerts" data-panel="alerts" hidden>
+        <fieldset class="load-settings">
+          <legend class="panel-title" data-i18n="tabAlerts">告警</legend>
+          <p data-i18n="alertsCopy"></p>
+          <div class="load-options">
+            <div class="load-columns" aria-hidden="true"><span data-i18n="colMetric">指标</span><span data-i18n="colThreshold">阈值</span><span data-i18n="colColor">提醒颜色</span><span data-i18n="colEnabled">启用</span></div>
+            <div class="load-row" data-metric="cpu">
+              <strong data-i18n="cpu">CPU</strong>
+              <span class="load-percent"><input name="threshold" type="number" min="1" max="100" step="1" required data-i18n-aria-label="cpuThresholdLabel"><span aria-hidden="true">%</span></span>
+              <input name="color" type="color" data-i18n-aria-label="colorLabel" data-i18n-metric="cpu">
+              <input name="enabled" class="switch" type="checkbox" role="switch" data-i18n-aria-label="enableLabel" data-i18n-metric="cpu">
+              <p class="load-error" role="status" data-i18n="thresholdError" hidden></p>
+            </div>
+            <div class="load-row" data-metric="memory">
+              <strong data-i18n="memory">内存</strong>
+              <span class="load-percent"><input name="threshold" type="number" min="1" max="100" step="1" required data-i18n-aria-label="memoryThresholdLabel"><span aria-hidden="true">%</span></span>
+              <input name="color" type="color" data-i18n-aria-label="colorLabel" data-i18n-metric="memory">
+              <input name="enabled" class="switch" type="checkbox" role="switch" data-i18n-aria-label="enableLabel" data-i18n-metric="memory">
+              <p class="load-error" role="status" data-i18n="thresholdError" hidden></p>
+            </div>
+            <div class="load-row" data-metric="disk">
+              <strong data-i18n="disk">磁盘</strong>
+              <span class="load-percent"><input name="threshold" type="number" min="1" max="100" step="1" required data-i18n-aria-label="diskThresholdLabel"><span aria-hidden="true">%</span></span>
+              <input name="color" type="color" data-i18n-aria-label="colorLabel" data-i18n-metric="disk">
+              <input name="enabled" class="switch" type="checkbox" role="switch" data-i18n-aria-label="enableLabel" data-i18n-metric="disk">
+              <p class="load-error" role="status" data-i18n="thresholdError" hidden></p>
+            </div>
+            <div class="load-row" data-metric="thermal">
+              <strong data-i18n="thermalShort">热状态</strong>
+              <select name="level" data-i18n-aria-label="thermalThresholdLabel">
+                <option value="nominal" data-i18n="thermalNominal">正常</option>
+                <option value="fair" data-i18n="thermalFair">升高</option>
+                <option value="serious" data-i18n="thermalSerious">严重</option>
+                <option value="critical" data-i18n="thermalCritical">危急</option>
+              </select>
+              <input name="color" type="color" data-i18n-aria-label="colorLabel" data-i18n-metric="thermalShort">
+              <input name="enabled" class="switch" type="checkbox" role="switch" data-i18n-aria-label="enableLabel" data-i18n-metric="thermalShort">
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="panel-about" role="tabpanel" aria-labelledby="tab-about" data-panel="about" hidden>
+        <h3 data-i18n="aboutTitle">关于</h3>
+        <div class="about-product">
+          <img src="app-icon.png" alt="" width="62" height="62">
+          <div><strong data-i18n="appName">机娃监控</strong><small lang="en">JivaWatch</small></div>
+        </div>
+        <p class="about-description" data-i18n="aboutDescription"></p>
+        <dl class="about-meta">
+          <div><dt data-i18n="aboutVersion">应用版本</dt><dd id="version">—</dd></div>
+          <div><dt data-i18n="aboutData">监控数据</dt><dd data-i18n="aboutDataValue">仅在本机采样</dd></div>
+        </dl>
+        <!-- 与 Nova Retro 共用社区；链接由外壳按固定地址用系统浏览器打开。 -->
+        <h4 class="about-section-title" id="feedback-title" data-i18n="feedback">反馈与交流</h4>
+        <ul class="community-list" aria-labelledby="feedback-title">
+          <li><button type="button" data-community="discord"><span data-i18n="discord">Nova Retro Discord 社区</span><span aria-hidden="true">↗</span></button></li>
+          <li><button type="button" data-community="qq"><span data-i18n="qqGroup">QQ 群 153194510</span><span aria-hidden="true">↗</span></button></li>
+        </ul>
+        <p class="about-note" data-i18n="communityFooter"></p>
+      </section>
+    </div>
+  </div>
   <script src="settings.js"></script>
 </body>
 </html>

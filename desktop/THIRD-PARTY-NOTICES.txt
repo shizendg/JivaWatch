@@ -8,8 +8,8 @@ are used unmodified; their source code is available at the repository links.
 
 Overview
 --------
-Apache License 2.0 (215)
-MIT License (96)
+Apache License 2.0 (219)
+MIT License (99)
 Unicode License v3 (19)
 Mozilla Public License 2.0 (5)
 BSD 3-Clause "New" or "Revised" License (3)
@@ -3661,11 +3661,13 @@ Used by:
   - form_urlencoded 1.2.3 <https://github.com/servo/rust-url>
   - futures-lite 2.7.0 <https://github.com/smol-rs/futures-lite>
   - glob 0.3.4 <https://github.com/rust-lang/glob>
+  - hashbrown 0.12.3 <https://github.com/rust-lang/hashbrown>
   - hashbrown 0.17.2 <https://github.com/rust-lang/hashbrown>
   - heck 0.5.0 <https://github.com/withoutboats/heck>
   - html5ever 0.40.1 <https://github.com/servo/html5ever>
   - idna 1.1.0 <https://github.com/servo/rust-url/>
   - idna_adapter 1.2.2 <https://github.com/hsivonen/idna_adapter>
+  - indexmap 1.9.3 <https://github.com/bluss/indexmap>
   - indexmap 2.15.0 <https://github.com/indexmap-rs/indexmap>
   - libappindicator 0.10.0
   - linux-raw-sys 0.12.1 <https://github.com/sunfishcode/linux-raw-sys>
@@ -5861,7 +5863,9 @@ Used by:
   - tauri-build 2.8.1 <https://github.com/tauri-apps/tauri>
   - tauri-codegen 2.8.1 <https://github.com/tauri-apps/tauri>
   - tauri-macros 2.8.1 <https://github.com/tauri-apps/tauri>
+  - tauri-plugin-opener 2.7.3 <https://github.com/tauri-apps/plugins-workspace>
   - tauri-plugin-single-instance 2.5.5 <https://github.com/tauri-apps/plugins-workspace>
+  - tauri-plugin 2.8.1 <https://github.com/tauri-apps/tauri>
   - tauri-runtime-wry 2.14.0 <https://github.com/tauri-apps/tauri>
   - tauri-runtime 2.13.1 <https://github.com/tauri-apps/tauri>
   - tauri-utils 2.11.1 <https://github.com/tauri-apps/tauri>
@@ -6777,6 +6781,36 @@ developed by Chen Jiaju, licensed under the MIT License and the Apache License 2
 MIT License
 
 Used by:
+  - is-docker 0.2.0 <https://github.com/TheLarkInn/is-docker>
+  - is-wsl 0.4.0 <https://github.com/TheLarkInn/is-wsl>
+
+MIT License
+
+Copyright (c) 2023 Sean Larkin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+------------------------------------------------------------------------------
+MIT License
+
+Used by:
   - brotli-decompressor 6.4.2 <https://github.com/dropbox/rust-brotli-decompressor>
   - dlopen2 0.8.2 <https://github.com/OpenByteDev/dlopen2>
   - dlopen2_derive 0.4.3 <https://github.com/OpenByteDev/dlopen2>
@@ -7344,6 +7378,39 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+
+------------------------------------------------------------------------------
+MIT License
+
+Used by:
+  - open 5.4.5 <https://github.com/Byron/open-rs>
+
+The MIT License (MIT)
+=====================
+
+Copyright © `2015` `Sebastian Thiel`
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the “Software”), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
 
 
 ------------------------------------------------------------------------------

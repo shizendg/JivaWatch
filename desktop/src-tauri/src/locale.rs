@@ -1,5 +1,4 @@
 //! 托盘与窗口标题需要在网页加载前确定的少量词条，译文与 ui/i18n.js 一致。
-//! 界面语言设置（02 的 2.7）实现后，改为读取用户保存的语言。
 
 pub struct Text {
     pub app_name: &'static str,
@@ -60,8 +59,12 @@ pub fn resolve(identifier: &str) -> &'static Text {
     }
 }
 
-pub fn current() -> &'static Text {
-    resolve(&sys_locale::get_locale().unwrap_or_default())
+/// 用户选过语言时用所选语言，否则按系统语言。
+pub fn for_choice(choice: Option<&str>) -> &'static Text {
+    match choice {
+        Some(language) => resolve(language),
+        None => resolve(&sys_locale::get_locale().unwrap_or_default()),
+    }
 }
 
 #[cfg(test)]
@@ -76,5 +79,6 @@ mod tests {
         assert_eq!(resolve("pt-BR").quit, "Sair");
         assert_eq!(resolve("de-AT").settings, "Einstellungen");
         assert_eq!(resolve("").app_name, "JivaWatch");
+        assert_eq!(for_choice(Some("zh-Hant")).settings, "設定");
     }
 }

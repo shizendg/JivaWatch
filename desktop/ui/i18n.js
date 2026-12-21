@@ -479,6 +479,13 @@ function novaText(language, key, vars = {}) {
 // 桌面版专属词条覆盖共用词条中的同名项；热状态说明与网络不可用沿用 Mac 版译文。
 const DESKTOP_STRINGS = {
   "zh-Hans": {
+    "tabTray": "托盘",
+    "showInTray": "在托盘显示",
+    "trayMetric": "图标读数",
+    "trayCopy": "托盘图标只放得下一项读数，把指针移到图标上可查看全部读数。",
+    "trayHint": "关闭后不显示托盘图标，采样继续进行；再次打开应用即可回到监控窗口。",
+    "languageFooter": "更改后立即应用到监控窗口、托盘和设置，采样不会中断。",
+    "aboutDescription": "在任务栏托盘查看 CPU、内存、磁盘、系统热状态和实时网速，展开可查看最近 60 秒的网络趋势。",
     "localSampling": "本机采样",
     "thermalUnavailable": "不可用",
     "thermalUnavailableDetail": "此电脑未提供热状态",
@@ -490,6 +497,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "系统尚未提供可识别的等级"
   },
   "zh-Hant": {
+    "tabTray": "系統匣",
+    "showInTray": "在系統匣顯示",
+    "trayMetric": "圖示讀數",
+    "trayCopy": "系統匣圖示只放得下一項讀數，將指標移到圖示上可查看全部讀數。",
+    "trayHint": "關閉後不顯示系統匣圖示，取樣會繼續進行；再次打開 App 即可回到監控視窗。",
+    "languageFooter": "變更後會立即套用到監控視窗、系統匣和設定，取樣不會中斷。",
+    "aboutDescription": "在工作列系統匣查看 CPU、記憶體、磁碟、系統熱狀態和即時網速，展開可查看最近 60 秒的網路趨勢。",
     "localSampling": "本機取樣",
     "thermalUnavailable": "無法使用",
     "thermalUnavailableDetail": "此電腦未提供熱狀態",
@@ -501,6 +515,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "系統尚未提供可辨識的等級"
   },
   "en": {
+    "tabTray": "Tray",
+    "showInTray": "Show in Tray",
+    "trayMetric": "Icon Reading",
+    "trayCopy": "The tray icon has room for one reading. Hover over it to see all readings.",
+    "trayHint": "When off, no tray icon is shown and sampling continues. Open the app again to return to the monitor window.",
+    "languageFooter": "Changes apply immediately to the monitor window, tray, and Settings without interrupting sampling.",
+    "aboutDescription": "See CPU, memory, disk, thermal state, and live network speed from the system tray, with the last 60 seconds of network traffic one click away.",
     "localSampling": "On this computer",
     "thermalUnavailable": "Unavailable",
     "thermalUnavailableDetail": "Not reported on this computer",
@@ -512,6 +533,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "The system hasn't reported a recognized level"
   },
   "ja": {
+    "tabTray": "トレイ",
+    "showInTray": "トレイに表示",
+    "trayMetric": "アイコンの値",
+    "trayCopy": "トレイアイコンには 1 項目だけ表示できます。ポインタを重ねるとすべての値を確認できます。",
+    "trayHint": "オフにするとトレイアイコンは表示されませんが、取得は続きます。アプリをもう一度開くと監視ウインドウに戻ります。",
+    "languageFooter": "変更はすぐに監視ウインドウ、トレイ、設定に反映され、取得は中断されません。",
+    "aboutDescription": "タスクバーのトレイで CPU、メモリ、ディスク、システムの熱状態、リアルタイムの通信速度を確認できます。開くと直近 60 秒のネットワーク推移を表示します。",
     "localSampling": "このコンピュータで取得",
     "thermalUnavailable": "利用不可",
     "thermalUnavailableDetail": "このコンピュータでは取得できません",
@@ -523,6 +551,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "システムから認識できるレベルが報告されていません"
   },
   "es": {
+    "tabTray": "Bandeja",
+    "showInTray": "Mostrar en la bandeja",
+    "trayMetric": "Lectura del icono",
+    "trayCopy": "El icono de la bandeja solo muestra una lectura. Pasa el puntero por encima para ver todas.",
+    "trayHint": "Si lo desactivas, no se muestra el icono y la medición continúa. Vuelve a abrir la app para ir a la ventana de monitorización.",
+    "languageFooter": "Los cambios se aplican al instante a la ventana de monitorización, la bandeja y los ajustes, sin interrumpir la medición.",
+    "aboutDescription": "Consulta la CPU, la memoria, el disco, el estado térmico y la velocidad de red en tiempo real desde la bandeja del sistema, con la red de los últimos 60 segundos a un clic.",
     "localSampling": "En este equipo",
     "thermalUnavailable": "No disponible",
     "thermalUnavailableDetail": "Este equipo no lo informa",
@@ -534,6 +569,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "El sistema aún no ha indicado un nivel reconocible"
   },
   "pt-BR": {
+    "tabTray": "Bandeja",
+    "showInTray": "Mostrar na bandeja",
+    "trayMetric": "Leitura do ícone",
+    "trayCopy": "O ícone da bandeja mostra apenas uma leitura. Passe o ponteiro sobre ele para ver todas.",
+    "trayHint": "Desativado, o ícone não aparece e a amostragem continua. Abra o app de novo para voltar à janela de monitoramento.",
+    "languageFooter": "As alterações são aplicadas na hora à janela de monitoramento, à bandeja e aos ajustes, sem interromper a amostragem.",
+    "aboutDescription": "Veja CPU, memória, disco, estado térmico e velocidade de rede em tempo real na bandeja do sistema, com a rede dos últimos 60 segundos a um clique.",
     "localSampling": "Neste computador",
     "thermalUnavailable": "Indisponível",
     "thermalUnavailableDetail": "Não informado neste computador",
@@ -545,6 +587,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "O sistema ainda não informou um nível reconhecível"
   },
   "ko": {
+    "tabTray": "트레이",
+    "showInTray": "트레이에 표시",
+    "trayMetric": "아이콘 표시 값",
+    "trayCopy": "트레이 아이콘에는 한 가지 값만 표시됩니다. 포인터를 올리면 모든 값을 볼 수 있습니다.",
+    "trayHint": "끄면 트레이 아이콘이 표시되지 않지만 샘플링은 계속됩니다. 앱을 다시 열면 모니터링 윈도우로 돌아갑니다.",
+    "languageFooter": "변경 사항은 샘플링을 중단하지 않고 모니터링 윈도우, 트레이, 설정에 바로 적용됩니다.",
+    "aboutDescription": "시스템 트레이에서 CPU, 메모리, 디스크, 시스템 열 상태, 실시간 네트워크 속도를 확인하고, 펼치면 최근 60초의 네트워크 추이를 볼 수 있습니다.",
     "localSampling": "이 컴퓨터에서 샘플링",
     "thermalUnavailable": "사용 불가",
     "thermalUnavailableDetail": "이 컴퓨터에서는 제공되지 않음",
@@ -556,6 +605,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "시스템이 아직 인식 가능한 수준을 보고하지 않았습니다"
   },
   "fr": {
+    "tabTray": "Zone de notification",
+    "showInTray": "Afficher l’icône",
+    "trayMetric": "Valeur de l’icône",
+    "trayCopy": "L’icône n’affiche qu’une seule valeur. Survolez-la pour voir toutes les valeurs.",
+    "trayHint": "Désactivée, l’icône n’apparaît plus et l’échantillonnage continue. Rouvrez l’app pour revenir à la fenêtre de surveillance.",
+    "languageFooter": "Les changements s’appliquent immédiatement à la fenêtre de surveillance, à l’icône et aux réglages, sans interrompre l’échantillonnage.",
+    "aboutDescription": "Consultez le processeur, la mémoire, le disque, l’état thermique et le débit réseau en temps réel depuis la zone de notification, avec les 60 dernières secondes de trafic à portée de clic.",
     "localSampling": "Sur cet ordinateur",
     "thermalUnavailable": "Indisponible",
     "thermalUnavailableDetail": "Non fourni sur cet ordinateur",
@@ -567,6 +623,13 @@ const DESKTOP_STRINGS = {
     "thermalDetailPending": "Le système n’a pas encore signalé de niveau reconnu"
   },
   "de": {
+    "tabTray": "Infobereich",
+    "showInTray": "Im Infobereich anzeigen",
+    "trayMetric": "Wert im Symbol",
+    "trayCopy": "Das Symbol zeigt nur einen Wert. Bewege den Zeiger darauf, um alle Werte zu sehen.",
+    "trayHint": "Ist dies aus, wird kein Symbol angezeigt und die Erfassung läuft weiter. Öffne die App erneut, um zum Überwachungsfenster zurückzukehren.",
+    "languageFooter": "Änderungen gelten sofort für das Überwachungsfenster, den Infobereich und die Einstellungen, ohne die Erfassung zu unterbrechen.",
+    "aboutDescription": "Zeigt CPU, Arbeitsspeicher, Festplatte, thermischen Zustand und Netzwerkgeschwindigkeit in Echtzeit im Infobereich an – den Netzwerkverlauf der letzten 60 Sekunden mit einem Klick.",
     "localSampling": "Auf diesem Computer",
     "thermalUnavailable": "Nicht verfügbar",
     "thermalUnavailableDetail": "Auf diesem Computer nicht verfügbar",

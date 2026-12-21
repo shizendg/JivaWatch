@@ -7,8 +7,8 @@
 | 路径 | 内容 |
 |---|---|
 | `crates/monitor-core/` | 采样核心。`sampler.rs` 是与 Mac 版一致的差分规则；`platform/` 下按系统读取原始计数 |
-| `src-tauri/` | Tauri 外壳：托盘、主窗口、设置窗口、每秒推送 `snapshot` 事件 |
-| `ui/` | 静态前端，不需要打包工具。`i18n.js` 是九种界面语言的词条 |
+| `src-tauri/` | Tauri 外壳：托盘、主窗口、浮层、设置窗口、偏好读写，每秒推送 `snapshot` 事件 |
+| `ui/` | 静态前端，不需要打包工具。主窗口与浮层共用 `index.html`（浮层带 `?view=popover`）；`common.js` 读取偏好并应用语言和外观；`i18n.js` 是九种界面语言的词条 |
 
 ## 构建与运行
 
@@ -38,4 +38,10 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 ## 当前进度
 
-已完成：采样核心与单元测试、主窗口实时读数与 60 秒趋势、托盘右键菜单、关闭主窗口后继续采样、单实例。待完成：浮层、设置内容、偏好与告警、动态托盘图标、登录自启、平台真机验收与安装包。
+已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；托盘浮层与右键菜单；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
+
+待完成：动态托盘图标、登录自启、平台真机验收与安装包。
+
+偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
+
+Linux 的 StatusNotifierItem 托盘不向应用传递点击事件，左键点托盘图标会弹出菜单而不是浮层；可从菜单打开主窗口和设置。
