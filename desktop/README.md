@@ -4,7 +4,7 @@
 
 **[下载 Windows x64 绿色版 v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0)
 
-同版本的 Windows 和 macOS 下载都在 `v0.1.0` 的 **Assets** 中。复现 Windows 版请检出 [`Windows-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Windows-v0.1.0)。发布页自动生成的源码包对应最早发布的 Mac 版。
+Windows 和 macOS 的 v0.1.0 共用同一个发布页。复现 Windows 版请检出 [`Windows-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Windows-v0.1.0)。该页自动生成的源码包对应 Mac 版。
 
 适用于 Windows 10 1809 及以上和 Windows 11。完整解压 ZIP 后运行 `JivaWatch.exe`，无需安装。程序未签名，SmartScreen 可能显示提示。请核对下载来源和 ZIP 的 SHA-256。
 
@@ -69,7 +69,11 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-a
 cd src-tauri && cargo tauri build --bundles deb
 ```
 
-安装包在 `target/release/bundle/deb/`。
+安装包在 `target/release/bundle/deb/`。Linux 版仍在验收，暂无正式下载。
+
+## 发布到 GitHub
+
+按[发布流程](../CONTRIBUTING.md#合入-main-与发布)查找对应版本的 Release，将本平台的发行包（Windows 绿色 ZIP 或 Linux DEB）及同名 `.sha256` 文件追加到该页的 **Assets**。同一版本的各平台共用一个发布页。
 
 ## 第三方许可证清单
 
