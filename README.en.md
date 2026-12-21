@@ -2,7 +2,7 @@
 
 English · [简体中文](README.md)
 
-See CPU, memory, disk usage and network speeds in the menu bar or system tray. The Mac app also shows thermal state. Windows is available as a portable ZIP. Linux testing is in progress.
+See CPU, memory, disk usage and network speeds in the menu bar or system tray. Thermal state is available on macOS and on Linux devices that report temperature thresholds. Windows comes as a portable ZIP and Linux as an amd64 DEB.
 
 ![JivaWatch main window](assets/screenshots/mac-main.png)
 
@@ -25,7 +25,7 @@ The screenshots show the Simplified Chinese interface.
 |---|---|
 | macOS 13 or later | [v0.1.1](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.1) is available. A Mac App Store release is in preparation. |
 | Windows 10 (1809 or later) / 11, x64 | [Portable v0.1.0](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0), no installation required |
-| Linux (deepin, Ubuntu, and others) | In development: sampling core, main window, tray, and Settings done; device testing under way, no release yet |
+| Linux amd64 | [v0.1.0 DEB](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0), tested on Ubuntu 26.04.1 LTS |
 
 ## Download
 
@@ -35,9 +35,11 @@ The latest version may differ by platform. The links below download files direct
 |---|---|---|
 | macOS 13 or later | [v0.1.1 ZIP](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip.sha256) | Unzip and drag `JivaWatch.app` into Applications. It is signed with Developer ID and notarized by Apple, so it opens directly |
 | Windows x64 | [v0.1.0 portable ZIP](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | Extract the entire ZIP and run `JivaWatch.exe`. Microsoft Edge WebView2 is required. The app is unsigned, so SmartScreen may display a warning on first launch. |
-| Linux | None yet | Available once testing on real devices is complete |
+| Linux amd64 | [v0.1.0 DEB](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb.sha256) | Verify the checksum, then run `sudo apt install ./JivaWatch_0.1.0_amd64.deb` in the download directory. |
 
 To keep readings visible on Windows 11, enable JivaWatch in Settings → Personalization → Taskbar → Other system tray icons.
+
+On GNOME, enable the AppIndicator extension. Click a top bar icon and choose **Open** to see the readings and network graph.
 
 The Mac download omits the Support page for tips. All other Mac features match the App Store version.
 

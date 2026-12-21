@@ -4,9 +4,19 @@
 
 **[下载 Windows x64 绿色版 v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0)
 
-Windows 和 macOS 的 v0.1.0 共用同一个发布页。复现 Windows 版请检出 [`Windows-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Windows-v0.1.0)。该页自动生成的源码包对应 Mac 版。
+**[下载 Linux amd64 DEB v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb.sha256)
 
-适用于 Windows 10 1809 及以上和 Windows 11。完整解压 ZIP 后运行 `JivaWatch.exe`，无需安装。程序未签名，SmartScreen 可能显示提示。请核对下载来源和 ZIP 的 SHA-256。
+macOS、Windows 和 Linux 共用 [v0.1.0 发布页](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0)。复现桌面版请检出 [`Windows-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Windows-v0.1.0) 或 [`Linux-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Linux-v0.1.0)。该页自动生成的源码包对应 Mac 版。
+
+**Windows**　适用于 Windows 10 1809 及以上和 Windows 11。完整解压 ZIP 后运行 `JivaWatch.exe`，无需安装。程序未签名，SmartScreen 可能显示提示。请核对下载来源和 ZIP 的 SHA-256。
+
+**Linux**　在 Ubuntu 26.04.1 LTS（amd64）上验证。将 DEB 和对应的校验文件下载到同一目录，在该目录中运行以下命令。校验成功后才会开始安装。
+
+```bash
+sha256sum -c JivaWatch_0.1.0_amd64.deb.sha256 && sudo apt install ./JivaWatch_0.1.0_amd64.deb
+```
+
+安装后从应用列表打开 JivaWatch。GNOME 需要启用 AppIndicator 扩展，请从顶栏图标的菜单选择「打开」或「设置」。
 
 ## 目录
 
@@ -66,10 +76,17 @@ scripts/build-windows-portable.sh
 
 ```bash
 sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev build-essential file
-cd src-tauri && cargo tauri build --bundles deb
 ```
 
-安装包在 `target/release/bundle/deb/`。Linux 版仍在验收，暂无正式下载。
+检出 `Linux-v0.1.0` 后，在 Ubuntu amd64 的 `desktop/src-tauri/` 目录运行以下命令。路径映射可避免把本机用户目录写入程序。
+
+```bash
+RUSTFLAGS="--remap-path-prefix=$HOME=/build/home" cargo tauri build --bundles deb -- --locked
+cd "${CARGO_TARGET_DIR:-../target}/release/bundle/deb"
+sha256sum JivaWatch_0.1.0_amd64.deb > JivaWatch_0.1.0_amd64.deb.sha256
+```
+
+发布前核对 DEB 中的程序、桌面入口、图标、`LICENSE` 和 `THIRD-PARTY-NOTICES.txt`。发布后匿名下载 DEB 和校验文件，核对 SHA-256 与本地结果一致。
 
 ## 发布到 GitHub
 
@@ -92,7 +109,9 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 设置分为常规、托盘、告警、关于四类，支持登录自启、偏好保存、告警着色，以及九种语言和三种外观的即时切换。
 
-Windows 0.1.0 绿色版已发布。本机 Release 在 Windows 11 企业版 26H2 上完成界面和采样验证。公开 ZIP 已匿名下载并校验，首次启动的 SmartScreen 表现、真实注销重登和睡眠唤醒仍待实测。Linux 版在 Ubuntu 26.04.1 的 GNOME 50.1（Wayland、100% 缩放）上进行桌面验收。deepin 25 任务栏兼容性和完整注销后重新登录仍待验证。
+Windows 0.1.0 绿色版已发布。本机 Release 在 Windows 11 企业版 26H2 上完成界面和采样验证。公开 ZIP 已匿名下载并校验，首次启动的 SmartScreen 表现、真实注销重登和睡眠唤醒仍待实测。
+
+Linux 0.1.0 已发布 amd64 DEB。在 Ubuntu 26.04.1 LTS 的 GNOME 50.1（Wayland、100% 缩放）上验证了顶栏、窗口、设置、告警和采样。登录自启通过系统用户服务验证，完整注销重登、睡眠唤醒与 deepin 25 任务栏兼容性仍待实测。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 
