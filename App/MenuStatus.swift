@@ -197,8 +197,8 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     }
 
     private func updateReadout(_ snapshot: MonitorSnapshot) {
-        // 把需要逐行读取的网速放在末尾，其他数值横向对齐。设置仍按原有标识保存。
-        readout.columns = MenuMetric.allCases.filter(settings.enabled).map { metric in
+        // 画面、悬停说明和读屏共用可见列顺序，网速上下行始终作为同一列移动。
+        readout.columns = settings.visibleMenuMetrics.map { metric in
             if metric == .network {
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)

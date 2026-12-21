@@ -229,6 +229,15 @@ struct DashboardView: View {
     }
 }
 
+// 行高可随系统字体和语言变化。拖动按实际位置命中，避免换行后错移相邻项。
+private struct MenuRowBounds: PreferenceKey {
+    static let defaultValue: [Int: CGRect] = [:]
+
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+        value.merge(nextValue()) { _, current in current }
+    }
+}
+
 // 设置窗口只观察偏好，每秒变化的监控读数不会重建正在编辑的表单。
 @MainActor
 struct SettingsView: View {
@@ -237,6 +246,9 @@ struct SettingsView: View {
     // 关闭窗口后结束本轮导航和未完成的输入；下次新建窗口时从常规分类开始。
     @State private var category = SettingsCategory.general
     @State private var editingColor: MenuMetric?
+    @State private var menuRowBounds: [Int: CGRect] = [:]
+    @GestureState private var menuDrag: (from: Int, to: Int?)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var sidebarFocused: Bool
 
     init(settings: MonitorSettings) {
@@ -372,35 +384,107 @@ struct SettingsView: View {
     private var menuSettings: some View {
         VStack(alignment: .leading, spacing: 8) {
             preferenceToggle(L10n.string("menu.show_in_menu_bar"), isOn: $settings.menuVisible)
-            Text(L10n.string("menu.choose"))
-                .foregroundStyle(MonitorPalette.secondary)
-            VStack(spacing: 0) {
-                ForEach(MenuMetric.allCases) { metric in
-                    if metric != MenuMetric.allCases.first {
-                        Divider().overlay(MonitorPalette.rule)
-                    }
-                    let info = metric.dashboardInfo
-                    Toggle(isOn: Binding(get: { settings.enabled(metric) }, set: { settings.setEnabled(metric, $0) })) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(info.name).fontWeight(.semibold)
-                            Text(info.detail).font(.caption).foregroundStyle(MonitorPalette.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .accessibilityLabel(info.name)
-                    .accessibilityHint(info.detail)
-                    .accessibilityIdentifier("menu-metric-" + metric.rawValue)
-                    .toggleStyle(.switch)
+            HStack(spacing: 8) {
+                Text(L10n.string("menu.choose"))
+                    .font(.callout).foregroundStyle(MonitorPalette.secondary)
+                Spacer(minLength: 0)
+                Button(L10n.string("menu.reset_order")) { settings.restoreMenuOrder() }
                     .controlSize(.small)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 38)
+                    .fixedSize()
+                    .disabled(settings.menuOrder == MenuMetric.allCases)
+                    .accessibilityIdentifier("menu-order-reset")
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(settings.menuOrder.enumerated()), id: \.element) { index, metric in
+                    if index > 0 { Divider().overlay(MonitorPalette.rule) }
+                    menuMetricRow(metric, at: index)
                 }
             }
+            .coordinateSpace(name: "menu-order")
+            .onPreferenceChange(MenuRowBounds.self) { menuRowBounds = $0 }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: settings.menuOrder)
             .modifier(CardSurface(fill: MonitorPalette.card))
             Text(L10n.string("menu.hint"))
                 .font(.caption)
                 .foregroundStyle(MonitorPalette.secondary)
         }
+    }
+
+    // 拖动手柄和名称都可排序，独立开关与箭头保留键盘和辅助功能入口。
+    private func menuMetricRow(_ metric: MenuMetric, at index: Int) -> some View {
+        let info = metric.dashboardInfo
+        return HStack(spacing: 12) {
+            HStack(spacing: 9) {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(MonitorPalette.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(info.name).fontWeight(.semibold)
+                    Text(info.detail).font(.caption).foregroundStyle(MonitorPalette.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+            .contentShape(Rectangle())
+            .gesture(menuOrderGesture(metric, from: index))
+            .accessibilityHidden(true)
+            HStack(spacing: 4) {
+                moveButton(metric, at: index, up: true)
+                moveButton(metric, at: index, up: false)
+            }
+            Toggle(info.name, isOn: Binding(get: { settings.enabled(metric) }, set: { settings.setEnabled(metric, $0) }))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .accessibilityLabel(info.name)
+                .accessibilityHint(info.detail)
+                .accessibilityIdentifier("menu-metric-" + metric.rawValue)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 12)
+        .background {
+            GeometryReader { row in
+                Color.clear.preference(key: MenuRowBounds.self, value: [index: row.frame(in: .named("menu-order"))])
+            }
+        }
+        .background(menuDrag?.from == index ? Color.accentColor.opacity(0.1) : Color.clear)
+        .overlay {
+            if let menuDrag, menuDrag.to == index, menuDrag.from != index {
+                Capsule().fill(Color.accentColor).frame(height: 2)
+                    .padding(.horizontal, 8)
+                    .frame(maxHeight: .infinity, alignment: menuDrag.from < index ? .bottom : .top)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    // 只跟踪本视图内的指针。松开前仅显示落点，移出列表、移出窗口或取消手势不会修改偏好。
+    private func menuOrderGesture(_ metric: MenuMetric, from index: Int) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named("menu-order"))
+            .updating($menuDrag) { drag, state, _ in
+                state = (index, menuRowBounds.first { $0.value.contains(drag.location) }?.key)
+            }
+            .onEnded { drag in
+                guard let window = NSApp.keyWindow, window.contentLayoutRect.contains(window.mouseLocationOutsideOfEventStream),
+                      let target = menuRowBounds.first(where: { $0.value.contains(drag.location) })?.key else { return }
+                settings.moveMenuMetric(metric, to: target)
+            }
+    }
+
+    // 首尾越界的操作同时禁用鼠标、键盘和读屏，提示包含将被移动的指标名。
+    private func moveButton(_ metric: MenuMetric, at index: Int, up: Bool) -> some View {
+        let destination = index + (up ? -1 : 1)
+        let label = L10n.format(up ? "menu.move_up" : "menu.move_down", metric.dashboardInfo.name)
+        return Button {
+            settings.moveMenuMetric(metric, to: destination)
+        } label: {
+            Image(systemName: up ? "chevron.up" : "chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .frame(width: 12, height: 14)
+        }
+        .buttonStyle(.bordered)
+        .disabled(!settings.menuOrder.indices.contains(destination))
+        .help(label)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier((up ? "menu-up-" : "menu-down-") + metric.rawValue)
     }
 
     // 每行绑定自己的提醒开关，菜单栏是否显示该指标由另一个分类独立控制。
