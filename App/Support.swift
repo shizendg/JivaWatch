@@ -116,6 +116,16 @@ enum SupportTransactionHandler {
     }
 }
 
+/// 发布渠道。GitHub 下载版构建时加 DIRECT_DOWNLOAD 条件：App Store 以外不能使用内购，
+/// 因此不显示「支持」分类和打赏次数，也不启动交易监听。
+enum Distribution {
+    #if DIRECT_DOWNLOAD
+    static let offersTips = false
+    #else
+    static let offersTips = true
+    #endif
+}
+
 /// 交易监听挂在应用委托上，与窗口生命周期无关：关掉设置窗口后，Ask to Buy 的事后批准仍要记账。
 enum SupportTransactionObserver {
     private static var task: Task<Void, Never>?

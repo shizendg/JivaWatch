@@ -21,11 +21,20 @@
 
 | 平台 | 状态 |
 |---|---|
-| macOS 13 及以上 | 首版功能已完成，Mac App Store 上架准备中 |
+| macOS 13 及以上 | 可在 Releases 下载；Mac App Store 上架准备中 |
 | Windows 10 / 11 | 暂停开发：采样核心、主窗口、托盘与设置已完成，尚未真机验收，没有安装包 |
 | Linux（deepin、Ubuntu 等） | 暂停开发：采样核心、主窗口、托盘与设置已完成，尚未真机验收，没有安装包 |
 
-目前还没有发布正式安装包，可以按下文从源码构建。Windows 与 Linux 版恢复开发并完成验收后，安装包将发布在本仓库的 Releases 页面。
+## 下载
+
+到 [Releases 页面](https://github.com/shizendg/JivaWatch/releases/latest)下载最新版本，每个版本按平台提供安装文件。
+
+| 平台 | 下载文件 | 安装 |
+|---|---|---|
+| macOS 13 及以上 | `JivaWatch-<版本>-macOS.zip` | 解压后把 `JivaWatch.app` 拖进「应用程序」。已用 Developer ID 签名并经苹果公证，可以直接打开 |
+| Windows、Linux | 暂无 | 暂停开发，恢复并完成真机验收后再提供 |
+
+下载版不含「支持」打赏页，其余功能与 App Store 版相同。
 
 ## 隐私
 
@@ -44,6 +53,8 @@ xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release
 ```
 
 构建结果在 `.build/Build/Products/Release/JivaWatch.app`。工程默认使用 ad hoc 签名，可在本机直接运行。
+
+维护者生成 Releases 下载包时运行 `scripts/release-mac.sh <Team ID>`：需要 Xcode 已登录该团队的付费开发者账号，脚本完成签名、公证和核对后输出 zip 与 SHA-256。
 
 ### Windows 与 Linux
 

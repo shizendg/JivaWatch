@@ -23,11 +23,20 @@ The screenshots show the Simplified Chinese interface.
 
 | Platform | Status |
 |---|---|
-| macOS 13 or later | First version complete; preparing for the Mac App Store |
+| macOS 13 or later | Available on Releases; preparing for the Mac App Store |
 | Windows 10 / 11 | Paused: sampling core, main window, tray, and Settings done; not yet tested on devices, no installer |
 | Linux (deepin, Ubuntu, and others) | Paused: sampling core, main window, tray, and Settings done; not yet tested on devices, no package |
 
-No official builds have been released yet; build from source as described below. Once Windows and Linux development resumes and testing is complete, installers will be published on this repository's Releases page.
+## Download
+
+Get the latest version from the [Releases page](https://github.com/shizendg/JivaWatch/releases/latest). Each release provides a download for each platform.
+
+| Platform | File | Install |
+|---|---|---|
+| macOS 13 or later | `JivaWatch-<version>-macOS.zip` | Unzip and drag `JivaWatch.app` into Applications. It is signed with Developer ID and notarized by Apple, so it opens directly |
+| Windows, Linux | None yet | Development is paused; downloads will follow once it resumes and device testing is complete |
+
+The downloaded version has no Support (tip) page; everything else matches the App Store version.
 
 ## Privacy
 
@@ -46,6 +55,8 @@ xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release
 ```
 
 The app is written to `.build/Build/Products/Release/JivaWatch.app`. The project uses ad hoc signing, so it runs locally without a developer account.
+
+Maintainers build the Releases download with `scripts/release-mac.sh <Team ID>`. Xcode must be signed in to a paid developer account on that team; the script signs, notarizes, and verifies the app, then writes the zip and its SHA-256.
 
 ### Windows and Linux
 

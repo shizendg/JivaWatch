@@ -74,6 +74,9 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     case general, menu, alerts, about, support
     var id: Self { self }
 
+    /// 下载版没有内购，侧栏不列「支持」。
+    static var visible: [Self] { allCases.filter { $0 != .support || Distribution.offersTips } }
+
     var title: String {
         switch self {
         case .general: return L10n.string("category.general")
@@ -264,7 +267,7 @@ struct SettingsView: View {
             List(selection: Binding<SettingsCategory?>(get: { category }, set: {
                 if let selected = $0 { category = selected }
             })) {
-                ForEach(SettingsCategory.allCases) { item in
+                ForEach(SettingsCategory.visible) { item in
                     Label(item.title, systemImage: item.symbol)
                         .lineLimit(1)
                         .tag(item)
@@ -312,7 +315,7 @@ struct SettingsView: View {
     // 64 点为图标、图文间距与列表行的左右内边距，在 macOS 26 的侧栏样式下实测得出。
     private var sidebarWidth: CGFloat {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let widest = SettingsCategory.allCases
+        let widest = SettingsCategory.visible
             .map { ($0.title as NSString).size(withAttributes: [.font: font]).width }
             .max() ?? 0
         return max(132, ceil(widest) + 64)

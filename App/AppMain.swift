@@ -120,7 +120,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             self, selector: #selector(systemLocaleChanged), name: NSLocale.currentLocaleDidChangeNotification, object: nil
         )
         // 交易监听挂在应用委托上，与窗口生命周期无关；Ask to Buy 的事后批准在后台也能记账。
-        SupportTransactionObserver.start()
+        if Distribution.offersTips { SupportTransactionObserver.start() }
         appearanceChanges = settings.$appearance.removeDuplicates().sink { [weak self] choice in
             self?.mainWindow?.appearance = choice.appKitAppearance
             self?.settingsWindow?.appearance = choice.appKitAppearance

@@ -12,9 +12,9 @@ ENABLE_HARDENED_RUNTIME = YES
 CODE_SIGN_ENTITLEMENTS = MetricsProbe.entitlements
 CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO
 
-// 本地构建使用临时标识和本机签名；发行时由开发者团队配置正式标识与签名。
+// 本地构建使用本机临时签名；GitHub 下载版由 scripts/release-mac.sh 改用开发者团队签名并公证。
 PRODUCT_NAME = JivaWatch
-PRODUCT_BUNDLE_IDENTIFIER = local.jivawatch.app
+PRODUCT_BUNDLE_IDENTIFIER = cn.nodejq.jivawatch
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
 MARKETING_VERSION = 0.1.0

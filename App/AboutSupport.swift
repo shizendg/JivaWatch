@@ -76,7 +76,7 @@ struct AboutSettings: View {
                 infoRow(L10n.string("about.version"), value: Self.appVersion)
                 Divider().overlay(MonitorPalette.rule)
                 infoRow(L10n.string("about.data"), value: L10n.string("about.data_value"))
-                if tipCount >= 1 {
+                if Distribution.offersTips && tipCount >= 1 {
                     Divider().overlay(MonitorPalette.rule)
                     SupporterRow(count: tipCount).padding(.horizontal, 12).frame(minHeight: 36)
                 }
