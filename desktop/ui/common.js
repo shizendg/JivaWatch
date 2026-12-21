@@ -3,6 +3,9 @@
 
 const JW = (() => {
   const tauri = window.__TAURI__;
+  // 由外壳给无系统装饰的窗口加标记，避免其他平台与浮层显示第二套标题栏。
+  const isLinux = new URLSearchParams(location.search).get("platform") === "linux";
+  if (isLinux) document.documentElement.dataset.platform = "linux";
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const listeners = [];
   let prefs = null;
@@ -27,6 +30,7 @@ const JW = (() => {
   darkQuery.addEventListener("change", applyScheme);
 
   return {
+    isLinux,
     get prefs() { return prefs; },
     get language() { return language; },
     t: (key, vars) => novaText(language, key, vars),
@@ -40,6 +44,17 @@ const JW = (() => {
       return tauri.core.invoke("set_prefs", { prefs: next });
     },
     async start() {
+      if (isLinux) {
+        // 走与 Alt+F4 相同的关闭路径，主窗隐藏后监控继续，设置窗正常销毁。
+        const closeWindow = () => tauri.window.getCurrentWindow().close()
+          .catch(error => console.error("请求关闭窗口失败", error));
+        document.querySelector(".window-close").addEventListener("click", closeWindow);
+        if (document.body.classList.contains("settings")) {
+          document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !event.defaultPrevented) closeWindow();
+          });
+        }
+      }
       tauri.event.listen("prefs", event => adopt(event.payload));
       adopt(await tauri.core.invoke("get_prefs"));
     },

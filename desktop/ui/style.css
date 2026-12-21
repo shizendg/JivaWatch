@@ -232,3 +232,64 @@ label.setting:has(.switch:disabled):hover { background: none; }
 .community-list button:hover span:first-child { text-decoration: underline; }
 .community-list button span:last-child { color: var(--muted); }
 .about-note { margin-block: 10px 0; font-size: 11px; line-height: 1.55; }
+
+/* 使用系统装饰的窗口和托盘浮层保持原有布局。 */
+.window-titlebar { display: none; }
+
+/* Linux 只让圆角外透明。底色绘制在内容层，避免 WebKit 将 body 底色延伸到整个矩形窗口。 */
+:root[data-platform="linux"] {
+  color-scheme: normal; overflow: hidden;
+  font-family: Ubuntu, "Noto Sans CJK SC", "Noto Sans", system-ui, sans-serif;
+  --page: #fff; --highlight: rgb(255 255 255 / 63%);
+}
+:root[data-platform="linux"][data-scheme="dark"] { --page: #1e1e1e; --highlight: rgb(255 255 255 / 9%); }
+[data-platform="linux"] body {
+  padding: 0; overflow: hidden; color-scheme: light; background: transparent;
+  border: 1px solid var(--edge); border-radius: 12px;
+}
+[data-platform="linux"][data-scheme="dark"] body { color-scheme: dark; }
+[data-platform="linux"] .window-titlebar {
+  position: relative; display: flex; flex: 0 0 42px; align-items: center; justify-content: center;
+  background: var(--page); box-shadow: inset 0 1px 0 var(--highlight);
+}
+.window-titlebar h1 { font-size: 13px; font-weight: 700; }
+.window-close {
+  position: absolute; inset-inline-end: 10px; display: grid; place-items: center;
+  inline-size: 22px; block-size: 22px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--hover); font-size: 9px; cursor: pointer;
+}
+.window-close:hover { background: var(--edge); }
+
+/* 读数区和固定底栏使用同一组左右边距，让齿轮与卡片对齐。 */
+[data-platform="linux"] :is(.readings, .metric-footer) {
+  padding-inline: clamp(10px, 2.8vw, 20px); background: var(--page);
+}
+/* WebKitGTK 刷新读数时会重置查询容器的滚动位置。用 body 的宽度计算布局，让读数区独立滚动。 */
+[data-platform="linux"] .readings { padding-block-start: 4px; container-type: normal; }
+[data-platform="linux"] .network { padding: 13px 13px 10px; }
+[data-platform="linux"] .network-heading { line-height: 18px; }
+[data-platform="linux"] .network-readings { margin-block-start: 12px; }
+[data-platform="linux"] .network-readings dt { line-height: 15px; }
+[data-platform="linux"] .plot { margin-block: 10px 4px; }
+[data-platform="linux"] .plot canvas { block-size: clamp(48px, min(16cqi, 100vh - 446px), 120px); }
+[data-platform="linux"] .network-foot { line-height: 13px; }
+[data-platform="linux"] .metric-grid { margin-block-start: 11px; }
+[data-platform="linux"] .metric { padding: clamp(8px, 2cqi, 15px); }
+[data-platform="linux"] .metric-footer { padding-block-end: 22px; }
+[data-platform="linux"] .metric-footer .icon-button { color: var(--text); cursor: pointer; }
+
+[data-platform="linux"] .settings-shell {
+  flex: 1; grid-template-rows: minmax(0, 1fr); border-block-start: 1px solid var(--line); background: var(--page);
+}
+[data-platform="linux"] .settings-nav button { cursor: pointer; overflow-wrap: anywhere; }
+[data-platform="linux"] .setting small { font-size: 10px; margin-block-start: 2px; }
+[data-platform="linux"] .appearance-setting { margin-block-start: 14px; }
+[data-platform="linux"] .appearance-options { margin-block: 5px; }
+[data-platform="linux"] .settings-panels legend.panel-title { margin-block-end: 7px; }
+[data-platform="linux"] .about-product { margin-block-start: 18px; }
+[data-platform="linux"] .load-options { overflow-wrap: anywhere; }
+[data-platform="linux"] .load-options select { min-inline-size: 0; }
+[data-platform="linux"]:not(:lang(zh), :lang(ja), :lang(ko)) :is(.load-columns, .load-row) {
+  grid-template-columns: minmax(44px, 1fr) 108px 65px 55px;
+}
+[data-platform="linux"] .load-row .switch { justify-self: center; }

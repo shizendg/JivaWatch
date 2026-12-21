@@ -16,6 +16,11 @@
     <symbol id="icon-about" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
   </svg>
 
+  <header class="window-titlebar" data-tauri-drag-region="deep">
+    <h1 data-i18n="settingsTitle">设置</h1>
+    <button type="button" class="window-close" data-i18n-title="closeSettings" data-i18n-aria-label="closeSettings">✕</button>
+  </header>
+
   <!-- 与 Mac 版设置窗口一致：左侧分类，右侧内容；Windows 与 Linux 版不接入支付，没有「支持」分类。 -->
   <div class="settings-shell">
     <div class="settings-nav" role="tablist" aria-orientation="vertical" data-i18n-aria-label="settingsCategories">

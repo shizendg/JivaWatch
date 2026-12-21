@@ -4,9 +4,19 @@
 
 **[下载 Windows x64 绿色版 v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0)
 
-Windows 和 macOS 的 v0.1.0 共用同一个发布页。复现 Windows 版请检出 [`Windows-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Windows-v0.1.0)。该页自动生成的源码包对应 Mac 版。
+**[下载 Linux amd64 DEB v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch_0.1.0_amd64.deb.sha256)
 
-适用于 Windows 10 1809 及以上和 Windows 11。完整解压 ZIP 后运行 `JivaWatch.exe`，无需安装。程序未签名，SmartScreen 可能显示提示。请核对下载来源和 ZIP 的 SHA-256。
+macOS、Windows 和 Linux 共用 [v0.1.0 发布页](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0)。复现桌面版请检出 [`Windows-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Windows-v0.1.0) 或 [`Linux-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Linux-v0.1.0)。该页自动生成的源码包对应 Mac 版。
+
+**Windows**　适用于 Windows 10 1809 及以上和 Windows 11。完整解压 ZIP 后运行 `JivaWatch.exe`，无需安装。程序未签名，SmartScreen 可能显示提示。请核对下载来源和 ZIP 的 SHA-256。
+
+**Linux**　在 Ubuntu 26.04.1 LTS（amd64）上验证。将 DEB 和对应的校验文件下载到同一目录，在该目录中运行以下命令。校验成功后才会开始安装。
+
+```bash
+sha256sum -c JivaWatch_0.1.0_amd64.deb.sha256 && sudo apt install ./JivaWatch_0.1.0_amd64.deb
+```
+
+安装后从应用列表打开 JivaWatch。GNOME 需要启用 AppIndicator 扩展，请从顶栏图标的菜单选择「打开」或「设置」。
 
 ## 目录
 
@@ -66,10 +76,17 @@ scripts/build-windows-portable.sh
 
 ```bash
 sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev build-essential file
-cd src-tauri && cargo tauri build --bundles deb
 ```
 
-安装包在 `target/release/bundle/deb/`。Linux 版仍在验收，暂无正式下载。
+检出 `Linux-v0.1.0` 后，在 Ubuntu amd64 的 `desktop/src-tauri/` 目录运行以下命令。路径映射可避免把本机用户目录写入程序。
+
+```bash
+RUSTFLAGS="--remap-path-prefix=$HOME=/build/home" cargo tauri build --bundles deb -- --locked
+cd "${CARGO_TARGET_DIR:-../target}/release/bundle/deb"
+sha256sum JivaWatch_0.1.0_amd64.deb > JivaWatch_0.1.0_amd64.deb.sha256
+```
+
+发布前核对 DEB 中的程序、桌面入口、图标、`LICENSE` 和 `THIRD-PARTY-NOTICES.txt`。发布后匿名下载 DEB 和校验文件，核对 SHA-256 与本地结果一致。
 
 ## 发布到 GitHub
 
@@ -88,9 +105,13 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 ## 当前进度
 
-已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；逐项托盘图标（CPU、内存、磁盘、热状态、网速可分别开关，每项一个图标，达到阈值时用告警色，五项全关时保留应用图标）；托盘菜单（Windows 另有悬停提示和浮层）；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
+主窗口显示实时读数和最近 60 秒的网速趋势。CPU、内存、磁盘、热状态、网速各占一个托盘图标，可分别开关。五项全关时保留应用图标。托盘菜单提供打开、设置和退出，Windows 另有悬停提示和浮层。关闭主窗口后继续采样，再次启动会唤回原窗口。
 
-Windows 0.1.0 绿色版已发布。本机 Release 在 Windows 11 企业版 26H2 上完成界面和采样验证。公开 ZIP 已匿名下载并校验，首次启动的 SmartScreen 表现、真实注销重登和睡眠唤醒仍待实测。Linux 版在 Ubuntu 26.04.1 的 GNOME 50.1（Wayland、100% 缩放）上进行桌面验收。deepin 25 任务栏兼容性和完整注销后重新登录仍待验证。
+设置分为常规、托盘、告警、关于四类，支持登录自启、偏好保存、告警着色，以及九种语言和三种外观的即时切换。
+
+Windows 0.1.0 绿色版已发布。本机 Release 在 Windows 11 企业版 26H2 上完成界面和采样验证。公开 ZIP 已匿名下载并校验，首次启动的 SmartScreen 表现、真实注销重登和睡眠唤醒仍待实测。
+
+Linux 0.1.0 已发布 amd64 DEB。在 Ubuntu 26.04.1 LTS 的 GNOME 50.1（Wayland、100% 缩放）上验证了顶栏、窗口、设置、告警和采样。登录自启通过系统用户服务验证，完整注销重登、睡眠唤醒与 deepin 25 任务栏兼容性仍待实测。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 
@@ -102,12 +123,16 @@ Windows 0.1.0 绿色版已发布。本机 Release 在 Windows 11 企业版 26H2 
 - 托盘图标背景透明，文字跟随 Windows 任务栏明暗，独立于应用窗口的外观。100% 缩放下，CPU、内存和系统盘在 16 × 16 像素内显示 8 像素高的百分比和 7 像素高的灰色简称，两行之间留 1 像素空隙。达到告警阈值时两行都使用设置中的提醒颜色。主窗口和浮层的读数也会变色，并在指标名旁显示告警提示。
 - 网速图标上行用橙色显示上传速率，下行用绿色显示下载速率。两位整数如 `84K` 使用全宽数字，带小数的读数如 `1.2M` 使用全宽单位。缺少读数时对应行显示 `—`。
 - 左击图标打开浮层。浮层按图标所在屏幕的工作区和缩放比例定位，点别处、按 Esc 或再次单击图标收起。
-- Windows 无可用热状态，主窗口显示「不可用」，TMP 默认关闭，手动打开显示`—`。告警页只列 CPU、内存和系统盘。
+- Windows 无可用热状态，主窗口显示「不可用」，TMP 默认关闭，手动打开显示 `—`。告警页只列 CPU、内存和系统盘。
 - 主窗口显示系统盘可用空间，DISK 和磁盘告警按已用空间百分比计算。网速取默认出口网卡。对照下载时，网卡计数还包含同一时间的其他流量，不能直接视为单个文件的大小。
 
-### Linux 托盘
+### Linux 窗口与托盘
 
+- 主窗口默认 718 × 550，设置窗口 560 × 402。两扇窗口共用居中标题和右上角的圆形关闭按钮。拖动标题栏可移动窗口。缩小主窗口后可以滚动查看读数，每秒刷新时保留滚动位置，底栏的设置入口保持可见。
+- 窗口按浅色或深色外观使用实色背景，圆角外透明。主窗口的指标卡使用线条图标，达到阈值时在指标名旁显示告警说明，磁盘卡同时列出已用百分比。趋势图纵轴仅在上限标明单位。
 - GNOME 需要启用 AppIndicator 扩展，Ubuntu 默认启用。点击图标会弹出「打开 / 设置 / 退出」菜单。当前 Linux 后端不提供点击浮层或自定义悬停提示。
-- GNOME 把新注册的图标插在左侧，应用按反序注册，使顶栏从左到右显示 CPU、MEM、DSK、TMP、NET。简称按 16 像素网格绘制。其他桌面的实际排列由托盘宿主决定。
+- GNOME 把新注册的图标插在左侧，应用按反序注册，使顶栏从左到右显示 CPU、MEM、DISK、TMP 和网速。其他桌面的实际排列由托盘宿主决定。
+- 图标采用透明底。GNOME 在 100% 缩放下显示 16 × 16 像素，CPU、内存和磁盘的百分比高 8 像素，下方的浅灰色英文简称高 7 像素，两行之间留 1 像素。TMP 使用相同大小的简称。达到告警阈值时，读数和简称一起变为指定的告警色。主窗口显示根分区可用空间，DISK 和磁盘告警按总量减去普通用户可用空间计算已用比例。
+- 网速图标的橙色上行显示上传速度，绿色下行显示下载速度。两行独立缩写为 K、M、G（十进制字节每秒），例如 `84K`、`1.2M`。缺少读数时对应行显示一条横线。
 - 每个图标只注册一次。切换开关时通过 StatusNotifierItem 的 Active / Passive 状态显示或隐藏，避免重复注册同一 D-Bus 路径。五项全关时显示应用图标，关闭「在托盘显示」则全部隐藏。此时重新启动应用可唤回主窗口。
-- 热状态需要系统提供可用的 thermal zone 和温度阈值。缺少数据时，主窗口显示「不可用」，TMP 显示两条短横。
+- 热状态需要系统提供可用的 thermal zone 和温度阈值。TMP 用四根柱表示等级，达到告警时柱和简称同步变色。缺少数据时，主窗口显示「不可用」，TMP 显示一条横线。
