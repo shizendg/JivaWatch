@@ -1,6 +1,6 @@
 /* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "Comparte tus sugerencias en Discord. Para unirte al grupo de QQ, copia el número y búscalo en QQ.";
+"about.community_footer" = "Comparte tus sugerencias en Discord o QQ. Pulsa el número del grupo para abrir la invitación o el icono de la derecha para copiarlo.";
 "about.data" = "Datos de monitorización";
 "about.data_value" = "Solo se muestrean en este Mac";
 "about.description" = "Consulta el uso y la temperatura de la CPU y la GPU, el uso de memoria y disco, las revoluciones de los ventiladores y las velocidades de subida y bajada de los últimos 60 segundos.";
@@ -11,6 +11,7 @@
 "about.qq_copy" = "Copiar número del grupo de QQ";
 "about.qq_copy_failed" = "Error al copiar";
 "about.qq_group" = "Grupo de QQ %@";
+"about.qq_open" = "Abrir la invitación al grupo de QQ";
 "about.version" = "Versión";
 "alerts.col_color" = "Color";
 "alerts.col_enabled" = "Activo";

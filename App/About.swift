@@ -7,6 +7,7 @@ struct AboutSettings: View {
     private static let releases = URL(string: "https://github.com/shizendg/JivaWatch/releases")!
     private static let discord = URL(string: "https://discord.gg/mHXajXZzaM")!
     private static let qqGroup = "1001778967"
+    private static let qqInvitation = URL(string: "https://qm.qq.com/q/oq0zp3xZv2")!
     @ObservedObject private var language = AppLanguageStore.shared
     @State private var copyResult: (id: UUID, succeeded: Bool)?
 
@@ -64,7 +65,7 @@ struct AboutSettings: View {
                 }
                 .accessibilityIdentifier("community-discord")
                 Divider().overlay(MonitorPalette.rule)
-                qqGroupButton
+                qqGroupRow
             }
             .buttonStyle(.plain)
             .modifier(CardSurface(fill: MonitorPalette.card))
@@ -75,35 +76,51 @@ struct AboutSettings: View {
         }
     }
 
-    // 文案和剪贴板共用同一群号。只有主动点按才写入，剪贴板只含数字。
-    private var qqGroupButton: some View {
+    // 邀请链接和复制按钮各有独立的点击区与读屏动作，复制只写入纯数字。
+    private var qqGroupRow: some View {
         let title = L10n.format("about.qq_group", Self.qqGroup)
+        let invite = L10n.string("about.qq_open")
+        let copy = L10n.string("about.qq_copy")
         let feedback = copyResult.map { L10n.string($0.succeeded ? "about.qq_copied" : "about.qq_copy_failed") }
-        return Button {
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-            copyResult = (UUID(), pasteboard.setString(Self.qqGroup, forType: .string))
-        } label: {
-            HStack {
-                Text(title).monospacedDigit()
-                Spacer()
-                if let feedback, let copyResult {
-                    Text(feedback).font(.caption)
-                        .foregroundStyle(copyResult.succeeded ? MonitorPalette.connected : MonitorPalette.warning)
+        return HStack(spacing: 0) {
+            Link(destination: Self.qqInvitation) {
+                HStack(spacing: 5) {
+                    Text(title).monospacedDigit().foregroundStyle(Color.primary)
+                    Image(systemName: "arrow.up.right.square")
+                        .foregroundStyle(MonitorPalette.secondary)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 4)
                 }
-                Image(systemName: copyResult?.succeeded == true ? "checkmark" : "doc.on.doc")
-                    .foregroundStyle(copyResult?.succeeded == true ? MonitorPalette.connected : MonitorPalette.secondary)
+                .padding(.leading, 12)
+                .frame(minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("community-qq")
+            .accessibilityLabel(title)
+            .accessibilityHint(invite)
+            .help(invite)
+            if let feedback, let copyResult {
+                Text(feedback).font(.caption)
+                    .foregroundStyle(copyResult.succeeded ? MonitorPalette.connected : MonitorPalette.warning)
+                    .padding(.trailing, 8)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
+            Divider().frame(height: 16).overlay(MonitorPalette.rule)
+            Button {
+                let pasteboard = NSPasteboard.general
+                pasteboard.clearContents()
+                copyResult = (UUID(), pasteboard.setString(Self.qqGroup, forType: .string))
+            } label: {
+                Image(systemName: copyResult?.succeeded == true ? "checkmark" : "doc.on.doc")
+                    .foregroundStyle(copyResult?.succeeded == true ? MonitorPalette.connected : MonitorPalette.secondary)
+                    .frame(width: 38, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("copy-qq")
+            .accessibilityLabel(copy)
+            .accessibilityValue(feedback ?? "")
+            .help(copy)
         }
-        .accessibilityIdentifier("community-qq")
-        .accessibilityLabel(title)
-        .accessibilityHint(L10n.string("about.qq_copy"))
-        .accessibilityValue(feedback ?? "")
-        .help(L10n.string("about.qq_copy"))
         .task(id: copyResult?.id) {
             guard let current = copyResult else { return }
             // 重复点按或离开关于页会取消计时，旧反馈不能覆盖新的结果。

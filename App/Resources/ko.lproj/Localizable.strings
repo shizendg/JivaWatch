@@ -1,6 +1,6 @@
 /* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "Discord에서 의견을 보내 주세요. QQ 그룹에 가입하려면 그룹 번호를 복사하고 QQ에서 검색한 후 가입을 신청하세요.";
+"about.community_footer" = "Discord 또는 QQ에서 의견을 보내 주세요. 그룹 번호를 클릭하면 초대 페이지가 열리고 오른쪽 아이콘을 클릭하면 번호가 복사됩니다.";
 "about.data" = "모니터링 데이터";
 "about.data_value" = "이 Mac에서만 샘플링";
 "about.description" = "CPU와 GPU의 사용률과 온도, 메모리와 디스크 사용률, 팬 속도, 최근 60초 동안의 업로드 및 다운로드 속도를 확인하세요.";
@@ -11,6 +11,7 @@
 "about.qq_copy" = "QQ 그룹 번호 복사";
 "about.qq_copy_failed" = "복사 실패";
 "about.qq_group" = "QQ 그룹 %@";
+"about.qq_open" = "QQ 그룹 초대 페이지 열기";
 "about.version" = "버전";
 "alerts.col_color" = "알림 색상";
 "alerts.col_enabled" = "켬";

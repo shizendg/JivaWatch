@@ -1,6 +1,6 @@
 /* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "歡迎在 Discord 回報問題或提出建議。也可以複製群號，在 QQ 搜尋並申請加入。";
+"about.community_footer" = "歡迎在 Discord 或 QQ 群回報問題或提出建議。點按群號開啟邀請頁，按右側圖示複製群號。";
 "about.data" = "監控資料";
 "about.data_value" = "僅在本機取樣";
 "about.description" = "查看 CPU 和 GPU 的使用率與溫度、記憶體和磁碟用量、風扇轉速，以及最近 60 秒的上傳與下載速度。";
@@ -11,6 +11,7 @@
 "about.qq_copy" = "複製 QQ 群號";
 "about.qq_copy_failed" = "複製失敗";
 "about.qq_group" = "QQ 群 %@";
+"about.qq_open" = "開啟 QQ 群邀請頁";
 "about.version" = "App 版本";
 "alerts.col_color" = "提醒顏色";
 "alerts.col_enabled" = "啟用";

@@ -1,6 +1,6 @@
 /* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "ご意見やご要望は Discord まで。QQ に参加するには、グループ番号をコピーし、QQ で検索して参加を申請してください。";
+"about.community_footer" = "ご意見やご要望は Discord または QQ まで。グループ番号をクリックすると招待ページが開き、右のアイコンで番号をコピーできます。";
 "about.data" = "監視データ";
 "about.data_value" = "この Mac 上でのみ取得";
 "about.description" = "CPU と GPU の使用率と温度、メモリとディスクの使用率、ファンの回転数、直近 60 秒の送受信速度を確認できます。";
@@ -11,6 +11,7 @@
 "about.qq_copy" = "QQ グループ番号をコピー";
 "about.qq_copy_failed" = "コピーできませんでした";
 "about.qq_group" = "QQ グループ %@";
+"about.qq_open" = "QQ グループの招待ページを開く";
 "about.version" = "バージョン";
 "alerts.col_color" = "通知色";
 "alerts.col_enabled" = "オン";
