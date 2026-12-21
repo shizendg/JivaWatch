@@ -264,7 +264,8 @@ label.setting:has(.switch:disabled):hover { background: none; }
 [data-platform="linux"] :is(.readings, .metric-footer) {
   padding-inline: clamp(10px, 2.8vw, 20px); background: var(--page);
 }
-[data-platform="linux"] .readings { padding-block-start: 4px; }
+/* WebKitGTK 刷新读数时会重置查询容器的滚动位置。用 body 的宽度计算布局，让读数区独立滚动。 */
+[data-platform="linux"] .readings { padding-block-start: 4px; container-type: normal; }
 [data-platform="linux"] .network { padding: 13px 13px 10px; }
 [data-platform="linux"] .network-heading { line-height: 18px; }
 [data-platform="linux"] .network-readings { margin-block-start: 12px; }
