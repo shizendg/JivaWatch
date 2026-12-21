@@ -113,7 +113,7 @@
 "status.open" = "打開";
 "status.quit" = "結束";
 "status.separator" = "，";
-"status.settings" = "設定";
+"status.settings" = "設定...";
 "status.show_menu" = "顯示快速選單";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@，達到閾值";

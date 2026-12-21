@@ -113,7 +113,7 @@
 "status.open" = "열기";
 "status.quit" = "종료";
 "status.separator" = ", ";
-"status.settings" = "설정";
+"status.settings" = "설정...";
 "status.show_menu" = "단축 메뉴 보기";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@, 임계값 도달";

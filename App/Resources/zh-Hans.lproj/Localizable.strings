@@ -113,7 +113,7 @@
 "status.open" = "打开";
 "status.quit" = "退出";
 "status.separator" = "，";
-"status.settings" = "设置";
+"status.settings" = "设置...";
 "status.show_menu" = "显示快捷菜单";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@，达到阈值";

@@ -113,7 +113,7 @@
 "status.open" = "Open";
 "status.quit" = "Quit";
 "status.separator" = ", ";
-"status.settings" = "Settings";
+"status.settings" = "Settings...";
 "status.show_menu" = "Show Shortcut Menu";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@, threshold reached";
