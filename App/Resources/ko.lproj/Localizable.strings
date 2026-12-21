@@ -136,7 +136,7 @@
 "updates.check" = "업데이트 확인";
 "updates.checking" = "GitHub 정식 버전 확인 중…";
 "updates.current" = "버전 %@에 사용할 수 있는 업데이트가 없습니다.";
-"updates.direct" = "직접 연결";
+"updates.direct" = "프록시 사용 안 함";
 "updates.downloading" = "ZIP 다운로드 및 검증 중…";
 "updates.every" = "간격";
 "updates.host" = "서버";

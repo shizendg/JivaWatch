@@ -136,7 +136,7 @@
 "updates.check" = "Buscar actualizaciones";
 "updates.checking" = "Buscando versiones estables en GitHub…";
 "updates.current" = "No hay actualizaciones para la versión %@.";
-"updates.direct" = "Conexión directa";
+"updates.direct" = "Sin proxy";
 "updates.downloading" = "Descargando y verificando el ZIP…";
 "updates.every" = "Cada";
 "updates.host" = "Servidor";

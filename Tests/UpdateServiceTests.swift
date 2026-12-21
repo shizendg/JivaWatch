@@ -73,6 +73,20 @@ enum UpdateServiceTests {
         expect(.checksumMismatch) { try result.verify(Data(repeating: 0, count: bytes.count)) }
     }
 
+    // 在实际 URLSession 的配置副本上解析 GitHub 的 HTTPS 代理，既不发请求也不改系统设置。
+    private static func verifyRoute(_ configuration: URLSessionConfiguration, expected: CFString) {
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        guard let settings = session.configuration.connectionProxyDictionary else {
+            preconditionFailure("直连或自定义代理不能继承系统设置")
+        }
+        for address in [api + "/latest", repo, asset] {
+            let routes = CFNetworkCopyProxiesForURL(URL(string: address)! as CFURL, settings as CFDictionary)
+                .takeRetainedValue() as! [[String: Any]]
+            precondition(routes.count == 1 && routes[0][kCFProxyTypeKey as String] as? String == expected as String)
+        }
+    }
+
     // 代理配置不含认证信息。验证来源挑战、缺少账号和错误密码均不会泄露凭据或被误认为用户取消。
     private static func checkProxy() throws {
         for host in ["", "user@proxy", "http://proxy", "host:3128", "host/path", "a..b", "1.2.3.999", "x\nhost"] {
@@ -96,6 +110,11 @@ enum UpdateServiceTests {
         precondition(fields[kCFNetworkProxiesHTTPSProxy as String] as? String == "proxy.example")
         precondition(fields[kCFNetworkProxiesHTTPSPort as String] as? Int == 3128)
         precondition(!String(describing: fields).contains(password) && !String(reflecting: proxy).contains(password))
+        verifyRoute(configuration, expected: kCFProxyTypeHTTPS)
+        try UpdateProxy.direct.configure(configuration)
+        verifyRoute(configuration, expected: kCFProxyTypeNone)
+        try UpdateProxy.system.configure(configuration)
+        precondition(configuration.connectionProxyDictionary == nil)
         let origin = URLProtectionSpace(host: "proxy.example", port: 3128, protocol: "https", realm: nil,
                                         authenticationMethod: NSURLAuthenticationMethodHTTPBasic)
         let expected = URLProtectionSpace(proxyHost: "proxy.example", port: 3128, type: NSURLProtectionSpaceHTTPSProxy,

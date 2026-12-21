@@ -11,14 +11,15 @@ private final class UpdateHarness {
     var ticks: [(hours: Int, continuation: CheckedContinuation<Void, Never>)] = []
     var checks: [(proxy: UpdateProxy, continuation: CheckedContinuation<UpdateRelease?, Error>)] = []
     var downloads: [CheckedContinuation<Data, Error>] = []
+    var downloadProxies: [UpdateProxy] = []
 
     // 每个测试使用自己的控制器，检查实际传入的版本和代理。
     func makeController(_ defaults: UserDefaults) -> UpdateController {
         UpdateController(defaults: defaults, currentVersion: "0.1.2", request: { version, proxy in
             precondition(version == "0.1.2")
             return try await self.check(proxy)
-        }, fetch: { release, _ in
-            let bytes = try await self.download()
+        }, fetch: { release, proxy in
+            let bytes = try await self.download(proxy)
             try release.verify(bytes)
             return bytes
         }, sleep: { hours in await self.sleep(hours) })
@@ -30,8 +31,9 @@ private final class UpdateHarness {
     }
 
     // 不通过网络取得文件，字节仍须通过真实的校验逻辑。
-    private func download() async throws -> Data {
-        try await withCheckedThrowingContinuation { downloads.append($0) }
+    private func download(_ proxy: UpdateProxy) async throws -> Data {
+        downloadProxies.append(proxy)
+        return try await withCheckedThrowingContinuation { downloads.append($0) }
     }
 
     // 显式推进一次定时间隔。
@@ -70,15 +72,39 @@ enum UpdateControllerTests {
         }
     }
 
+    // 未选择、缺少或损坏的代理模式默认直连，明确选择的系统代理和自定义代理应跨进程保留。
+    private static func verifyProxyDefaults(_ defaults: UserDefaults) throws {
+        precondition(UpdateProxyMode.allCases == [.direct, .system, .http])
+        for saved: [String: Any] in [[:], ["scheduled": true], ["proxyMode": "unsupported"], ["proxyMode": 1]] {
+            let preferences = UpdatePreferences(saved: saved)
+            let proxy = try preferences.proxy(username: "", password: "")
+            precondition(preferences.proxyMode == .direct && proxy == .direct)
+        }
+        let harness = UpdateHarness()
+        let controller = harness.makeController(defaults)
+        controller.preferences.proxyMode = .system
+        let system = harness.makeController(defaults).preferences
+        let systemProxy = try system.proxy(username: "", password: "")
+        precondition(system.proxyMode == .system && systemProxy == .system)
+        controller.preferences.proxyMode = .http
+        controller.preferences.proxyHost = "proxy.example"
+        let custom = harness.makeController(defaults).preferences
+        let customProxy = try custom.proxy(username: "", password: "")
+        precondition(customProxy == .http(host: "proxy.example", port: 8080, username: "", password: ""))
+        controller.restoreDefaults()
+        precondition(controller.preferences.proxyMode == .direct)
+        precondition(harness.makeController(defaults).preferences.proxyMode == .direct)
+    }
+
     // 首次启动、重复启动、关掉启动检查以及定时器与手动请求发生竞争的情况。
     private static func scheduling(_ defaults: UserDefaults, next: UpdateRelease) async {
         let harness = UpdateHarness()
         let updates = harness.makeController(defaults)
-        precondition(updates.preferences == UpdatePreferences() && updates.preferences.proxyMode == .system)
+        precondition(updates.preferences == UpdatePreferences() && updates.preferences.proxyMode == .direct)
         updates.start()
         updates.start()
         await until { harness.checks.count == 1 && harness.ticks.count == 1 }
-        precondition(harness.ticks[0].hours == 24 && harness.checks[0].proxy == .system)
+        precondition(harness.ticks[0].hours == 24 && harness.checks[0].proxy == .direct)
         updates.checkNow()
         harness.ticks.removeFirst().continuation.resume()
         await until { harness.ticks.count == 1 }
@@ -177,6 +203,7 @@ enum UpdateControllerTests {
         updates.restoreDefaults()
         precondition(updates.preferences == UpdatePreferences() && updates.status == .restored)
         precondition(defaults.object(forKey: UpdatePreferences.key) == nil)
+        precondition(harness.makeController(defaults).preferences.proxyMode == .direct)
         precondition(defaults.stringArray(forKey: "menuMetrics") == ["network", "fan"])
         precondition(harness.checks.isEmpty)
     }
@@ -196,7 +223,8 @@ enum UpdateControllerTests {
         await until { updates.status == .failed(.integrity) }
         updates.download { _ in preconditionFailure("取消后不能再打开保存面板") }
         await until { harness.downloads.count == 1 }
-        updates.preferences.proxyMode = .direct
+        precondition(harness.downloadProxies == [.direct, .direct])
+        updates.preferences.proxyMode = .system
         harness.downloads.removeFirst().resume(returning: bytes)
         updates.download { name in
             precondition(name == next.fileName)
@@ -219,7 +247,7 @@ enum UpdateControllerTests {
         harness.downloads.removeFirst().resume(returning: bytes)
         await until { updates.status == .saved }
         let saved = try Data(contentsOf: destination)
-        precondition(saved == bytes)
+        precondition(saved == bytes && harness.downloadProxies.last == .system)
     }
 
     static func main() async throws {
@@ -230,6 +258,7 @@ enum UpdateControllerTests {
         guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure("无法创建测试偏好域") }
         defer { defaults.removePersistentDomain(forName: suite) }
         let next = try makeRelease()
+        try verifyProxyDefaults(defaults)
         await scheduling(defaults, next: next)
         defaults.removePersistentDomain(forName: suite)
         await preferences(defaults)

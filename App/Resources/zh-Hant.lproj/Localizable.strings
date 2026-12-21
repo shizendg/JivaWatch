@@ -136,7 +136,7 @@
 "updates.check" = "檢查更新";
 "updates.checking" = "正在檢查 GitHub 正式版…";
 "updates.current" = "目前版本 %@，未發現更新。";
-"updates.direct" = "直接連線";
+"updates.direct" = "不使用代理";
 "updates.downloading" = "正在下載並驗證 ZIP…";
 "updates.every" = "每隔";
 "updates.host" = "伺服器";

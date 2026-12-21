@@ -3,7 +3,7 @@ import Combine
 import Foundation
 
 enum UpdateProxyMode: String, CaseIterable {
-    case system, direct, http
+    case direct, system, http
 }
 
 // 只列可持久化的设置。用户名和密码没有对应的存储键。
@@ -12,7 +12,7 @@ struct UpdatePreferences: Equatable {
     var checkAtLaunch = true
     var scheduled = true
     var intervalText = "24"
-    var proxyMode = UpdateProxyMode.system
+    var proxyMode = UpdateProxyMode.direct
     var proxyHost = ""
     var portText = "8080"
     var proxyAuth = false
@@ -32,7 +32,7 @@ struct UpdatePreferences: Equatable {
                 if key == "proxyPort", (1...65535).contains(number) { portText = String(number) }
             }
         }
-        if let mode = saved["proxyMode"] as? String { proxyMode = UpdateProxyMode(rawValue: mode) ?? .system }
+        if let mode = saved["proxyMode"] as? String, let selected = UpdateProxyMode(rawValue: mode) { proxyMode = selected }
         if let host = saved["proxyHost"] as? String { proxyHost = Self.validHost(host) ?? "" }
     }
 

@@ -141,8 +141,8 @@ struct UpdateSettings: View {
                 Text(L10n.string("updates.mode")).fontWeight(.semibold)
                 Spacer()
                 Picker(L10n.string("updates.mode"), selection: $updates.preferences.proxyMode) {
-                    Text(L10n.string("updates.system")).tag(UpdateProxyMode.system)
                     Text(L10n.string("updates.direct")).tag(UpdateProxyMode.direct)
+                    Text(L10n.string("updates.system")).tag(UpdateProxyMode.system)
                     Text(L10n.string("updates.http")).tag(UpdateProxyMode.http)
                 }
                 .labelsHidden()

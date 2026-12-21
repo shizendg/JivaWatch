@@ -136,7 +136,7 @@
 "updates.check" = "アップデートを確認";
 "updates.checking" = "GitHub の正式版を確認中…";
 "updates.current" = "バージョン %@ に利用可能な更新はありません。";
-"updates.direct" = "直接接続";
+"updates.direct" = "プロキシを使用しない";
 "updates.downloading" = "ZIP をダウンロードして検証中…";
 "updates.every" = "間隔";
 "updates.host" = "サーバ";
@@ -162,7 +162,7 @@
 "updates.saving" = "ZIP を保存中…";
 "updates.scheduled" = "定期的に確認";
 "updates.server_error" = "GitHub へのリクエストが失敗しました（HTTP %@）。";
-"updates.system" = "システム設定";
+"updates.system" = "システムプロキシ";
 "updates.timeout" = "接続がタイムアウトしました。後でお試しください。";
 "updates.username" = "ユーザ名";
 "updates.verified" = "検証が完了しました。保存先を選択してください。";

@@ -60,7 +60,8 @@ enum UpdateProxy: Sendable, Equatable, CustomStringConvertible {
     func configure(_ configuration: URLSessionConfiguration) throws {
         try validate()
         switch self {
-        case .system: break
+        // nil 继承系统代理。直连须显式覆盖为空字典，只作用于当前会话。
+        case .system: configuration.connectionProxyDictionary = nil
         case .direct: configuration.connectionProxyDictionary = [:]
         case let .http(host, port, _, _):
             guard let name = Self.proxyHost(host) else { throw UpdateServiceError.invalidProxy }
@@ -122,7 +123,7 @@ enum UpdateService {
     }
 
     // 检查公开仓库的最新正式版。本机版本相同或更高时返回 nil，任务取消时抛出 CancellationError。
-    static func check(currentVersion: String, proxy: UpdateProxy = .system) async throws -> UpdateRelease? {
+    static func check(currentVersion: String, proxy: UpdateProxy = .direct) async throws -> UpdateRelease? {
         try Task.checkCancellation()
         let current = try versionNumbers(currentVersion)
         let data = try await fetch(latest, proxy: proxy, expectedSize: nil)
@@ -132,7 +133,7 @@ enum UpdateService {
     }
 
     // 只有用户请求下载时才调用。完成校验后把内容交给调用方选择的保存流程。
-    static func download(_ release: UpdateRelease, proxy: UpdateProxy = .system) async throws -> Data {
+    static func download(_ release: UpdateRelease, proxy: UpdateProxy = .direct) async throws -> Data {
         try Task.checkCancellation()
         let data = try await fetch(release.downloadURL, proxy: proxy, expectedSize: release.size)
         try release.verify(data)
