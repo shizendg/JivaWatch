@@ -12,6 +12,7 @@ function selectTab(tab, focus = false) {
     other.tabIndex = selected ? 0 : -1;
     $(other.getAttribute("aria-controls")).hidden = !selected;
   }
+  if (JW.isLinux) document.querySelector(".settings-panels").scrollTop = 0;
   if (focus) tab.focus();
 }
 

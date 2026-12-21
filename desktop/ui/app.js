@@ -23,9 +23,10 @@ function applyLanguage() {
   decimal = new Intl.NumberFormat(JW.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   document.title = t("appName");
   JW.translate();
+  if (!latest) $("network-chart").setAttribute("aria-label", t("chartLabel", { state: t("netWarmup") }));
 }
 
-// 与 Mac 版相同：百分比达到阈值、热状态达到所选等级即视为超限；告警关闭或没有读数时保持常规颜色。
+// 告警关闭或缺样本时恢复常规颜色；返回本次是否超限，让磁盘详情与颜色共用同一判定。
 function markAlert(metric, reached) {
   const alert = JW.prefs?.alerts[metric];
   const card = document.querySelector(`[data-alert="${metric}"]`);
@@ -33,9 +34,10 @@ function markAlert(metric, reached) {
   if (alert?.enabled && reached(alert)) {
     value.dataset.loadHigh = "";
     card.style.setProperty("--load-color", alert.color);
-  } else {
-    delete value.dataset.loadHigh;
+    return true;
   }
+  delete value.dataset.loadHigh;
+  return false;
 }
 
 // 与 Mac 版相同的固定量纲；null 贯穿到界面，断网和缺样本不会显示为 0。
@@ -105,6 +107,7 @@ function render(snapshot) {
   const state = $("network-state");
   state.dataset.state = snapshot.networkState;
   state.textContent = t(NETWORK_KEYS[snapshot.networkState]);
+  $("network-chart").setAttribute("aria-label", t("chartLabel", { state: state.textContent }));
   const [up, upUnit] = formatSpeed(snapshot.upload);
   const [down, downUnit] = formatSpeed(snapshot.download);
   $("network-up").textContent = up;
@@ -116,8 +119,15 @@ function render(snapshot) {
   const now = history.at(-1)?.time ?? 0;
   const ceiling = chartCeiling(history);
   const [max, maxUnit] = formatSpeed(ceiling);
-  $("chart-max").textContent = `${max} ${maxUnit}`;
-  $("chart-middle").textContent = formatSpeed(ceiling / 2).join(" ");
+  if (JW.isLinux) {
+    // 纵轴只在上限标单位，中点沿用同一量纲。例如上限为 1 MB/s 时，中点为 0.5。
+    const top = ceiling / (ceiling >= MEGABYTE ? MEGABYTE : ceiling >= KILOBYTE ? KILOBYTE : 1);
+    $("chart-max").textContent = `${top} ${maxUnit}`;
+    $("chart-middle").textContent = top % 2 ? decimal.format(top / 2) : top / 2;
+  } else {
+    $("chart-max").textContent = `${max} ${maxUnit}`;
+    $("chart-middle").textContent = formatSpeed(ceiling / 2).join(" ");
+  }
   drawChart(history, now, ceiling);
 
   const cpu = snapshot.cpu == null ? null : Math.round(snapshot.cpu);
@@ -131,9 +141,17 @@ function render(snapshot) {
       total: `${Math.round(snapshot.memoryTotal / GIBIBYTE)} ${t("unitGiB")}`
     });
   }
-  if (snapshot.diskAvailable != null && snapshot.diskTotal) {
+  const diskPercent = snapshot.diskAvailable != null && snapshot.diskTotal
+    ? Math.round(Math.max(0, snapshot.diskTotal - snapshot.diskAvailable) / snapshot.diskTotal * 100) : null;
+  const isDiskHigh = markAlert("disk", alert => diskPercent != null && diskPercent >= alert.threshold);
+  if (diskPercent != null) {
     $("disk-value").textContent = `${decimal.format(snapshot.diskAvailable / GIGABYTE)} ${t("unitGB")}`;
-    $("disk-detail").textContent = t("diskFree", { total: `${decimal.format(snapshot.diskTotal / GIGABYTE)} ${t("unitGB")}` });
+    const total = `${decimal.format(snapshot.diskTotal / GIGABYTE)} ${t("unitGB")}`;
+    $("disk-detail").textContent = JW.isLinux && isDiskHigh
+      ? t("diskFreeUsed", { used: `${diskPercent}%`, total })
+      : t("diskFree", { total });
+  } else if (JW.isLinux) {
+    $("disk-value").textContent = $("disk-detail").textContent = "—";
   }
 
   const thermal = snapshot.thermal;
@@ -147,11 +165,8 @@ function render(snapshot) {
   for (const node of document.querySelectorAll(".sample-status")) node.textContent = status;
 
   const memoryPercent = snapshot.memoryUsed != null && snapshot.memoryTotal ? snapshot.memoryUsed / snapshot.memoryTotal * 100 : null;
-  const diskPercent = snapshot.diskAvailable != null && snapshot.diskTotal
-    ? (snapshot.diskTotal - snapshot.diskAvailable) / snapshot.diskTotal * 100 : null;
   markAlert("cpu", alert => cpu != null && Math.round(cpu) >= alert.threshold);
   markAlert("memory", alert => memoryPercent != null && Math.round(memoryPercent) >= alert.threshold);
-  markAlert("disk", alert => diskPercent != null && Math.round(diskPercent) >= alert.threshold);
   markAlert("thermal", alert => thermal.state === "level" && THERMAL_ORDER.indexOf(thermal.level) >= THERMAL_ORDER.indexOf(alert.level));
 }
 

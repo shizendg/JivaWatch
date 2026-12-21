@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "url": "index.html?platform=linux",
+        "title": "JivaWatch",
+        "width": 718,
+        "height": 550,
+        "minWidth": 420,
+        "minHeight": 400,
+        "decorations": false,
+        "transparent": true,
+        "visible": false
+      }
+    ]
+  }
+}

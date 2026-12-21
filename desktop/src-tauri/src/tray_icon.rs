@@ -1,7 +1,7 @@
-//! 动态托盘图标：各平台共用读数格式和点阵字形。Windows 的透明图标和 Linux 的简称按 16 像素托盘对齐。
+//! 动态托盘图标：各平台共用读数格式和点阵字形。Windows 与 Linux 的透明图标按 16 像素托盘对齐。
 
 #[cfg(target_os = "linux")]
-mod linux;
+pub mod linux;
 #[cfg(target_os = "windows")]
 pub mod windows;
 
@@ -66,7 +66,7 @@ pub fn percent(value: Option<f64>) -> String {
     }
 }
 
-/// 网速读数：上传与下载之和，十进制单位，最多四个字符，如 0K、8.4K、356K、1.2M、48M。
+/// 网速读数：十进制单位，最多四个字符，如 0K、8.4K、356K、1.2M、48M。
 pub fn rate(bytes_per_second: Option<f64>) -> String {
     let Some(value) = bytes_per_second.filter(|v| v.is_finite() && *v >= 0.0) else {
         return "--".to_string();
@@ -102,6 +102,7 @@ pub fn parse_color(hex: &str) -> [u8; 3] {
 }
 
 /// 一行点阵文字的排版：从 `left`、`top` 起，每个点阵单元 `cell_w × cell_h`。
+#[cfg(any(not(target_os = "linux"), test))]
 struct TextRow {
     glyphs: Vec<Glyph>,
     left: f64,
@@ -112,6 +113,7 @@ struct TextRow {
     bold: f64,
 }
 
+#[cfg(any(not(target_os = "linux"), test))]
 impl TextRow {
     /// 字间留一个单元；单元宽度先撑满可用宽度，再受高度、宽高比和 `max_cell` 限制，最后水平居中。
     #[cfg(any(not(target_os = "windows"), test))]
@@ -168,6 +170,7 @@ impl TextRow {
 }
 
 /// 上行内容在图标中的落笔方式：亮度 0 到 1，0 表示露出底色。
+#[cfg(any(not(target_os = "linux"), test))]
 enum Upper {
     Text(TextRow),
     Bars {
@@ -179,6 +182,7 @@ enum Upper {
     },
 }
 
+#[cfg(any(not(target_os = "linux"), test))]
 impl Upper {
     fn shade(&self, x: f64, y: f64) -> f64 {
         match self {
@@ -215,7 +219,7 @@ impl Upper {
 }
 
 /// 画出 `size × size` 的 RGBA 图标：上行读数，下行简称。
-#[cfg(any(not(target_os = "windows"), test))]
+#[cfg(any(not(any(target_os = "linux", target_os = "windows")), test))]
 pub fn render(reading: &Reading, caption: &str, background: [u8; 3], size: u32) -> Vec<u8> {
     const SAMPLES: usize = 4;
     let size_f = size as f64;
@@ -232,9 +236,6 @@ pub fn render(reading: &Reading, caption: &str, background: [u8; 3], size: u32) 
             TextRow::layout(text, size_f, pad, upper_h, f64::INFINITY, 0.5)
         }
     };
-    #[cfg(target_os = "linux")]
-    let caption_row = linux::caption_row(caption, size_f);
-    #[cfg(not(target_os = "linux"))]
     let caption_row = text_row(caption, true);
     let upper = match reading {
         Reading::Text(text) => Upper::Text(text_row(text, false)),

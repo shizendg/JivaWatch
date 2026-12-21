@@ -25,6 +25,8 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
+#[cfg(target_os = "linux")]
+use tray_icon::linux::Badge;
 #[cfg(target_os = "windows")]
 use tray_icon::windows::{Badge, Palette};
 
@@ -56,7 +58,7 @@ struct Settings {
 struct PopoverBlur(Mutex<Option<Instant>>);
 
 /// 同一图标换指标时，即使读数和底色相同，也必须重画简称。
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 type Badge = (tray_icon::Reading, [u8; 3], &'static str);
 struct TrayBadge(Mutex<HashMap<&'static str, Badge>>);
 
@@ -164,14 +166,32 @@ fn show_settings(app: &AppHandle) {
         let _ = window.set_focus();
         return;
     }
-    let built = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
+    #[cfg(target_os = "linux")]
+    let (page, height) = ("settings.html?platform=linux", 402.0);
+    #[cfg(not(target_os = "linux"))]
+    let (page, height) = ("settings.html", 392.0);
+    let width = 560.0;
+    let builder = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App(page.into()))
         .title(text(app).settings)
-        .inner_size(560.0, 392.0)
+        .inner_size(width, height)
         .resizable(false)
-        .maximizable(false)
-        .build();
-    match built {
-        Ok(window) => apply_theme(&window, current_prefs(app).appearance),
+        .maximizable(false);
+    // tao 在设置装饰前就会显示可见窗口。先隐藏建窗，避免 GTK 把系统标题栏和阴影计入固定尺寸。
+    #[cfg(target_os = "linux")]
+    let builder = builder
+        .visible(false)
+        .decorations(false)
+        .transparent(true)
+        .min_inner_size(width, height)
+        .max_inner_size(width, height);
+    match builder.build() {
+        Ok(window) => {
+            apply_theme(&window, current_prefs(app).appearance);
+            #[cfg(target_os = "linux")]
+            if let Err(error) = window.show().and_then(|()| window.set_focus()) {
+                eprintln!("显示设置窗口失败：{error}");
+            }
+        }
         Err(error) => eprintln!("创建设置窗口失败：{error}"),
     }
 }
@@ -540,7 +560,9 @@ fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
         };
         #[cfg(target_os = "windows")]
         let badge = Badge::new(item, &prefs, snapshot, palette);
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(target_os = "linux")]
+        let badge = Badge::new(item, &prefs, snapshot);
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let badge = {
             let (reading, caption, alert) = tray_reading(item, &prefs, snapshot);
             (reading, alert.unwrap_or(tray_icon::NEUTRAL), caption)
@@ -552,9 +574,9 @@ fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
         if drawn.get(id) == Some(&badge) {
             continue;
         }
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         let pixels = badge.render();
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let pixels = tray_icon::render(&badge.0, badge.2, badge.1, TRAY_ICON_SIZE);
         if tray
             .set_icon(Some(Image::new_owned(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE)))
@@ -607,7 +629,9 @@ fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<tauri::tray::T
         // 第一次采样之前先画占位读数，托盘里不会出现空白图标。
         #[cfg(target_os = "windows")]
         let pixels = Badge::new(item, &current_prefs(app), &Snapshot::default(), Palette::taskbar()).render();
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(target_os = "linux")]
+        let pixels = Badge::new(item, &current_prefs(app), &Snapshot::default()).render();
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let pixels = {
             let (_, caption, _) = tray_reading(item, &current_prefs(app), &Snapshot::default());
             tray_icon::render(

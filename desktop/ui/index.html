@@ -19,7 +19,12 @@
     <symbol id="icon-thermal" viewBox="0 0 24 24"><path d="M10 14.2V5.5a2 2 0 0 1 4 0v8.7a3.8 3.8 0 1 1-4 0Z"/><path d="M12 10v6.5"/></symbol>
   </svg>
 
-  <main class="readings">
+  <header class="window-titlebar" data-tauri-drag-region="deep">
+    <h1 data-i18n="appName">机娃监控</h1>
+    <button type="button" class="window-close" data-i18n-title="closeWindowTitle" data-i18n-aria-label="closeWindowLabel">✕</button>
+  </header>
+
+  <main class="readings" data-i18n-aria-label="overview">
     <section class="network" aria-labelledby="network-heading">
       <div class="network-heading">
         <h3 id="network-heading" data-i18n="networkHeading">网络速度</h3>
