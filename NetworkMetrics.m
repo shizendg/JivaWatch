@@ -9,6 +9,7 @@
 #import <errno.h>
 #import <limits.h>
 #import <string.h>
+#import <os/lock.h>
 
 // 读不到计数时保留具体原因，调用方应显示缺样并重建基线，不能把失败换成零速。
 static NSDictionary *SMNetworkUnavailable(NSString *reason) {
@@ -54,10 +55,15 @@ static NSDictionary *SMReadNetworkCounters(NSString *name) {
     }
 }
 
-NSDictionary<NSString *, id> *SMNetworkSample(void) {
-    // 每次重新枚举，热插拔或切换 Wi-Fi 时不会把已经失效的物理接口当作当前接口。
+// 枚举物理接口要走 IOKit 匹配，代价远高于读取计数。结果按系统登记的接口清单缓存，清单变化时才重新枚举。
+static NSDictionary<NSString *, NSString *> *SMCachedLinkKeys;
+static NSArray *SMCachedInterfaceList;
+static os_unfair_lock SMLinkKeysLock = OS_UNFAIR_LOCK_INIT;
+
+// 只收 Wi-Fi 与以太网，返回接口名到链路状态键的映射；枚举失败时返回 nil。
+static NSDictionary<NSString *, NSString *> *SMEnumerateLinkKeys(void) {
     NSArray *interfaces = CFBridgingRelease(SCNetworkInterfaceCopyAll());
-    if (!interfaces) return SMNetworkUnavailable(@"无法枚举系统网络接口");
+    if (!interfaces) return nil;
     NSMutableDictionary<NSString *, NSString *> *linkKeys = [NSMutableDictionary dictionary];
     for (id entry in interfaces) {
         SCNetworkInterfaceRef interface = (__bridge SCNetworkInterfaceRef)entry;
@@ -69,14 +75,37 @@ NSDictionary<NSString *, id> *SMNetworkSample(void) {
         linkKeys[name] = CFBridgingRelease(SCDynamicStoreKeyCreateNetworkInterfaceEntity(
             NULL, kSCDynamicStoreDomainState, (__bridge CFStringRef)name, kSCEntNetLink));
     }
-    if (!linkKeys.count) return SMNetworkUnavailable(@"未枚举到受监控的 Wi-Fi 或以太网接口");
+    return linkKeys;
+}
 
-    // 同一次查询取得 IPv4/IPv6 主接口与各链路状态，避免拼接两次网络切换前后的配置。
+NSDictionary<NSString *, id> *SMNetworkSample(void) {
+    // 系统接口清单与主接口、链路状态在同一次查询取得；清单与缓存不一致（热插拔、新增网卡）时重新枚举再查一次，
+    // 因此不会把已经失效的物理接口当作当前接口，也不会漏掉新接入的接口。
     NSString *ipv4Key = CFBridgingRelease(SCDynamicStoreKeyCreateNetworkGlobalEntity(NULL, kSCDynamicStoreDomainState, kSCEntNetIPv4));
     NSString *ipv6Key = CFBridgingRelease(SCDynamicStoreKeyCreateNetworkGlobalEntity(NULL, kSCDynamicStoreDomainState, kSCEntNetIPv6));
-    NSArray *keys = [linkKeys.allValues arrayByAddingObjectsFromArray:@[ipv4Key, ipv6Key]];
-    NSDictionary *snapshot = CFBridgingRelease(SCDynamicStoreCopyMultiple(NULL, (__bridge CFArrayRef)keys, NULL));
-    if (!snapshot) return SMNetworkUnavailable(@"无法读取主接口和物理链路状态");
+    NSString *listKey = CFBridgingRelease(SCDynamicStoreKeyCreateNetworkInterface(NULL, kSCDynamicStoreDomainState));
+    os_unfair_lock_lock(&SMLinkKeysLock);
+    NSDictionary<NSString *, NSString *> *linkKeys = SMCachedLinkKeys;
+    NSArray *knownList = SMCachedInterfaceList;
+    os_unfair_lock_unlock(&SMLinkKeysLock);
+
+    NSDictionary *snapshot = nil;
+    for (int attempt = 0; attempt < 2; attempt++) {
+        NSArray *keys = [(linkKeys.allValues ?: @[]) arrayByAddingObjectsFromArray:@[ipv4Key, ipv6Key, listKey]];
+        snapshot = CFBridgingRelease(SCDynamicStoreCopyMultiple(NULL, (__bridge CFArrayRef)keys, NULL));
+        if (!snapshot) return SMNetworkUnavailable(@"无法读取主接口和物理链路状态");
+        NSArray *list = snapshot[listKey][(__bridge NSString *)kSCDynamicStorePropNetInterfaces];
+        if (linkKeys && knownList && [list isEqual:knownList]) break;
+        if (attempt == 1) break;
+        linkKeys = SMEnumerateLinkKeys();
+        if (!linkKeys) return SMNetworkUnavailable(@"无法枚举系统网络接口");
+        knownList = list;
+        os_unfair_lock_lock(&SMLinkKeysLock);
+        SMCachedLinkKeys = linkKeys;
+        SMCachedInterfaceList = list;
+        os_unfair_lock_unlock(&SMLinkKeysLock);
+    }
+    if (!linkKeys.count) return SMNetworkUnavailable(@"未枚举到受监控的 Wi-Fi 或以太网接口");
 
     // 双协议主接口不同时优先 IPv4，IPv6-only 机器仍可选中自己的主接口。主路由属于隧道时继续查物理链路。
     BOOL hasPrimaryRoute = NO;

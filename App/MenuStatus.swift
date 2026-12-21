@@ -4,6 +4,20 @@ import SwiftUI
 // 状态项跟随采样和偏好刷新，关闭详情不会中断后台采样。
 import Combine
 
+/// 菜单栏只用到四种字号和字重。带等宽数字特性的系统字体创建开销不小，每秒重绘两次时复用同一批实例。
+@MainActor
+private enum ReadoutFont {
+    private static var cache: [String: NSFont] = [:]
+
+    static func font(size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        let key = "\(size)-\(weight.rawValue)"
+        if let font = cache[key] { return font }
+        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
+        cache[key] = font
+        return font
+    }
+}
+
 /// 保留两行显示文本和完整的语音描述，紧凑标签仍可通过悬停与 VoiceOver 读懂。
 private struct MenuColumn: Equatable {
     let top: String
@@ -30,15 +44,21 @@ private struct MenuColumn: Equatable {
     }
 
     /// 与 StatusReadout 绘制时用相同字体测量；只随语言变化，不随当前读数变化，列宽因此保持稳定。
-    static func thermalWidth(label: String) -> CGFloat {
-        let top = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
-        let bottom = NSFont.monospacedDigitSystemFont(ofSize: 7, weight: .medium)
+    /// 结果按标签缓存：标签随语言变化，切换语言后自然重新测量。
+    @MainActor private static var thermalWidths: [String: CGFloat] = [:]
+
+    @MainActor static func thermalWidth(label: String) -> CGFloat {
+        if let cached = thermalWidths[label] { return cached }
+        let top = ReadoutFont.font(size: 10.5, weight: .semibold)
+        let bottom = ReadoutFont.font(size: 7, weight: .medium)
         // 只按四个正式等级定宽；系统未来新增等级时显示的「未知」很少出现，超宽时由绘制逻辑等比缩放。
         let widest = ThermalLevel.allCases.map(\.title)
             .map { ($0 as NSString).size(withAttributes: [.font: top]).width }
             .max() ?? 0
         let labelWidth = (label as NSString).size(withAttributes: [.font: bottom]).width
-        return max(34, ceil(max(widest, labelWidth)) + 6)
+        let width = max(34, ceil(max(widest, labelWidth)) + 6)
+        thermalWidths[label] = width
+        return width
     }
 }
 
@@ -102,7 +122,7 @@ private final class StatusReadout: NSView {
                           weight: NSFont.Weight, ink: NSColor, centered: Bool = false) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let style: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight),
+            .font: ReadoutFont.font(size: size, weight: weight),
             .foregroundColor: ink
         ]
         let string = text as NSString
@@ -219,8 +239,11 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         }
         if item.length != readout.requiredWidth { item.length = readout.requiredWidth }
         let summary = readout.columns.map(\.spoken).joined(separator: L10n.string("status.separator"))
-        item.button?.setAccessibilityValue(summary)
-        item.button?.toolTip = summary.isEmpty ? L10n.string("app.name") : summary
+        // 读数不变时不重设辅助功能值和悬停提示，避免每秒触发一次无效的通知与提示区域更新。
+        guard let button = item.button else { return }
+        let tip = summary.isEmpty ? L10n.string("app.name") : summary
+        if button.accessibilityValue() as? String != summary { button.setAccessibilityValue(summary) }
+        if button.toolTip != tip { button.toolTip = tip }
     }
 
     // 直接使用原生事件类型区分辅助点按，键盘或读屏触发按钮时仍执行默认的速览动作。
