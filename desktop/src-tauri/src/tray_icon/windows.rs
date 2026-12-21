@@ -16,13 +16,13 @@ pub struct Palette {
 impl Palette {
     const LIGHT: Self = Self {
         text: [0x1d, 0x1d, 0x1f],
-        muted: [0x50, 0x50, 0x55],
+        muted: [0x38, 0x38, 0x3d],
         up: [0xa5, 0x48, 0x00],
         down: [0x13, 0x73, 0x33],
     };
     const DARK: Self = Self {
         text: [0xf1, 0xf1, 0xf2],
-        muted: [0xc3, 0xc3, 0xc8],
+        muted: [0xdf, 0xdf, 0xe3],
         up: [0xff, 0xaa, 0x52],
         down: [0x65, 0xd9, 0x7d],
     };
@@ -119,7 +119,7 @@ impl Badge {
                 muted,
             } => {
                 let upper = match reading {
-                    Reading::Text(value) => Upper::Text(row(value, 1, false)),
+                    Reading::Text(value) => Upper::Text(row(value, 0, false)),
                     Reading::Level(level) => Upper::Bars {
                         lit: level.min(&3) + 1,
                         left: 2.0,
@@ -128,7 +128,7 @@ impl Badge {
                         height: 7.0,
                     },
                 };
-                (upper, row(caption, 10, true), text, muted)
+                (upper, row(caption, 9, true), text, muted)
             }
             Self::Network {
                 upload,
@@ -162,20 +162,17 @@ impl Badge {
     }
 }
 
-/// 两位百分比保留全宽数字，100% 和三、四字符网速改用窄字形。
+/// 百分比高 8 行，简称高 7 行，中间留 1 行。网速上下各 7 行，方向之间留 2 行。
 fn row(text: &str, top: u8, is_caption: bool) -> TextRow {
-    let compact = if text.ends_with('%') {
-        text.len() > 3
-    } else {
-        text.len() > 2
-    };
     let glyphs: Vec<_> = text
         .chars()
         .map(|ch| match ch {
             '—' => (8, [0, 0, 0, 0xff, 0, 0, 0]),
             '%' => (4, [0b1101, 0b1101, 0b0010, 0b0110, 0b0100, 0b1011, 0b1011]),
             _ if is_caption => caption_glyph(ch),
-            _ if compact => narrow_glyph(ch),
+            // 84K 只收窄单位，1.2M 的小数点省出空间可用全宽 M。100% 和 999M 均需窄数字。
+            'K' | 'M' | 'G' if text.len() >= 3 && !text.contains('.') => narrow_glyph(ch),
+            '0'..='9' if text.len() == 4 => narrow_glyph(ch),
             _ => glyph(ch),
         })
         .collect();
@@ -184,27 +181,24 @@ fn row(text: &str, top: u8, is_caption: bool) -> TextRow {
         top: f64::from(top),
         glyphs,
         cell_w: 1.0,
-        cell_h: 1.0,
+        cell_h: if text.ends_with('%') { 8.0 / 7.0 } else { 1.0 },
         bold: 0.0,
     }
 }
 
-/// 简称用五行点阵，DISK 的 I 只占一列，四个字母和三个间隙恰好占 16 列。
+/// 简称与读数共用七行点阵。CPU、MEM、TMP 只收窄一个字母，DISK 的 I 只占一列，
+/// 四种简称都能在 16 列内保留完整的一列字间距。
 fn caption_glyph(ch: char) -> Glyph {
     let rows = match ch {
-        'C' => [0b0111, 0b1000, 0b1000, 0b1000, 0b0111],
-        'D' => [0b1110, 0b1001, 0b1001, 0b1001, 0b1110],
-        'E' => return (3, [0b111, 0b100, 0b111, 0b100, 0b111, 0, 0]),
-        'I' => return (1, [1, 1, 1, 1, 1, 0, 0]),
-        'K' => [0b1001, 0b1010, 0b1100, 0b1010, 0b1001],
-        'M' => return (5, [0b10001, 0b11011, 0b10101, 0b10001, 0b10001, 0, 0]),
-        'P' => [0b1110, 0b1001, 0b1110, 0b1000, 0b1000],
-        'S' => [0b0111, 0b1000, 0b0110, 0b0001, 0b1110],
-        'T' => return (3, [0b111, 0b010, 0b010, 0b010, 0b010, 0, 0]),
-        'U' => [0b1001, 0b1001, 0b1001, 0b1001, 0b0110],
+        'D' => [0b1110, 0b1001, 0b1001, 0b1001, 0b1001, 0b1001, 0b1110],
+        'E' => [0b1111, 0b1000, 0b1000, 0b1110, 0b1000, 0b1000, 0b1111],
+        'I' => return (1, [1; 7]),
+        'K' => return narrow_glyph(ch),
+        'P' => [0b1110, 0b1001, 0b1001, 0b1110, 0b1000, 0b1000, 0b1000],
+        'S' => [0b0111, 0b1000, 0b1000, 0b0110, 0b0001, 0b0001, 0b1110],
         _ => return glyph(ch),
     };
-    (4, [rows[0], rows[1], rows[2], rows[3], rows[4], 0, 0])
+    (4, rows)
 }
 
 /// 三至四字符的读数压窄数字和单位，最长的 999M 连同字间隙正好占 16 列。
@@ -259,8 +253,9 @@ mod tests {
     }
 
     #[test]
-    fn percent_and_disk_caption_fit_sixteen_pixels() {
+    fn percentages_and_captions_fill_the_icon_with_a_clear_gap() {
         let snapshot = Snapshot {
+            cpu: Some(7.0),
             memory_used: Some(88),
             memory_total: Some(100),
             disk_available: Some(0),
@@ -275,16 +270,23 @@ mod tests {
                 palette.muted,
             )
         };
+        for item in [TrayItem::Cpu, TrayItem::Memory, TrayItem::Disk, TrayItem::Thermal] {
+            let pixels = rows(item);
+            if item != TrayItem::Thermal {
+                assert!(pixels[..8].iter().all(|line| line.contains('#')));
+            }
+            assert_eq!(pixels[8], "................");
+            assert!(pixels[9..].iter().all(|line| line.contains('#')));
+        }
         let memory = rows(TrayItem::Memory);
-        assert_eq!(memory[1], ".###...###..##.#");
-        assert_eq!(memory[8], "................");
-        // MEM 共 15 列。M 的两条斜笔在第二行留白，到第三行才在中间一列相交。
-        assert_eq!(memory[10], "#...#.###.#...#.");
-        assert_eq!(memory[11], "##.##.#...##.##.");
-        assert_eq!(memory[12], "#.#.#.###.#.#.#.");
+        assert_eq!(memory[0], ".###...###..##.#");
+        // M 的两条斜笔在第二行留白，到第三行才在中间一列相交。
+        assert_eq!(memory[9], "#...#.####.#...#");
+        assert_eq!(memory[10], "##.##.#....##.##");
+        assert_eq!(memory[11], "#.#.#.#....#.#.#");
         let disk = rows(TrayItem::Disk);
-        assert_eq!(disk[1], ".#...#...#..##.#");
-        assert_eq!(disk[10], "###..#..###.#..#");
+        assert_eq!(disk[0], ".#...#...#..##.#");
+        assert_eq!(disk[9], "###..#..###.#..#");
     }
 
     #[test]
@@ -320,15 +322,16 @@ mod tests {
         for palette in [Palette::LIGHT, Palette::DARK] {
             let badge = Badge::new(TrayItem::Network, &Prefs::default(), &snapshot, palette);
             let rows = half_size_rows(&badge, palette.up, palette.down);
-            assert_eq!(rows[6], ".###.#.###.#..#.");
+            assert_eq!(rows[6], "###.#.###.#...#.");
             assert_eq!(rows[9], ".#..###..#..#..#");
-            assert!(rows[..6].iter().all(|line| line.as_bytes()[5] == b'.'));
+            assert!(rows[..6].iter().all(|line| line.as_bytes()[4] == b'.'));
         }
         let palette = Palette::DARK;
+        snapshot.upload = Some(84_000.0);
         snapshot.download = None;
         let badge = Badge::new(TrayItem::Network, &Prefs::default(), &snapshot, palette);
         let rows = half_size_rows(&badge, palette.up, palette.down);
-        assert_eq!(rows[6], ".###.#.###.#..#.");
+        assert_eq!(rows[0], ".###.....#..#..#");
         assert_eq!(rows[12], "....########....");
     }
 
@@ -337,7 +340,7 @@ mod tests {
         let palette = Palette::DARK;
         let badge = Badge::new(TrayItem::Thermal, &Prefs::default(), &Snapshot::default(), palette);
         let rows = half_size_rows(&badge, palette.text, palette.muted);
-        assert_eq!(rows[4], "....########....");
-        assert_eq!(rows[10], ".###.#...#.###..");
+        assert_eq!(rows[3], "....########....");
+        assert_eq!(rows[9], "#####.#...#.###.");
     }
 }
