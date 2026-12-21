@@ -1,13 +1,16 @@
 /* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "机娃监控与 Nova Retro 共用社区。选择 Discord 或 QQ 群加入，有问题、想提需求，都可以来这里。";
+"about.community_footer" = "欢迎在 Discord 反馈问题或提出建议。也可以复制群号，在 QQ 中搜索并申请加入。";
 "about.data" = "监控数据";
 "about.data_value" = "仅在本机采样";
 "about.description" = "查看 CPU 和 GPU 的使用率与温度、内存和磁盘占用、风扇转速，以及最近 60 秒的上下行网速。";
 "about.discord" = "Nova Retro Discord 社区";
 "about.distribution" = "发布渠道";
 "about.feedback" = "反馈与交流";
-"about.qq_group" = "QQ 群 153194510";
+"about.qq_copied" = "群号已复制";
+"about.qq_copy" = "复制 QQ 群号";
+"about.qq_copy_failed" = "复制失败";
+"about.qq_group" = "QQ 群 %@";
 "about.version" = "应用版本";
 "alerts.col_color" = "提醒颜色";
 "alerts.col_enabled" = "启用";

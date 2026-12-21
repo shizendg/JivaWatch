@@ -1,13 +1,16 @@
 /* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "O JivaWatch compartilha a comunidade com o Nova Retro. Entre pelo Discord ou QQ para pedir ajuda ou sugerir recursos.";
+"about.community_footer" = "Envie sugestões pelo Discord. Para entrar no grupo do QQ, copie o número e procure por ele no QQ.";
 "about.data" = "Dados de monitoramento";
 "about.data_value" = "Amostrados apenas neste Mac";
 "about.description" = "Veja o uso e a temperatura da CPU e da GPU, o uso de memória e disco, a rotação das ventoinhas e as velocidades de envio e recebimento dos últimos 60 segundos.";
 "about.discord" = "Comunidade Nova Retro no Discord";
 "about.distribution" = "Distribuição";
 "about.feedback" = "Comentários e comunidade";
-"about.qq_group" = "Grupo do QQ 153194510";
+"about.qq_copied" = "Número copiado";
+"about.qq_copy" = "Copiar número do grupo do QQ";
+"about.qq_copy_failed" = "Falha ao copiar";
+"about.qq_group" = "Grupo do QQ %@";
 "about.version" = "Versão";
 "alerts.col_color" = "Cor";
 "alerts.col_enabled" = "Ativo";
