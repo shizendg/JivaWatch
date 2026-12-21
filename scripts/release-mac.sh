@@ -7,28 +7,27 @@ set -euo pipefail
 
 TEAM="${1:?用法：scripts/release-mac.sh <Team ID>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${ROOT}/.build/release-mac"
-ARCHIVE="${OUT}/JivaWatch.xcarchive"
 BUNDLE_ID="cn.nodejq.jivawatch"
 # 自定义 TOOLCHAINS 会让 xcodebuild 用到旧工具链，这里固定用当前 Xcode 自带的。
 unset TOOLCHAINS
 
 fail() { echo "✗ $*" >&2; exit 1; }
 
-# 先清空输出目录：失败的运行只留下空目录，不会把上一次的产物当成新的。
-rm -rf "${OUT}"
-mkdir -p "${OUT}"
+# 每次都用新目录，包括失败的归档和日志也保留，避免重试时误用旧包。
 cd "${ROOT}"
+mkdir -p "${ROOT}/.build/release-mac"
+OUT="$(mktemp -d "${ROOT}/.build/release-mac/run.XXXXXXXX")"
+ARCHIVE="${OUT}/JivaWatch.xcarchive"
+echo "== 本轮产物目录 ${OUT}"
 
-echo "== 归档（下载版：隐藏「支持」，不接内购）"
+echo "== 归档 GitHub 发布版"
 xcodebuild archive \
   -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release \
   -destination 'generic/platform=macOS' -archivePath "${ARCHIVE}" \
   DEVELOPMENT_TEAM="${TEAM}" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
-  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) DIRECT_DOWNLOAD' \
-  -allowProvisioningUpdates -quiet
+  -allowProvisioningUpdates -quiet 2>&1 | tee "${OUT}/archive.log"
 
-# 判据是产物在不在、标识对不对，不看退出码。
+# 归档命令成功后再核对产物，后续导出须保持相同身份和版本。
 APP_IN_ARCHIVE="${ARCHIVE}/Products/Applications/JivaWatch.app"
 [ -d "${APP_IN_ARCHIVE}" ] || fail "归档里没有 JivaWatch.app"
 ACTUAL_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${APP_IN_ARCHIVE}/Contents/Info.plist")"
@@ -53,24 +52,31 @@ cat > "${OUT}/ExportOptions.plist" <<PLIST
 PLIST
 xcodebuild -exportArchive -archivePath "${ARCHIVE}" \
   -exportOptionsPlist "${OUT}/ExportOptions.plist" -exportPath "${OUT}/upload" \
-  -allowProvisioningUpdates 2>&1 | tee "${OUT}/upload.log" | grep -E "error|Upload|notar" || true
-grep -q "EXPORT SUCCEEDED\|Upload succeeded" "${OUT}/upload.log" || fail "上传公证失败，详见 ${OUT}/upload.log"
+  -allowProvisioningUpdates 2>&1 | tee "${OUT}/upload.log"
+grep -Eq 'EXPORT SUCCEEDED|Upload succeeded' "${OUT}/upload.log" || fail "未确认上传成功，详见 ${OUT}/upload.log"
 
-echo "== 等待公证完成（最长 30 分钟）"
+echo "== 等待公证完成（最多查询 60 次）"
 EXPORT="${OUT}/notarized"
-for attempt in $(seq 1 60); do
-  if xcodebuild -exportNotarizedApp -archivePath "${ARCHIVE}" -exportPath "${EXPORT}" >"${OUT}/notarized.log" 2>&1; then
+for ((attempt = 1; attempt <= 60; attempt++)); do
+  echo "== 第 ${attempt} 次查询公证结果"
+  if xcodebuild -exportNotarizedApp -archivePath "${ARCHIVE}" -exportPath "${EXPORT}" 2>&1 | tee -a "${OUT}/notarized.log"; then
     break
   fi
-  [ "${attempt}" -eq 60 ] && fail "30 分钟内未取到公证结果，详见 ${OUT}/notarized.log"
+  [ "${attempt}" -eq 60 ] && fail "未取到公证结果，详见 ${OUT}/notarized.log"
   sleep 30
 done
 APP="${EXPORT}/JivaWatch.app"
 [ -d "${APP}" ] || fail "没有取到公证后的 JivaWatch.app"
+INFO="${APP}/Contents/Info.plist"
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${INFO}")" = "${BUNDLE_ID}" ] || fail "公证后 Bundle ID 与归档不一致"
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${INFO}")" = "${VERSION}" ] || fail "公证后版本号与归档不一致"
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${INFO}")" = "${BUILD}" ] || fail "公证后构建号与归档不一致"
 
 echo "== 核对签名、公证票据与 Gatekeeper"
 codesign --verify --deep --strict "${APP}"
-codesign -dvv "${APP}" 2>&1 | grep -E "^Authority=Developer ID Application" || fail "不是 Developer ID 签名"
+codesign -dvv "${APP}" 2>&1 | tee "${OUT}/signature.log"
+grep -q "^Authority=Developer ID Application:" "${OUT}/signature.log" || fail "不是 Developer ID 签名"
+grep -Fxq "TeamIdentifier=${TEAM}" "${OUT}/signature.log" || fail "签名团队与归档不一致"
 xcrun stapler validate "${APP}"
 spctl --assess --type execute -vv "${APP}" 2>&1 | tee "${OUT}/spctl.log"
 grep -q "source=Notarized Developer ID" "${OUT}/spctl.log" || fail "Gatekeeper 未识别为已公证"
@@ -79,3 +85,4 @@ ZIP="${OUT}/JivaWatch-${VERSION}-macOS.zip"
 ditto -c -k --keepParent "${APP}" "${ZIP}"
 (cd "${OUT}" && shasum -a 256 "$(basename "${ZIP}")" | tee "$(basename "${ZIP}").sha256")
 echo "✓ ${ZIP}"
+echo "✓ ${ZIP}.sha256"

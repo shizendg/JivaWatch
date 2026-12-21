@@ -9,9 +9,11 @@
 		AB0000010000000000000001 /* ProbeMain.m in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000001 /* ProbeMain.m */; };
 		AB0000010000000000000002 /* SystemMetrics.m in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000002 /* SystemMetrics.m */; };
 		AB0000010000000000000003 /* NetworkMetrics.m in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000003 /* NetworkMetrics.m */; };
+		AB0000010000000000000008 /* HardwareMetrics.m in Sources */ = {isa = PBXBuildFile; fileRef = AB000002000000000000000D /* HardwareMetrics.m */; };
 		AB0000010000000000000004 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000006 /* Foundation.framework */; };
 		AB0000010000000000000005 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000007 /* SystemConfiguration.framework */; };
 		AB0000010000000000000006 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000008 /* Security.framework */; };
+		AB0000010000000000000009 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB000002000000000000000F /* IOKit.framework */; };
 		AB0000010000000000000007 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000009 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -19,11 +21,14 @@
 		AB0000020000000000000001 /* ProbeMain.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ProbeMain.m; sourceTree = "<group>"; };
 		AB0000020000000000000002 /* SystemMetrics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SystemMetrics.m; sourceTree = "<group>"; };
 		AB0000020000000000000003 /* NetworkMetrics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = NetworkMetrics.m; sourceTree = "<group>"; };
+		AB000002000000000000000D /* HardwareMetrics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HardwareMetrics.m; sourceTree = "<group>"; };
 		AB0000020000000000000004 /* SystemMetrics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SystemMetrics.h; sourceTree = "<group>"; };
 		AB0000020000000000000005 /* NetworkMetrics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NetworkMetrics.h; sourceTree = "<group>"; };
+		AB000002000000000000000E /* HardwareMetrics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HardwareMetrics.h; sourceTree = "<group>"; };
 		AB0000020000000000000006 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		AB0000020000000000000007 /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = System/Library/Frameworks/SystemConfiguration.framework; sourceTree = SDKROOT; };
 		AB0000020000000000000008 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		AB000002000000000000000F /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 		AB0000020000000000000009 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AB000002000000000000000A /* MetricsProbe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MetricsProbe.entitlements; sourceTree = "<group>"; };
 		AB000002000000000000000B /* MetricsProbe.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = MetricsProbe.xcconfig; sourceTree = "<group>"; };
@@ -37,6 +42,7 @@
 				AB0000010000000000000001 /* ProbeMain.m in Sources */,
 				AB0000010000000000000002 /* SystemMetrics.m in Sources */,
 				AB0000010000000000000003 /* NetworkMetrics.m in Sources */,
+				AB0000010000000000000008 /* HardwareMetrics.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -47,6 +53,7 @@
 				AB0000010000000000000004 /* Foundation.framework in Frameworks */,
 				AB0000010000000000000005 /* SystemConfiguration.framework in Frameworks */,
 				AB0000010000000000000006 /* Security.framework in Frameworks */,
+				AB0000010000000000000009 /* IOKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -64,7 +71,9 @@
 				AB0000020000000000000004 /* SystemMetrics.h */,
 				AB0000020000000000000002 /* SystemMetrics.m */,
 				AB0000020000000000000005 /* NetworkMetrics.h */,
+				AB000002000000000000000E /* HardwareMetrics.h */,
 				AB0000020000000000000003 /* NetworkMetrics.m */,
+				AB000002000000000000000D /* HardwareMetrics.m */,
 				AB000002000000000000000A /* MetricsProbe.entitlements */,
 				AB0000020000000000000009 /* PrivacyInfo.xcprivacy */,
 				AB000002000000000000000B /* MetricsProbe.xcconfig */,
@@ -79,6 +88,7 @@
 				AB0000020000000000000006 /* Foundation.framework */,
 				AB0000020000000000000007 /* SystemConfiguration.framework */,
 				AB0000020000000000000008 /* Security.framework */,
+				AB000002000000000000000F /* IOKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";

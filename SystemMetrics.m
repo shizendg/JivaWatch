@@ -1,4 +1,4 @@
-// 只使用 SDK 提供的 Mach 与 Foundation 接口，确保采样与商店沙盒的约束一致。
+// 在应用沙盒内使用 Mach 与 Foundation 采集 CPU、内存和磁盘指标。
 #import "SystemMetrics.h"
 #import <mach/mach.h>
 
@@ -60,20 +60,6 @@ static NSDictionary *SMReadDisk(void) {
     return @{@"totalBytes": total, @"availableBytes": available, @"volumePath": volume.path};
 }
 
-// 保留枚举数值以便复核；未来系统增加等级时不能按正常状态展示。
-static NSDictionary *SMReadThermal(void) {
-    NSProcessInfoThermalState value = NSProcessInfo.processInfo.thermalState;
-    NSString *state = @"unknown";
-    switch (value) {
-        case NSProcessInfoThermalStateNominal:  state = @"nominal"; break;
-        case NSProcessInfoThermalStateFair:     state = @"fair"; break;
-        case NSProcessInfoThermalStateSerious:  state = @"serious"; break;
-        case NSProcessInfoThermalStateCritical: state = @"critical"; break;
-        default: break;
-    }
-    return @{@"state": state, @"raw": @(value)};
-}
-
 NSDictionary<NSString *, NSDictionary *> *SMSystemCounters(BOOL includeMemory, BOOL includeDisk) {
     // 同一轮 Mach 查询共用一份发送权，每轮释放，长期驻留不会积累端口引用。
     host_t host = mach_host_self();
@@ -82,11 +68,4 @@ NSDictionary<NSString *, NSDictionary *> *SMSystemCounters(BOOL includeMemory, B
     mach_port_deallocate(mach_task_self(), host);
     if (includeDisk) result[@"disk"] = SMReadDisk();
     return result;
-}
-
-NSDictionary<NSString *, NSDictionary *> *SMSystemSample(void) {
-    // 验证程序的每条记录需要所有原始字段，调用此入口始终取得完整的当次采样。
-    NSMutableDictionary *record = [SMSystemCounters(YES, YES) mutableCopy];
-    record[@"thermal"] = SMReadThermal();
-    return record;
 }

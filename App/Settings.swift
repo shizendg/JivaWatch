@@ -8,8 +8,45 @@ import ServiceManagement
 
 /// 原始值同时作为偏好标识，调整中文显示文字不会丢失用户已选的项目。
 enum MenuMetric: String, CaseIterable, Identifiable {
-    case cpu, memory, network, disk, thermal
+    // menuMetrics 保存原始名称，不随顺序变化。网速和其他指标共用同一个菜单栏入口。
+    case cpu, gpu, memory, disk, cpuTemperature, gpuTemperature, fan, network
     var id: String { rawValue }
+
+    static let alertMetrics = allCases.filter { $0 != .network }
+
+    var thresholdRange: ClosedRange<Int>? {
+        switch self {
+        case .cpu, .gpu, .memory, .disk: return 1...100
+        case .cpuTemperature, .gpuTemperature: return 1...130
+        case .fan: return 1...20000
+        case .network: return nil
+        }
+    }
+
+    // 单位同时用于告警输入框和读屏，菜单栏紧凑读数可另行省略。
+    var unit: String {
+        switch self {
+        case .cpu, .gpu, .memory, .disk: return "%"
+        case .cpuTemperature, .gpuTemperature: return "°C"
+        case .fan: return "RPM"
+        case .network: return ""
+        }
+    }
+
+    // 允许用户键入未完成的草稿，但只有范围内的整数会进入偏好。
+    func parseThreshold(_ text: String) -> Int? {
+        guard text.allSatisfy(\.isNumber), let value = Int(text),
+              thresholdRange?.contains(value) == true else { return nil }
+        return value
+    }
+
+    // 旧用户的选择只展开旧热状态这一项，保留明确的空数组和其他自选组合。
+    static func selection(from saved: [String]?) -> Set<Self> {
+        guard let saved else { return Set(allCases) }
+        var selection = Set(saved.compactMap(Self.init(rawValue:)))
+        if saved.contains("thermal") { selection.formUnion([.cpuTemperature, .gpuTemperature]) }
+        return selection
+    }
 }
 
 /// 自动模式保留系统的动态外观，显式模式只覆盖应用窗口与详情浮层。
@@ -36,18 +73,49 @@ enum MonitorAppearance: String, CaseIterable, Identifiable {
 }
 
 extension MonitorSnapshot {
-    // 窗口、菜单栏和阈值共用同一个百分比，避免把磁盘可用率当成已用率。
-    func usagePercent(for metric: MenuMetric) -> Double? {
+    // 先相减再求比例，避免已用和可用混淆，或在四舍五入边界上出现误差。
+    var diskUsed: UInt64? {
+        guard let diskAvailable, let diskTotal, diskTotal > 0, diskAvailable <= diskTotal else { return nil }
+        return diskTotal - diskAvailable
+    }
+
+    // 主窗口、详情、菜单和告警都使用同一份有效值。转速按有效的最高读数汇总，0 仍为有效值。
+    func reading(for metric: MenuMetric) -> Double? {
         switch metric {
-        case .cpu:
-            guard let cpu, (0...100).contains(cpu) else { return nil }
-            return cpu
-        case .memory:
-            return percent(memoryUsed, of: memoryTotal)
-        case .disk:
-            return percent(diskAvailable, of: diskTotal).map { 100 - $0 }
-        case .network, .thermal:
-            return nil
+        case .cpu, .gpu:
+            guard let value = metric == .cpu ? cpu : gpu, (0...100).contains(value) else { return nil }
+            return value
+        case .memory: return percent(memoryUsed, of: memoryTotal)
+        case .disk: return percent(diskUsed, of: diskTotal)
+        case .cpuTemperature, .gpuTemperature:
+            guard let value = metric == .cpuTemperature ? cpuTemperature : gpuTemperature,
+                  (10...130).contains(value) else { return nil }
+            return value
+        case .fan: return fanRPMs?.compactMap { $0 }.max()
+        case .network: return nil
+        }
+    }
+
+    // 按实际显示的整数触发告警，避免 89.5 显示成 90 却没有达到阈值。
+    func roundedReading(for metric: MenuMetric) -> Int? {
+        guard let value = reading(for: metric) else { return nil }
+        return Int(exactly: value.rounded())
+    }
+
+    // 独立列按本只风扇的显示值着色，不能把另一只达到阈值的转速带过来。
+    func fanSpeed(at index: Int) -> Int? {
+        guard let fanRPMs, fanRPMs.indices.contains(index), let rpm = fanRPMs[index] else { return nil }
+        return Int(exactly: rpm.rounded())
+    }
+
+    // 网速有上下行两个方向，单独格式化；其他七项只有菜单栏使用紧凑单位。
+    func readout(for metric: MenuMetric, compact: Bool = false) -> String {
+        guard let value = roundedReading(for: metric) else { return "—" }
+        switch metric {
+        case .cpuTemperature, .gpuTemperature: return compact ? "\(value)°" : "\(value) °C"
+        case .fan: return compact ? "\(value)" : "\(value) RPM"
+        case .cpu, .gpu, .memory, .disk: return "\(value)%"
+        case .network: return "—"
         }
     }
 
@@ -100,13 +168,10 @@ final class MonitorSettings: ObservableObject {
         self.defaults = defaults
         // 初装、升级或字段损坏时都回到自动，不影响该账户原有的指标和登录项。
         appearance = defaults.string(forKey: Self.appearanceKey).flatMap(MonitorAppearance.init(rawValue:)) ?? .auto
-        // 注册默认值只填补缺失键；空数组表示用户明确选择只显示图标。
-        defaults.register(defaults: [
-            visibilityKey: true,
-            metricsKey: MenuMetric.allCases.map(\.rawValue)
-        ])
+        // 缺少菜单栏选择才使用全部八项，不在用户打开应用时重写已有的偏好。
+        defaults.register(defaults: [visibilityKey: true])
         menuVisible = defaults.bool(forKey: visibilityKey)
-        selected = Set((defaults.stringArray(forKey: metricsKey) ?? []).compactMap(MenuMetric.init(rawValue:)))
+        selected = MenuMetric.selection(from: defaults.stringArray(forKey: metricsKey))
         thresholds = Self.integerPreferences(defaults.dictionary(forKey: thresholdsKey))
         colors = Self.integerPreferences(defaults.dictionary(forKey: colorsKey))
         // 旧版没有这个字段；损坏的显式开关按关闭处理，数字 1 不能被当作用户授权启用。
@@ -125,21 +190,14 @@ final class MonitorSettings: ObservableObject {
         }
     }
 
-    // 百分比从 1 起，热状态从“正常”的序号 0 起；网速没有负载规则。
-    private func validThreshold(_ value: Int, for metric: MenuMetric) -> Bool {
-        switch metric {
-        case .cpu, .memory, .disk: return (1...100).contains(value)
-        case .thermal: return ThermalLevel(rawValue: value) != nil
-        case .network: return false
-        }
-    }
-
     // 老版本仅存实际编辑过的覆盖值，因此缺少开关键时，仅延续有有效阈值或颜色的旧规则。
     func isAlertEnabled(_ metric: MenuMetric) -> Bool {
         guard metric != .network else { return false }
         let key = metric.rawValue
         if let enabled = alertSwitches[key] { return enabled }
-        if let threshold = thresholds[key], validThreshold(threshold, for: metric) { return true }
+        // 仅这三项早于独立开关，旧热状态的等级与颜色都不能沿用到温度。
+        guard metric == .cpu || metric == .memory || metric == .disk else { return false }
+        if let threshold = thresholds[key], metric.thresholdRange?.contains(threshold) == true { return true }
         return colors[key].map { (0...0xFFFFFF).contains($0) } ?? false
     }
 
@@ -150,15 +208,15 @@ final class MonitorSettings: ObservableObject {
         defaults.set(alertSwitches, forKey: alertSwitchesKey)
     }
 
-    // 按指标解析已保存的阈值，越界值回退到 90% 或“严重”。
+    // 按指标解析已保存的阈值，越界值只回退该指标的默认值。
     func threshold(for metric: MenuMetric) -> Int {
-        if let value = thresholds[metric.rawValue], validThreshold(value, for: metric) { return value }
-        return metric == .thermal ? 2 : 90
+        if let value = thresholds[metric.rawValue], metric.thresholdRange?.contains(value) == true { return value }
+        return metric == .fan ? 5000 : 90
     }
 
     // 两处共享此写入口，另一处刚关掉提醒时，失焦提交也不能再覆盖有效阈值。
     func setThreshold(_ value: Int, for metric: MenuMetric) {
-        guard isAlertEnabled(metric), validThreshold(value, for: metric), value != threshold(for: metric) else { return }
+        guard isAlertEnabled(metric), metric.thresholdRange?.contains(value) == true, value != threshold(for: metric) else { return }
         thresholds[metric.rawValue] = value
         defaults.set(thresholds, forKey: thresholdsKey)
     }
@@ -184,17 +242,15 @@ final class MonitorSettings: ObservableObject {
         defaults.set(colors, forKey: colorsKey)
     }
 
-    // 用屏幕上四舍五入后的百分比判断等于或超过；缺样和系统未来新增的热等级均不告警。
+    // 读屏、卡片及状态栏共用判断。缺测或关掉开关时不触发提醒。
     func isHigh(_ metric: MenuMetric, snapshot: MonitorSnapshot) -> Bool {
-        // 菜单栏、卡片和读屏共享同一判断，即使读数仍处于阈值之上也能立即停用提醒。
-        guard isAlertEnabled(metric) else { return false }
-        let limit = threshold(for: metric)
-        if metric == .thermal {
-            guard let level = snapshot.thermal.level else { return false }
-            return level.rawValue >= limit
-        }
-        guard let percent = snapshot.usagePercent(for: metric) else { return false }
-        return Int(percent.rounded()) >= limit
+        isHigh(metric, displayedValue: snapshot.roundedReading(for: metric))
+    }
+
+    // 一条风扇规则同时用于最高转速和各只风扇，只有参与判断的读数不同。
+    func isHigh(_ metric: MenuMetric, displayedValue: Int?) -> Bool {
+        guard isAlertEnabled(metric), let displayedValue else { return false }
+        return displayedValue >= threshold(for: metric)
     }
 
     func enabled(_ metric: MenuMetric) -> Bool { selected.contains(metric) }

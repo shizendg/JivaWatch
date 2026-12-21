@@ -1,4 +1,4 @@
-// Foundation 读取热状态、单调时间和系统计数，Combine 将同一个快照分发给不同界面。
+// 串行采集硬件读数与系统计数，Combine 将同一个快照分发给不同界面。
 import Foundation
 import Combine
 
@@ -14,41 +14,6 @@ struct TrafficPoint: Sendable {
     let time: TimeInterval
     let upload: Double?
     let download: Double?
-}
-
-/// 系统热压力的四个等级，rawValue 即设置里保存的阈值序号，顺序与 macOS 从低到高一致。
-enum ThermalLevel: Int, CaseIterable, Sendable {
-    case nominal, fair, serious, critical
-
-    var title: String {
-        switch self {
-        case .nominal: return L10n.string("thermal.nominal")
-        case .fair: return L10n.string("thermal.fair")
-        case .serious: return L10n.string("thermal.serious")
-        case .critical: return L10n.string("thermal.critical")
-        }
-    }
-}
-
-/// 读数只保存语义，界面按当前语言取词；切换语言后无需等下一次采样就能显示新文案。
-enum ThermalReading: Equatable, Sendable {
-    case pending
-    case known(ThermalLevel)
-    // 系统未来新增的枚举值保留为未知，与当前四个等级区分，也不参与阈值判断。
-    case unknown
-
-    var level: ThermalLevel? {
-        if case .known(let level) = self { return level }
-        return nil
-    }
-
-    var title: String {
-        switch self {
-        case .pending: return "—"
-        case .known(let level): return level.title
-        case .unknown: return L10n.string("thermal.unknown")
-        }
-    }
 }
 
 enum NetworkState: Equatable, Sendable {
@@ -71,11 +36,27 @@ struct MonitorSnapshot: Sendable {
     var memoryTotal: UInt64?
     var diskAvailable: UInt64?
     var diskTotal: UInt64?
-    var thermal = ThermalReading.pending
+    var gpu: Double?
+    var cpuTemperature: Double?
+    var gpuTemperature: Double?
+    // 外层 nil 表示未知，空数组表示无风扇。内层 nil 保留未读取到转速的物理序号。
+    private(set) var fanRPMs: [Double?]?
     var networkState = NetworkState.sampling
     var upload: Double?
     var download: Double?
     var history: [TrafficPoint] = []
+
+    // 每次完整覆盖四项硬件读数。NSNull 必须在原位置留下空值，不能把下一只风扇前移。
+    mutating func updateHardware(gpu: Double?, cpuTemperature: Double?, gpuTemperature: Double?, fanRPMs: [Any]?) {
+        self.gpu = gpu
+        self.cpuTemperature = cpuTemperature
+        self.gpuTemperature = gpuTemperature
+        self.fanRPMs = fanRPMs?.map { entry in
+            guard let number = entry as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  (0...20000).contains(number.doubleValue) else { return nil }
+            return number.doubleValue
+        }
+    }
 
     // 以当前时间裁剪整分钟，即使睡了很久，醒来时也不会短暂显示过期的峰值。
     mutating func recordTraffic(at time: TimeInterval) {
@@ -83,9 +64,10 @@ struct MonitorSnapshot: Sendable {
         history.append(TrafficPoint(time: time, upload: upload, download: download))
     }
 
-    // 清空依赖差分的读数，保留最近一次容量值；已画出的曲线须在此处显式断开。
+    // 清空即时硬件读数和依赖差分的读数，保留最近一次容量值；已画出的曲线须在此处显式断开。
     mutating func interruptRates() {
         cpu = nil
+        updateHardware(gpu: nil, cpuTemperature: nil, gpuTemperature: nil, fanRPMs: nil)
         upload = nil
         download = nil
         networkState = .sampling
@@ -112,6 +94,8 @@ private struct LinkCounters {
 
 // 每段清醒时间独立保管累计计数，取消前已进入的同步系统调用只能更新其旧采样器。
 private actor SystemSampler {
+    // 延迟到 actor 首次采样时创建，主线程构造采样任务时不接触硬件。
+    private lazy var hardware = SMHardwareSampler()
     private var previousTime: TimeInterval?
     private var previousTicks: [UInt64]?
     private var previousLink: LinkCounters?
@@ -159,6 +143,11 @@ private actor SystemSampler {
             nextDisk = (floor(started / 30) + 1) * 30
         }
 
+        let sample = hardware.sample()
+        values.updateHardware(gpu: sample.gpuPercent?.doubleValue,
+                              cpuTemperature: sample.cpuTemperatureCelsius?.doubleValue,
+                              gpuTemperature: sample.gpuTemperatureCelsius?.doubleValue,
+                              fanRPMs: sample.fanRPMs)
         let rawTicks = system["cpuTicks"]
         let ticks = ["user", "system", "nice", "idle"].compactMap {
             (rawTicks?[$0] as? NSNumber)?.uint64Value
@@ -195,18 +184,6 @@ private actor SystemSampler {
 final class MetricsStore: ObservableObject {
     @Published private(set) var snapshot = MonitorSnapshot()
     private var task: Task<Void, Never>?
-    private var thermalChanges: AnyCancellable?
-
-    // 热状态观察只注册一次，睡眠期间暂停更新，唤醒时主动读取可以补回错过的变化。
-    init() {
-        thermalChanges = NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let self, self.task != nil else { return }
-                let state = self.thermalState()
-                if self.snapshot.thermal != state { self.snapshot.thermal = state }
-            }
-    }
 
     // 进入系统睡眠前停止计时器并立即发布空值，后台维护唤醒时不会继续更新菜单栏。
     func pauseForSleep() {
@@ -223,36 +200,21 @@ final class MetricsStore: ObservableObject {
         task?.cancel()
         var fresh = snapshot
         fresh.interruptRates()
-        fresh.thermal = thermalState()
         snapshot = fresh
         let source = SystemSampler(history: fresh.history)
         task = Task { [weak self] in
             let clock = ContinuousClock()
             var deadline = clock.now
             while !Task.isCancelled {
-                var result = await source.collect()
-                // 系统调用可能在取消之后才返回；确认任务仍有效，再发布历史并保留最新的热状态。
+                let result = await source.collect()
+                // 系统调用可能在取消之后才返回，旧任务不能覆盖唤醒后的快照。
                 guard !Task.isCancelled else { return }
-                if let self {
-                    result.thermal = self.snapshot.thermal
-                    self.snapshot = result
-                } else { return }
+                if let self { self.snapshot = result } else { return }
                 deadline = deadline.advanced(by: .seconds(1))
                 if deadline <= clock.now { deadline = clock.now.advanced(by: .seconds(1)) }
                 do { try await clock.sleep(until: deadline, tolerance: .milliseconds(80)) }
                 catch { return }
             }
-        }
-    }
-
-    // 系统未来若新增枚举值，保留未知态以便与当前的四个热等级区分。
-    private func thermalState() -> ThermalReading {
-        switch ProcessInfo.processInfo.thermalState {
-        case .nominal: return .known(.nominal)
-        case .fair: return .known(.fair)
-        case .serious: return .known(.serious)
-        case .critical: return .known(.critical)
-        @unknown default: return .unknown
         }
     }
 

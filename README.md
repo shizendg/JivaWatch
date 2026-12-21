@@ -2,82 +2,72 @@
 
 [English](README.en.md) · 简体中文
 
-机娃监控在 Mac 菜单栏实时显示 CPU、内存、磁盘、系统热状态和上下行网速。
+机娃监控在 Mac 菜单栏显示八项读数，涵盖 CPU 和 GPU 使用率、内存和启动盘占用、上下行网速、CPU 和 GPU 温度，以及风扇转速。
 
 ![机娃监控主窗口](assets/screenshots/mac-main.png)
 
-## 功能
+## 下载与安装
 
-- **菜单栏读数**：五项指标可逐项显示，上行放数值、下行放标签，网速分上传和下载。
-- **详情与趋势**：点击菜单栏查看全部读数和最近 60 秒的网速曲线，橙色为上传，绿色为下载。
-- **告警配色**：CPU、内存、磁盘和热状态可分别设置阈值与颜色，超过阈值时菜单栏读数变色。
-- **后台运行**：关闭主窗口后继续采样；可设为登录时自动启动，启动后不弹出窗口。
-- **断网与睡眠**：断网或切换网卡时网速显示「—」，恢复后自动接上；睡眠期间暂停采样，曲线如实留白。
-- **外观与语言**：浅色、深色、跟随系统三种外观；支持简体中文、繁體中文、English、日本語、한국어、Español、Português (Brasil)、Français、Deutsch。
+适用于 **macOS 13 及以上版本**。机娃监控仅通过 GitHub Releases 发布。
+
+[下载 v0.1.2（构建 3，ZIP）](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.2) · [所有版本](https://github.com/shizendg/JivaWatch/releases)
+
+解压后将 `JivaWatch.app` 拖入「应用程序」。如需校验，请把 ZIP 和校验文件放在同一目录，在该目录运行 `shasum -a 256 -c JivaWatch-0.1.2-macOS.zip.sha256`。
+
+## 查看读数
+
+初装时菜单栏显示全部八项，网速在最右侧。点按读数查看详情，右键或按住 Control 点按可打开主窗口、设置或退出。关窗后继续采样，登录时自动启动不会弹出主窗口。
+
+- **网速**取自当前 Wi-Fi 或以太网接口。主窗口和详情顶部显示最近 60 秒的趋势，橙色实线为上传，绿色虚线为下载。断网、切换网卡或睡眠造成的缺口会留空。
+- **GPU 使用率**取有效读数最高的显卡。**CPU 和 GPU 温度**各取已识别测点中的最高有效温度，单位为 °C。
+- **风扇**按编号分别显示，菜单栏取最高有效转速。0 RPM 表示停转，确认没有风扇时显示「无风扇」。缺失的读数显示「—」，不会触发告警。
+- **告警**覆盖网速以外的七项，初装时全部关闭。可为每项单独设置阈值与颜色。显示值达到阈值时变色，多风扇机型只突出达到阈值的风扇。
 
 ![告警设置](assets/screenshots/mac-alerts.png)
 
-## 下载与安装
+## 设置
 
-适用于 **macOS 13 及以上版本**。
+主窗口和详情里的齿轮打开同一个设置窗口。
 
-[下载 JivaWatch v0.1.1（ZIP）](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.1) · [所有版本](https://github.com/shizendg/JivaWatch/releases)
+升级时会保留原有的菜单栏选择。已勾选的热状态会映射为 CPU 和 GPU 两项温度，原等级阈值不沿用。可在「菜单栏」中补选 GPU 使用率和风扇转速。
 
-解压后把 `JivaWatch.app` 拖进「应用程序」。应用已用 Developer ID 签名并经苹果公证，可以直接打开。
+| 分类 | 可调整或查看的内容 |
+|---|---|
+| 常规 | 登录时自动启动、界面语言、浅色／深色／自动外观 |
+| 菜单栏 | 总开关和八项读数的独立开关。保持总开关开启并取消全部读数可只显示图标 |
+| 告警 | 七项读数各自的开关、阈值和提醒颜色 |
+| 关于 | 版本、数据说明、GitHub Releases 和社区入口 |
 
-Mac App Store 版正在准备上架。GitHub 下载版不含「支持」打赏页，其余功能相同。
+界面支持简体中文、繁體中文、English、日本語、Español、Português (Brasil)、한국어、Français 和 Deutsch。切换语言即时生效。
 
-## 隐私
+## 隐私与硬件兼容性
 
-- 所有读数都在本机采样，不上传、不统计、不收集任何数据。
-- Mac 版运行在 App Sandbox 中，没有申请网络访问权限。
-- 显示偏好保存在本机；网速趋势只存在内存里，退出应用即清除。
+读数仅在本机处理。应用不申请网络访问权限，偏好保存在本机，网速历史仅保留在内存中，退出即清除。
 
-## 从源码构建
+应用和探针都启用 App Sandbox 和 Hardened Runtime。唯一的 IOKit 临时例外为 `AppleSMCClient`，用来读取温度和风扇转速，不会调节风扇。GPU 统计和传感器依赖非公开接口，可用性因机型和 macOS 版本而异，某项无法读取时其余指标仍可用。
 
-需要 Xcode 26 或更新版本（Liquid Glass 使用 macOS 26 SDK）。打开 `JivaWatch.xcodeproj`，选择 `JivaWatch` 方案运行；或在命令行构建：
+## 从源码构建与测试
+
+使用 Xcode 26 或更新版本，在仓库根目录运行以下命令。本机构建使用临时签名。
 
 ```bash
-xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release -derivedDataPath .build build
+xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release -derivedDataPath .build/app build
+open .build/app/Build/Products/Release/JivaWatch.app
 ```
 
-构建结果在 `.build/Build/Products/Release/JivaWatch.app`。工程默认使用 ad hoc 签名，可在本机直接运行。
+要检查当前 Mac 能提供哪些读数，运行与应用共用采样代码和沙盒授权的探针。
 
-维护者生成 Releases 下载包时运行 `scripts/release-mac.sh <Team ID>`：需要 Xcode 已登录该团队的付费开发者账号，脚本完成签名、公证和核对后输出 zip 与 SHA-256。
+```bash
+xcodebuild -project MetricsProbe.xcodeproj -scheme MetricsProbe -configuration Release -derivedDataPath .build/probe build
+.build/probe/Build/Products/Release/MetricsProbe.app/Contents/MacOS/MetricsProbe
+```
 
-## 使用
+探针每秒输出一行 JSON，共六行。首行的 CPU 使用率和网速等待下一次采样计算。退出码 2 表示有项目未能验证，具体原因见标准错误输出。
 
-左键点菜单栏读数打开详情浮层；右键或按住 Control 点按，菜单提供「打开」「设置」「退出」。主窗口右上角、浮层左下角的齿轮都会打开同一个设置窗口。
+[硬件解码测试](Tests/HardwareMetricsTests.m)和[监控逻辑测试](Tests/MonitorLogicTests.swift)的文件开头列有独立运行命令。维护者请参阅[分支与发布](CONTRIBUTING.md)。
 
-| 设置分类 | 可调整内容 |
-|---|---|
-| 常规 | 登录时自动启动、界面语言、外观 |
-| 菜单栏 | 是否显示菜单栏读数，以及五项指标各自的开关 |
-| 告警 | 四项指标的阈值、提醒颜色与开关 |
-| 关于 | 版本、隐私说明与社区入口 |
-| 支持 | 自愿的一次性打赏（App Store 内购） |
+## 社区与许可证
 
-## 项目结构
+欢迎提交 [Issue](https://github.com/shizendg/JivaWatch/issues)，或加入与 Nova Retro 共用的 [Discord](https://discord.gg/mHXajXZzaM) 和 QQ 群 153194510。
 
-| 路径 | 内容 |
-|---|---|
-| `JivaWatch.xcodeproj` | Mac 应用：AppKit 管理窗口、菜单栏与 Dock，SwiftUI 绘制界面 |
-| `App/` | Mac 应用源码与资源，九种语言的文案在 `App/Resources/<语言>.lproj/` |
-| `SystemMetrics.*`、`NetworkMetrics.*` | Mac 版的系统指标与网卡计数查询 |
-| `MetricsProbe.xcodeproj` | 命令行验证程序：连续采样六次并输出原始计数和计算值 |
-
-修改界面文案时，九种语言需同步维护。在 Xcode 中运行 `JivaWatch` 方案会加载根目录的 `JivaWatch.storekit`，用本地测试商品演示打赏流程。
-
-## 社区
-
-机娃监控与 Nova Retro 共用社区，欢迎反馈问题和建议：
-
-- [Discord](https://discord.gg/mHXajXZzaM)
-- QQ 群 153194510
-- 也可以直接在本仓库提交 Issue
-
-参与开发前请先读 [分支与发布](CONTRIBUTING.md)。
-
-## 许可证
-
-本项目以 [Apache License 2.0](LICENSE) 授权，没有第三方依赖。
+项目采用 [Apache License 2.0](LICENSE)，无第三方依赖。

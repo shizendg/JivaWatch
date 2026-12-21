@@ -2,84 +2,72 @@
 
 English · [简体中文](README.md)
 
-JivaWatch shows CPU, memory and disk usage, thermal state, and upload and download speeds in your Mac’s menu bar.
+JivaWatch puts eight readings in your Mac’s menu bar. Track CPU and GPU usage, memory and startup disk usage, upload and download speeds, CPU and GPU temperatures, and fan speed.
 
-![JivaWatch main window](assets/screenshots/mac-main.png)
-
-## Features
-
-- **Menu bar readings**: Show any of the five metrics, each with its value on top and a short label below; network speed is split into upload and download.
-- **Details and trend**: Click the menu bar item for all readings and the last 60 seconds of network traffic — orange for upload, green for download.
-- **Alert colors**: Set a threshold and color for CPU, memory, disk, and thermal state; the menu bar reading changes color when a threshold is reached.
-- **Runs in the background**: Sampling continues after the main window is closed. Optionally start at login without opening a window.
-- **Network changes and sleep**: Speeds show "—" while offline or switching interfaces and resume automatically; sampling pauses during sleep and the chart leaves an honest gap.
-- **Appearance and languages**: Light, dark, or automatic. Available in English, 简体中文, 繁體中文, 日本語, 한국어, Español, Português (Brasil), Français, and Deutsch.
-
-The screenshots show the Simplified Chinese interface.
-
-![Alert settings](assets/screenshots/mac-alerts.png)
+![JivaWatch main window in Simplified Chinese](assets/screenshots/mac-main.png)
 
 ## Download and install
 
-Requires **macOS 13 or later**.
+Requires **macOS 13 or later**. JivaWatch is distributed exclusively through GitHub Releases.
 
-[Download JivaWatch v0.1.1 (ZIP)](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.1/JivaWatch-0.1.1-macOS.zip.sha256) · [Release notes](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.1) · [All releases](https://github.com/shizendg/JivaWatch/releases)
+[Download v0.1.2 (build 3, ZIP)](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.2/JivaWatch-0.1.2-macOS.zip.sha256) · [Release notes](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.2) · [All releases](https://github.com/shizendg/JivaWatch/releases)
 
-Unzip the download and drag `JivaWatch.app` into Applications. The app is signed with Developer ID and notarized by Apple.
+Unzip the download and drag `JivaWatch.app` into Applications. To verify the download, save both files in the same directory and run `shasum -a 256 -c JivaWatch-0.1.2-macOS.zip.sha256` there.
 
-A Mac App Store release is in preparation. The GitHub download omits the Support page for tips. All other features are the same.
+## Reading the monitor
 
-## Privacy
+A fresh install shows all eight readings with network speeds on the right. Click the menu bar item for details. Right-click or Control-click to open the main window, open Settings, or quit. Sampling continues when you close the window. Starting at login keeps the window closed.
 
-- All readings are sampled locally. Nothing is uploaded, tracked, or collected.
-- The Mac app runs in the App Sandbox and does not request network access.
-- Display preferences are stored on your computer; the network trend lives only in memory and is cleared when you quit.
+- **Network speed** comes from the active Wi-Fi or Ethernet interface. The main window and details popover show the last 60 seconds at the top. The solid orange line shows uploads and the dashed green line shows downloads. Gaps mark interruptions such as a lost connection, an interface change, or sleep.
+- **GPU usage** shows the highest utilization reported by any GPU. **CPU and GPU temperatures** each show the highest valid reading from the sensors JivaWatch recognizes, in °C.
+- **Fans** are listed individually. The menu bar shows the highest available RPM. A stopped fan reads 0 RPM. The app shows “No fans” when it detects a fanless Mac. Missing readings appear as “—” and never trigger alerts.
+- **Color alerts** are available for all seven readings other than network speed. They start off disabled. Set a threshold and color for each reading. The color changes when the displayed value reaches the threshold. On Macs with multiple fans, only fans that reach the threshold are highlighted.
 
-## Build from source
+![Alert settings in Simplified Chinese](assets/screenshots/mac-alerts.png)
 
-Requires Xcode 26 or later (Liquid Glass uses the macOS 26 SDK). Open `JivaWatch.xcodeproj` and run the `JivaWatch` scheme, or build from the command line:
+## Settings
+
+The gear in the main window and the one in the popover open the same Settings window.
+
+Upgrading preserves your menu bar selections. If you selected thermal state, both CPU and GPU temperatures will appear. The old thermal threshold does not carry over. You can add GPU usage and fan speed in Menu Bar settings.
+
+| Section | Options |
+|---|---|
+| General | Start at login, interface language, and light, dark, or automatic appearance |
+| Menu Bar | Show or hide the menu bar item and choose individual readings. Leave the item on and deselect all readings to show just the icon |
+| Alerts | Enable each rule and choose its threshold and color |
+| About | Version, local data handling, GitHub Releases, and community links |
+
+Switch instantly between English, 简体中文, 繁體中文, 日本語, Español, Português (Brasil), 한국어, Français, and Deutsch.
+
+## Privacy and hardware compatibility
+
+JivaWatch processes readings on your Mac and requests no network access. Preferences stay on your Mac. Network history lives in memory and clears when you quit.
+
+The app and probe both use App Sandbox and Hardened Runtime. The only temporary IOKit exception is for `AppleSMCClient`. JivaWatch reads temperatures and fan speeds without changing fan settings. GPU statistics and sensors rely on undocumented interfaces, so availability varies by Mac model and macOS version. Other readings continue to work if one is unavailable.
+
+## Build and test
+
+With Xcode 26 or later, run these commands from the repository root. Local builds use ad hoc signing.
 
 ```bash
-xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release -derivedDataPath .build build
+xcodebuild -project JivaWatch.xcodeproj -scheme JivaWatch -configuration Release -derivedDataPath .build/app build
+open .build/app/Build/Products/Release/JivaWatch.app
 ```
 
-The app is written to `.build/Build/Products/Release/JivaWatch.app`. The project uses ad hoc signing, so it runs locally without a developer account.
+To check which readings your Mac provides, run the probe. It shares the app’s sampling code and sandbox entitlements.
 
-Maintainers build the Releases download with `scripts/release-mac.sh <Team ID>`. Xcode must be signed in to a paid developer account on that team; the script signs, notarizes, and verifies the app, then writes the zip and its SHA-256.
+```bash
+xcodebuild -project MetricsProbe.xcodeproj -scheme MetricsProbe -configuration Release -derivedDataPath .build/probe build
+.build/probe/Build/Products/Release/MetricsProbe.app/Contents/MacOS/MetricsProbe
+```
 
-## Usage
+The probe prints six lines of JSON, one per second. CPU usage and network speeds need two samples, so the first line leaves them empty. Exit code 2 means some checks were inconclusive. See standard error for details.
 
-Left-click the menu bar reading to open the details popover. Right-click or Control-click it for **Open**, **Settings**, and **Quit**. The gear in the main window and the popover both open the same Settings window.
+The [hardware decoding tests](Tests/HardwareMetricsTests.m) and [monitor logic tests](Tests/MonitorLogicTests.swift) include standalone commands at the top of each file. Maintainers can find the release workflow in [Branches and releases](CONTRIBUTING.md#branches-and-releases).
 
-| Settings | What you can change |
-|---|---|
-| General | Start at login, interface language, appearance |
-| Menu Bar | Whether to show the menu bar item, and each of the five metrics |
-| Alerts | Threshold, alert color, and on/off for four metrics |
-| About | Version, privacy note, and community links |
-| Support | Optional one-time tips (App Store in-app purchase) |
+## Community and license
 
-## Project layout
+[Open an issue](https://github.com/shizendg/JivaWatch/issues) or join the [Discord server](https://discord.gg/mHXajXZzaM) or QQ group 153194510 that JivaWatch shares with Nova Retro.
 
-| Path | Contents |
-|---|---|
-| `JivaWatch.xcodeproj` | Mac app: AppKit for windows, menu bar, and Dock; SwiftUI for the interface |
-| `App/` | Mac app source and resources; strings for all nine languages in `App/Resources/<language>.lproj/` |
-| `SystemMetrics.*`, `NetworkMetrics.*` | System metric and network counter queries for the Mac app |
-| `MetricsProbe.xcodeproj` | Command-line probe that samples six times and prints raw counters and computed values |
-
-Keep all nine languages in sync when changing interface text. Running the `JivaWatch` scheme in Xcode loads `JivaWatch.storekit` from the repository root, so the tip flow can be tried with local test products.
-
-## Community
-
-JivaWatch shares its community with Nova Retro. Feedback and ideas are welcome:
-
-- [Discord](https://discord.gg/mHXajXZzaM)
-- QQ group 153194510
-- Or open an issue in this repository
-
-Before contributing, read [Branches and releases](CONTRIBUTING.md#branches-and-releases).
-
-## License
-
-JivaWatch is licensed under the [Apache License 2.0](LICENSE) and has no third-party dependencies.
+JivaWatch uses the [Apache License 2.0](LICENSE) and has no third-party dependencies.

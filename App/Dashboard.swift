@@ -5,11 +5,6 @@ import SwiftUI
 
 // 菜单栏与详情均用同一套单位，避免瞬时速率跨越单位边界时两处读数互相矛盾。
 enum MonitorFormat {
-    static func percent(_ value: Double?) -> String {
-        guard let value, value.isFinite, (0...100).contains(value) else { return "—" }
-        return "\(Int(value.rounded()))%"
-    }
-
     static func speed(_ bytesPerSecond: Double?) -> String {
         let parts = rateComponents(bytesPerSecond)
         return parts.unit.isEmpty ? parts.number : "\(parts.number) \(parts.unit)"
@@ -31,18 +26,13 @@ enum MonitorFormat {
     }
 
     // 内存沿用物理页的二进制口径，启动盘与访达一致使用十进制容量。
-    fileprivate static func memoryDetail(used: UInt64?, total: UInt64?) -> String {
-        guard let used, let total, total > 0, used <= total else { return L10n.string("memory.unavailable") }
-        let gibibyte = 1_073_741_824.0
-        let usedText = (Double(used) / gibibyte).formatted(.number.precision(.fractionLength(1)).locale(L10n.locale))
-        let totalText = (Double(total) / gibibyte).formatted(.number.precision(.fractionLength(0...1)).locale(L10n.locale))
-        return L10n.format("memory.used", usedText, "\(totalText) \(L10n.string("unit.gib"))")
-    }
-
-    fileprivate static func diskCapacity(_ bytes: UInt64?) -> String {
-        guard let bytes else { return "—" }
-        let number = (Double(bytes) / 1_000_000_000).formatted(.number.precision(.fractionLength(0...1)).locale(L10n.locale))
-        return "\(number) \(L10n.string("unit.gb"))"
+    fileprivate static func capacityDetail(used: UInt64?, total: UInt64?, memory: Bool) -> String {
+        guard let used, let total, total > 0, used <= total else { return L10n.string("metric.unavailable") }
+        let divisor = memory ? 1_073_741_824.0 : 1_000_000_000.0
+        let unit = L10n.string(memory ? "unit.gib" : "unit.gb")
+        let usedText = (Double(used) / divisor).formatted(.number.precision(.fractionLength(1)).locale(L10n.locale))
+        let totalText = (Double(total) / divisor).formatted(.number.precision(.fractionLength(0...1)).locale(L10n.locale))
+        return L10n.format("capacity.used", usedText, "\(totalText) \(unit)")
     }
 }
 
@@ -71,11 +61,8 @@ enum MonitorPalette {
 
 // 分类是设置窗口内部的状态，稳定标识让侧栏在编辑偏好时保持当前选择。
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case general, menu, alerts, about, support
+    case general, menu, alerts, about
     var id: Self { self }
-
-    /// 下载版没有内购，侧栏不列「支持」。
-    static var visible: [Self] { allCases.filter { $0 != .support || Distribution.offersTips } }
 
     var title: String {
         switch self {
@@ -83,12 +70,8 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .menu: return L10n.string("category.menu")
         case .alerts: return L10n.string("category.alerts")
         case .about: return L10n.string("category.about")
-        case .support: return L10n.string("category.support")
         }
     }
-
-    // 侧栏用短名，右栏标题与 Nova 一样把「支持」写全为「支持机娃监控」。
-    var heading: String { self == .support ? L10n.string("support.title") : title }
 
     var symbol: String {
         switch self {
@@ -96,7 +79,6 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .menu: return "menubar.rectangle"
         case .alerts: return "waveform.path.ecg"
         case .about: return "info.circle"
-        case .support: return "heart"
         }
     }
 }
@@ -217,7 +199,7 @@ struct DashboardView: View {
     // 只有主窗口的页脚随正文滚动，浮层的可用图高已扣除独立底栏的占位。
     private var home: some View {
         GeometryReader { viewport in
-            // 标题、两排卡片和页脚取其自然高度，其余空间交给趋势图；到达最小图高后才需滚动。
+            // 标题、三排双列卡片、风扇和页脚取其自然高度，其余空间交给趋势图；到达最小图高后才需滚动。
             let inset: CGFloat = isPopover ? 15 : 18
             let chartHeight = fixedHomeHeight.map { max(48, viewport.size.height - $0) } ?? 72
             ScrollView {
@@ -267,7 +249,7 @@ struct SettingsView: View {
             List(selection: Binding<SettingsCategory?>(get: { category }, set: {
                 if let selected = $0 { category = selected }
             })) {
-                ForEach(SettingsCategory.visible) { item in
+                ForEach(SettingsCategory.allCases) { item in
                     Label(item.title, systemImage: item.symbol)
                         .lineLimit(1)
                         .tag(item)
@@ -291,14 +273,13 @@ struct SettingsView: View {
             // 每个分类从顶部开始；输入框或调色器展开时只滚动右栏，左边仍可切换分类。
             ScrollView {
                 VStack(alignment: .leading, spacing: 13) {
-                    Text(category.heading).font(.system(size: 17, weight: .semibold))
+                    Text(category.title).font(.system(size: 17, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
                     switch category {
                     case .general: generalSettings
                     case .menu: menuSettings
                     case .alerts: alertSettings
                     case .about: AboutSettings()
-                    case .support: SupportSettings()
                     }
                 }
                 .padding(17)
@@ -311,14 +292,13 @@ struct SettingsView: View {
         .onChange(of: category) { _ in editingColor = nil }
     }
 
-    // 按当前语言最长的分类名放宽侧栏，避免「Unterstützen」「Barre des menus」被截断；中日韩仍为 132 点。
-    // 64 点为图标、图文间距与列表行的左右内边距，在 macOS 26 的侧栏样式下实测得出。
+    // 选中行会加粗，按当前语言最宽的粗体标题和原生侧栏图标、内边距预留空间。
     private var sidebarWidth: CGFloat {
-        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let widest = SettingsCategory.visible
+        let font = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
+        let widest = SettingsCategory.allCases
             .map { ($0.title as NSString).size(withAttributes: [.font: font]).width }
             .max() ?? 0
-        return max(132, ceil(widest) + 64)
+        return max(132, ceil(widest) + 76)
     }
 
     // 系统登录授权可在其他应用中更改，直接显示服务状态并在开关旁提供授权入口。
@@ -390,7 +370,7 @@ struct SettingsView: View {
 
     // 总开关与指标选择分别保存，隐藏整个状态项时也可以在窗口预先配置下一次展示。
     private var menuSettings: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 8) {
             preferenceToggle(L10n.string("menu.show_in_menu_bar"), isOn: $settings.menuVisible)
             Text(L10n.string("menu.choose"))
                 .foregroundStyle(MonitorPalette.secondary)
@@ -409,10 +389,11 @@ struct SettingsView: View {
                     }
                     .accessibilityLabel(info.name)
                     .accessibilityHint(info.detail)
+                    .accessibilityIdentifier("menu-metric-" + metric.rawValue)
                     .toggleStyle(.switch)
                     .controlSize(.small)
                     .padding(.horizontal, 12)
-                    .frame(minHeight: 39)
+                    .frame(minHeight: 38)
                 }
             }
             .modifier(CardSurface(fill: MonitorPalette.card))
@@ -437,10 +418,10 @@ struct SettingsView: View {
                 .font(.caption).foregroundStyle(MonitorPalette.secondary)
                 .accessibilityHidden(true)
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                ForEach([MenuMetric.cpu, .memory, .disk, .thermal]) { metric in
+                ForEach(MenuMetric.alertMetrics) { metric in
                     Divider().overlay(MonitorPalette.rule)
                     AlertRuleRow(settings: settings, metric: metric,
-                                 name: metric == .thermal ? L10n.string("alerts.thermal_short") : metric.dashboardInfo.name,
+                                 name: metric.dashboardInfo.name,
                                  editingColor: $editingColor)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                 }
@@ -451,15 +432,15 @@ struct SettingsView: View {
 }
 
 // 设置列表和主页卡片沿用相同的指标名称，避免同一项在两种视图里出现不同的含义。
-private extension MenuMetric {
+extension MenuMetric {
     var dashboardInfo: (name: String, detail: String) {
+        let detailKey: String
         switch self {
-        case .cpu: return (L10n.string("metric.cpu"), L10n.string("metric.cpu_detail"))
-        case .memory: return (L10n.string("metric.memory"), L10n.string("metric.memory_detail"))
-        case .network: return (L10n.string("metric.network"), L10n.string("metric.network_detail"))
-        case .disk: return (L10n.string("metric.disk"), L10n.string("metric.disk_detail"))
-        case .thermal: return (L10n.string("metric.thermal"), L10n.string("metric.thermal_detail"))
+        case .cpu, .gpu: detailKey = "metric.cpu_detail"
+        case .cpuTemperature, .gpuTemperature: detailKey = "metric.temperature_detail"
+        case .memory, .disk, .fan, .network: detailKey = "metric." + rawValue + "_detail"
         }
+        return (L10n.string("metric." + rawValue), L10n.string(detailKey))
     }
 }
 
@@ -507,55 +488,51 @@ extension DashboardView {
 
     private var metricCards: some View {
         let sample = metrics.snapshot
-        // 磁盘主值显示剩余容量，命中时补上已用百分比，用户能直接核对触发原因。
-        let diskTotal = MonitorFormat.diskCapacity(sample.diskTotal)
-        let diskDetail = settings.isHigh(.disk, snapshot: sample)
-            ? L10n.format("disk.available_used_total", MonitorFormat.percent(sample.usagePercent(for: .disk)), diskTotal)
-            : L10n.format("disk.available_total", diskTotal)
-        // 两行共用等宽的弹性列，长容量说明可以折行，不能把同列的另一张卡片挤窄。
         let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8, alignment: .topLeading), count: 2)
-        return LazyVGrid(columns: columns, spacing: 8) {
-            metricCard(.cpu, icon: "cpu", value: MonitorFormat.percent(sample.usagePercent(for: .cpu)),
-                       detail: L10n.string("metric.cpu_detail"), gauge: sample.cpu)
-            metricCard(.memory, icon: "memorychip", value: MonitorFormat.percent(sample.usagePercent(for: .memory)),
-                       detail: MonitorFormat.memoryDetail(used: sample.memoryUsed, total: sample.memoryTotal))
-            metricCard(.disk, icon: "internaldrive", value: MonitorFormat.diskCapacity(sample.diskAvailable),
-                       detail: diskDetail)
-            metricCard(.thermal, icon: "thermometer.medium", value: sample.thermal.title, detail: thermalDetail(sample.thermal))
+        return VStack(spacing: 8) {
+            LazyVGrid(columns: columns, spacing: 8) {
+                metricCard(.cpu, icon: "cpu", gauge: sample.reading(for: .cpu))
+                metricCard(.gpu, icon: "display", gauge: sample.reading(for: .gpu))
+                metricCard(.memory, icon: "memorychip", detail: MonitorFormat.capacityDetail(
+                    used: sample.memoryUsed, total: sample.memoryTotal, memory: true))
+                metricCard(.disk, icon: "internaldrive", detail: MonitorFormat.capacityDetail(
+                    used: sample.diskUsed, total: sample.diskTotal, memory: false))
+                metricCard(.cpuTemperature, icon: "thermometer.medium")
+                metricCard(.gpuTemperature, icon: "thermometer.medium")
+            }
+            fanCard
         }
     }
 
-    private func thermalDetail(_ state: ThermalReading) -> String {
-        switch state.level {
-        case .nominal: return L10n.string("thermal.detail_nominal")
-        case .fair: return L10n.string("thermal.detail_fair")
-        case .serious: return L10n.string("thermal.detail_serious")
-        case .critical: return L10n.string("thermal.detail_critical")
-        case nil: return L10n.string("thermal.detail_unknown")
+    // 告警补充文字提示，避免仅依靠颜色传达阈值状态。
+    private func metricHeading(_ metric: MenuMetric, icon: String, warning: Bool) -> some View {
+        HStack(spacing: 5) {
+            Text(metric.dashboardInfo.name).font(.system(size: 12, weight: .semibold))
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            if warning {
+                Text(L10n.string(metric.unit == "%" ? "card.high_load" : "card.threshold_reached"))
+                    .font(.caption2).foregroundStyle(MonitorPalette.secondary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(MonitorPalette.secondary)
+                .frame(width: 21, height: 18)
+                .background(MonitorPalette.rule, in: RoundedRectangle(cornerRadius: 4))
+                .accessibilityHidden(true)
         }
     }
 
     // 同一指标的名称、数值与单位合并为一个朗读元素，装饰图标不会打断读数。
-    private func metricCard(_ metric: MenuMetric, icon: String, value: String, detail: String,
-                            gauge: Double? = nil) -> some View {
-        let warning = settings.isHigh(metric, snapshot: metrics.snapshot)
+    private func metricCard(_ metric: MenuMetric, icon: String, detail: String? = nil, gauge: Double? = nil) -> some View {
+        let sample = metrics.snapshot
+        let warning = settings.isHigh(metric, snapshot: sample)
         let highlight = Color(nsColor: settings.color(for: metric))
+        let subtitle = sample.reading(for: metric) == nil ? L10n.string("metric.unavailable") : (detail ?? metric.dashboardInfo.detail)
         return VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 5) {
-                Text(metric.dashboardInfo.name).font(.system(size: 12, weight: .semibold))
-                if warning {
-                    Text(L10n.string(metric == .thermal ? "card.threshold_reached" : "card.high_load"))
-                        .font(.caption2).foregroundStyle(MonitorPalette.secondary)
-                }
-                Spacer()
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(MonitorPalette.secondary)
-                    .frame(width: 21, height: 18)
-                    .background(MonitorPalette.rule, in: RoundedRectangle(cornerRadius: 4))
-                    .accessibilityHidden(true)
-            }
-            Text(value)
+            metricHeading(metric, icon: icon, warning: warning)
+            Text(sample.readout(for: metric))
                 .font(.system(size: 21, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(warning ? highlight : Color.primary)
@@ -564,16 +541,14 @@ extension DashboardView {
                     ProgressView(value: gauge, total: 100)
                         .progressViewStyle(.linear)
                         .tint(warning ? highlight : Color.accentColor)
-                        // 进度条只占一行说明文字的高度，首次 CPU 差分就绪时两列卡片不会错位。
                         .controlSize(.small)
                         .frame(width: 38, height: 8)
                         .accessibilityHidden(true)
                 }
-                Text(detail).font(.caption).foregroundStyle(MonitorPalette.secondary)
-                    .lineLimit(2)
+                Text(subtitle).font(.caption).foregroundStyle(MonitorPalette.secondary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .lineLimit(1)
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -581,60 +556,59 @@ extension DashboardView {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("dashboard-card-" + metric.rawValue)
     }
+
+    // 整张卡占满一行，每个物理位置保留自己的读数。缺测时不借用相邻风扇的颜色和转速。
+    private var fanCard: some View {
+        let sample = metrics.snapshot
+        let warning = settings.isHigh(.fan, snapshot: sample)
+        let highlight = Color(nsColor: settings.color(for: .fan))
+        return VStack(alignment: .leading, spacing: 4) {
+            metricHeading(.fan, icon: "fanblades", warning: warning)
+            if let fans = sample.fanRPMs, !fans.isEmpty {
+                let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: min(fans.count, 2))
+                LazyVGrid(columns: columns, spacing: 8) {
+                    ForEach(fans.indices, id: \.self) { index in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L10n.format("fan.name", index + 1))
+                                .font(.caption).foregroundStyle(MonitorPalette.secondary)
+                            if let rpm = sample.fanSpeed(at: index) {
+                                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                    Text(verbatim: String(rpm))
+                                        .font(.system(size: 21, weight: .semibold)).monospacedDigit()
+                                    Text(verbatim: "RPM").font(.caption)
+                                }
+                                .foregroundStyle(settings.isHigh(.fan, displayedValue: rpm) ? highlight : Color.primary)
+                            } else {
+                                Text(verbatim: "—").font(.system(size: 21, weight: .semibold))
+                                    .foregroundStyle(MonitorPalette.secondary)
+                                    .accessibilityLabel(L10n.string("metric.unavailable"))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("fan-" + String(index + 1))
+                    }
+                }
+            } else {
+                Text(L10n.string(sample.fanRPMs == nil ? "metric.unavailable" : "fan.none"))
+                    .font(.caption).foregroundStyle(MonitorPalette.secondary)
+                Text(verbatim: "—").font(.system(size: 21, weight: .semibold)).accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .modifier(CardSurface(fill: MonitorPalette.card))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dashboard-card-fan")
+    }
 }
 
-// 表头与行共用列宽，窗口收窄时只收缩指标名的空白，不会错开数字框、热状态菜单或末列开关。
+// 表头与各行使用相同列宽，为五位转速和完整单位留出空间。
 private enum AlertColumns {
-    static let threshold: CGFloat = 80
+    static let threshold: CGFloat = 96
     static let color: CGFloat = 50
     static let toggle: CGFloat = 32
-}
-
-// 原生弹出按钮接受整列宽度，短等级名称也能拥有与百分比输入框对齐的可见边界和点击区。
-private struct ThermalThresholdMenu: NSViewRepresentable {
-    @Binding var selection: Int
-
-    func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
-
-    func makeNSView(context: Context) -> NSPopUpButton {
-        let button = NSPopUpButton(frame: .zero, pullsDown: false)
-        button.controlSize = .small
-        button.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
-        button.addItems(withTitles: ThermalLevel.allCases.map(\.title))
-        button.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        button.setAccessibilityIdentifier("threshold-thermal")
-        button.target = context.coordinator
-        button.action = #selector(Coordinator.choose(_:))
-        return button
-    }
-
-    // 宽度服从表格单元格，高度沿用系统小型控件，避免仅给文字外层留白而按钮本身仍缩窄。
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSPopUpButton, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? AlertColumns.threshold, height: nsView.intrinsicContentSize.height)
-    }
-
-    func updateNSView(_ button: NSPopUpButton, context: Context) {
-        context.coordinator.selection = $selection
-        button.isEnabled = context.environment.isEnabled
-        // 语言切换只换标题，保留菜单项的顺序与选中序号。
-        for (item, level) in zip(button.itemArray, ThermalLevel.allCases) where item.title != level.title {
-            item.title = level.title
-        }
-        button.setAccessibilityLabel(L10n.string("alerts.thermal_threshold_a11y"))
-        if button.indexOfSelectedItem != selection { button.selectItem(at: selection) }
-    }
-
-    // 保留系统菜单的键盘与 VoiceOver 行为，用户选择后直接更新状态项与主页共用的阈值。
-    @MainActor
-    final class Coordinator: NSObject {
-        var selection: Binding<Int>
-        init(selection: Binding<Int>) { self.selection = selection }
-
-        @objc func choose(_ sender: NSPopUpButton) {
-            guard sender.isEnabled, sender.indexOfSelectedItem >= 0 else { return }
-            selection.wrappedValue = sender.indexOfSelectedItem
-        }
-    }
 }
 
 // 阈值与颜色都引用该行自己的指标，编辑时只有该指标的提醒规则会更新。
@@ -654,34 +628,22 @@ private struct AlertRuleRow: View {
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 Text(name).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
-                if metric == .thermal {
-                    ThermalThresholdMenu(selection: Binding(
-                        get: { settings.threshold(for: metric) },
-                        set: { settings.setThreshold($0, for: metric) }
-                    ))
-                    .frame(width: AlertColumns.threshold)
-                    .disabled(!enabled)
-                } else {
+                HStack(spacing: 4) {
                     TextField(L10n.format("alerts.threshold_placeholder", name), text: Binding(get: {
                         draft ?? String(settings.threshold(for: metric))
                     }, set: { text in
                         draft = text
-                        if let percent = validPercent(text) { settings.setThreshold(percent, for: metric) }
+                        if let value = metric.parseThreshold(text) { settings.setThreshold(value, for: metric) }
                     }))
                     .focused($focused)
                     .onSubmit { draft = nil }
-                    .accessibilityLabel(L10n.format("alerts.threshold_a11y", name))
+                    .accessibilityLabel(L10n.format("alerts.threshold_a11y", name, metric.unit))
                     .accessibilityIdentifier("threshold-\(metric.rawValue)")
-                    .frame(width: AlertColumns.threshold)
-                    // 有效百分比最多三位，后缀放在框内可和等级选择框对齐，长草稿编辑时让出文字空间。
-                    .overlay(alignment: .trailing) {
-                        if (draft?.count ?? 0) <= 3 {
-                            Text("%").foregroundStyle(MonitorPalette.secondary).padding(.trailing, 6)
-                                .allowsHitTesting(false).accessibilityHidden(true)
-                        }
-                    }
                     .disabled(!enabled)
+                    Text(verbatim: metric.unit).foregroundStyle(MonitorPalette.secondary)
+                        .frame(width: 30, alignment: .leading).accessibilityHidden(true)
                 }
+                .frame(width: AlertColumns.threshold)
                 Button {
                     editingColor = editingColor == metric ? nil : metric
                 } label: {
@@ -707,8 +669,9 @@ private struct AlertRuleRow: View {
                 .frame(width: AlertColumns.toggle)
             }
             .controlSize(.small)
-            if enabled, let draft, validPercent(draft) == nil {
-                Text(L10n.string("alerts.invalid_percent")).font(.caption).foregroundStyle(MonitorPalette.warning)
+            if enabled, let draft, metric.parseThreshold(draft) == nil, let range = metric.thresholdRange {
+                Text(L10n.format("alerts.invalid_threshold", String(range.upperBound)))
+                    .font(.caption).foregroundStyle(MonitorPalette.warning)
             }
             if enabled && editingColor == metric {
                 // 调色控件在该行下方展开，让用户挑选颜色时仍能看见对应的指标与阈值。
@@ -726,15 +689,8 @@ private struct AlertRuleRow: View {
         }
         .onChange(of: settings.threshold(for: metric)) { value in
             // 已有设置变化时显示最新数字；自己正在键入同一个数值时保留光标位置。
-            if let draft, validPercent(draft) != value { self.draft = nil }
+            if let draft, metric.parseThreshold(draft) != value { self.draft = nil }
         }
-    }
-
-    // 百分比只接收整数，越界或尚未输入完整时保留此前有效设置。
-    private func validPercent(_ text: String) -> Int? {
-        guard !text.isEmpty, text.allSatisfy(\.isNumber), let value = Int(text),
-              (1...100).contains(value) else { return nil }
-        return value
     }
 }
 

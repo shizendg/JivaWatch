@@ -2,6 +2,7 @@
 SDKROOT = macosx
 MACOSX_DEPLOYMENT_TARGET = 13.0
 CLANG_ENABLE_OBJC_ARC = YES
+ALWAYS_SEARCH_USER_PATHS = NO
 
 // 探针标识仅用于本机验证，使用本机签名即可核对最终程序的沙盒权限。
 PRODUCT_NAME = MetricsProbe

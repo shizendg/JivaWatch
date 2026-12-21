@@ -119,8 +119,6 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
         NotificationCenter.default.addObserver(
             self, selector: #selector(systemLocaleChanged), name: NSLocale.currentLocaleDidChangeNotification, object: nil
         )
-        // 交易监听挂在应用委托上，与窗口生命周期无关；Ask to Buy 的事后批准在后台也能记账。
-        if Distribution.offersTips { SupportTransactionObserver.start() }
         appearanceChanges = settings.$appearance.removeDuplicates().sink { [weak self] choice in
             self?.mainWindow?.appearance = choice.appKitAppearance
             self?.settingsWindow?.appearance = choice.appKitAppearance
@@ -216,7 +214,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             let home = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
                 self?.openSettings()
             }
-            let window = MonitorWindow(title: L10n.string("app.name"), contentSize: NSSize(width: 590, height: 406),
+            let window = MonitorWindow(title: L10n.string("app.name"), contentSize: NSSize(width: 590, height: 580),
                                        minimum: NSSize(width: 500, height: 355),
                                        appearance: settings.appearance.appKitAppearance, content: home)
             installSettingsButton(in: window)
@@ -230,8 +228,8 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     @objc private func openSettings() {
         status?.closePopover()
         if settingsWindow == nil {
-            let window = MonitorSettingsWindow(title: L10n.string("window.settings"), contentSize: NSSize(width: 560, height: 360),
-                                               minimum: NSSize(width: 480, height: 285),
+            let window = MonitorSettingsWindow(title: L10n.string("window.settings"), contentSize: NSSize(width: 600, height: 500),
+                                               minimum: NSSize(width: 540, height: 285),
                                                appearance: settings.appearance.appKitAppearance,
                                                content: SettingsView(settings: settings))
             window.delegate = self
