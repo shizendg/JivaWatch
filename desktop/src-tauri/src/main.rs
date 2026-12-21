@@ -25,6 +25,8 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
+#[cfg(target_os = "windows")]
+use tray_icon::windows::{Badge, Palette};
 
 /// 托盘里所有指标都关闭时保留的应用图标，与 Mac 版菜单栏一致。
 const APP_TRAY_ID: &str = "tray-app";
@@ -54,6 +56,7 @@ struct Settings {
 struct PopoverBlur(Mutex<Option<Instant>>);
 
 /// 同一图标换指标时，即使读数和底色相同，也必须重画简称。
+#[cfg(not(target_os = "windows"))]
 type Badge = (tray_icon::Reading, [u8; 3], &'static str);
 struct TrayBadge(Mutex<HashMap<&'static str, Badge>>);
 
@@ -523,6 +526,8 @@ fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
     // Windows 按屏幕位置分配指标，其他平台保持图标与原始指标的一一对应。
     #[cfg(target_os = "windows")]
     let assignments = ids.into_iter().zip(wanted_trays(&prefs));
+    #[cfg(target_os = "windows")]
+    let palette = Palette::taskbar();
     #[cfg(not(target_os = "windows"))]
     let assignments = ids.into_iter().map(|id| (id, id));
     for (id, metric_id) in assignments {
@@ -533,8 +538,13 @@ fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
         let Some(item) = TrayItem::DISPLAY_ORDER.into_iter().find(|item| item.id() == metric_id) else {
             continue;
         };
-        let (reading, caption, alert) = tray_reading(item, &prefs, snapshot);
-        let badge = (reading, alert.unwrap_or(tray_icon::NEUTRAL), caption);
+        #[cfg(target_os = "windows")]
+        let badge = Badge::new(item, &prefs, snapshot, palette);
+        #[cfg(not(target_os = "windows"))]
+        let badge = {
+            let (reading, caption, alert) = tray_reading(item, &prefs, snapshot);
+            (reading, alert.unwrap_or(tray_icon::NEUTRAL), caption)
+        };
         let state = app.state::<TrayBadge>();
         let Ok(mut drawn) = state.0.lock() else {
             return;
@@ -542,7 +552,10 @@ fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
         if drawn.get(id) == Some(&badge) {
             continue;
         }
-        let pixels = tray_icon::render(&badge.0, caption, badge.1, TRAY_ICON_SIZE);
+        #[cfg(target_os = "windows")]
+        let pixels = badge.render();
+        #[cfg(not(target_os = "windows"))]
+        let pixels = tray_icon::render(&badge.0, badge.2, badge.1, TRAY_ICON_SIZE);
         if tray
             .set_icon(Some(Image::new_owned(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE)))
             .is_ok()
@@ -592,13 +605,18 @@ fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<tauri::tray::T
     let item = TrayItem::DISPLAY_ORDER.into_iter().find(|item| item.id() == id);
     if let Some(item) = item {
         // 第一次采样之前先画占位读数，托盘里不会出现空白图标。
-        let (_, caption, _) = tray_reading(item, &current_prefs(app), &Snapshot::default());
-        let pixels = tray_icon::render(
-            &tray_icon::Reading::Text("--".into()),
-            caption,
-            tray_icon::NEUTRAL,
-            TRAY_ICON_SIZE,
-        );
+        #[cfg(target_os = "windows")]
+        let pixels = Badge::new(item, &current_prefs(app), &Snapshot::default(), Palette::taskbar()).render();
+        #[cfg(not(target_os = "windows"))]
+        let pixels = {
+            let (_, caption, _) = tray_reading(item, &current_prefs(app), &Snapshot::default());
+            tray_icon::render(
+                &tray_icon::Reading::Text("--".into()),
+                caption,
+                tray_icon::NEUTRAL,
+                TRAY_ICON_SIZE,
+            )
+        };
         builder = builder.icon(Image::new_owned(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE));
     } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
