@@ -2,7 +2,7 @@
 
 English · [简体中文](README.md)
 
-See your computer's CPU, memory, disk, upload and download speed, and thermal state at a glance — in the menu bar and in a small window. The Mac version is a native app. Development of the Windows and Linux versions is paused; their sampling core and interface are done.
+See CPU, memory, disk usage and network speeds in the menu bar or system tray. The Mac app also shows thermal state. Windows is available as a portable ZIP. Linux testing is in progress.
 
 ![JivaWatch main window](assets/screenshots/mac-main.png)
 
@@ -24,7 +24,7 @@ The screenshots show the Simplified Chinese interface.
 | Platform | Status |
 |---|---|
 | macOS 13 or later | Available on Releases; preparing for the Mac App Store |
-| Windows 10 / 11 | In development: sampling core, main window, tray, and Settings done; device testing under way, no release yet |
+| Windows 10 (1809 or later) / 11, x64 | [Portable v0.1.0](https://github.com/shizendg/JivaWatch/releases/tag/Windows-v0.1.0), no installation required |
 | Linux (deepin, Ubuntu, and others) | In development: sampling core, main window, tray, and Settings done; device testing under way, no release yet |
 
 ## Download
@@ -34,9 +34,12 @@ Download from the [Releases page](https://github.com/shizendg/JivaWatch/releases
 | Platform | File | Install |
 |---|---|---|
 | macOS 13 or later | `JivaWatch-<version>-macOS.zip` | Unzip and drag `JivaWatch.app` into Applications. It is signed with Developer ID and notarized by Apple, so it opens directly |
-| Windows, Linux | None yet | Available once testing on real devices is complete |
+| Windows x64 | [Portable ZIP](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | Extract the entire ZIP and run `JivaWatch.exe`. Microsoft Edge WebView2 is required. The app is unsigned, so SmartScreen may display a warning on first launch. |
+| Linux | None yet | Available once testing on real devices is complete |
 
-The downloaded version has no Support (tip) page; everything else matches the App Store version.
+To keep readings visible on Windows 11, enable JivaWatch in Settings → Personalization → Taskbar → Other system tray icons.
+
+The Mac download omits the Support page for tips. All other Mac features match the App Store version.
 
 ## Privacy
 

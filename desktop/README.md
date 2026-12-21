@@ -2,6 +2,10 @@
 
 用 Rust 采样核心和 Tauri 2 做的桌面版，界面与 Mac 版一致。Mac 版仍是仓库根目录的 Swift 应用。
 
+**[下载 Windows x64 绿色版 v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/Windows-v0.1.0)
+
+适用于 Windows 10 1809 及以上和 Windows 11。完整解压 ZIP 后运行 `JivaWatch.exe`，无需安装。程序未签名，SmartScreen 可能显示提示。请核对下载来源和 ZIP 的 SHA-256。
+
 ## 目录
 
 | 路径 | 内容 |
@@ -21,12 +25,23 @@
 | `cargo test --workspace` | 核心差分规则与 procfs 解析的单元测试 |
 | `cargo run -p monitor-core --example probe` | 连续采样六次并输出 JSON，与系统工具对照 |
 | `cargo tauri dev` | 启动应用 |
-| `cargo tauri build --no-bundle` | Windows 本机验证用的 Release 程序，默认输出 `target/release/jiva-watch.exe` |
+| `cargo tauri build --no-bundle` | Windows 本机 Release 程序，默认输出 `target/release/jiva-watch.exe` |
 | `cargo tauri build` | 生成 Linux 的 DEB 安装包；Windows 只发绿色版，见下文 |
 
 Windows 验证登录自启时使用 Release 程序。开发模式通过本地服务器加载界面，退出 `cargo tauri dev` 后单独启动调试程序可能无法连接该服务器。若工作区限制生成的程序写入用户临时目录，可将当前终端的 `CARGO_TARGET_DIR` 指向用户可写的本地构建目录，重新测试和构建。产物也会输出到该目录。
 
 在 Mac 上可以运行 `cargo tauri build --debug --bundles app` 预览界面。macOS 采样实现只供预览，网卡选择做了简化，不显示热状态。
+
+### 在 Windows 上构建绿色版
+
+v0.1.0 使用本机 MSVC 从 `Windows-v0.1.0` 标签构建。在 x64 开发机的 PowerShell 中，从 `desktop/src-tauri/` 执行以下命令。路径映射用于避免把本机用户名写入编译产物。
+
+```powershell
+$env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=C:\build\tools"
+cargo tauri build --no-bundle -- --locked
+```
+
+用 `dumpbin /dependents` 核对 EXE 只依赖系统 DLL。把 EXE 重命名为 `JivaWatch.exe`，连同仓库的 `LICENSE`（改名为 `LICENSE.txt`）和 `desktop/THIRD-PARTY-NOTICES.txt` 放进 `JivaWatch-<版本>-windows-x64-portable` 文件夹。将整个文件夹打成同名 ZIP，另附 ZIP 的 `.sha256` 文件。发布后匿名下载两份附件，核对校验值和包内三份文件。
 
 ### 在 Mac 上交叉编译 Windows 绿色版
 
@@ -69,7 +84,7 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；逐项托盘图标（CPU、内存、磁盘、热状态、网速可分别开关，每项一个图标，达到阈值时用告警色，五项全关时保留应用图标）；托盘菜单（Windows 另有悬停提示和浮层）；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
 
-Windows 版已在 Windows 11 企业版 26H2 上运行本机构建。Mac 交叉编译的绿色版、真实注销重登和睡眠唤醒仍待实测。Linux 版在 Ubuntu 26.04.1 的 GNOME 50.1（Wayland、100% 缩放）上进行桌面验收。deepin 25 任务栏兼容性和完整注销后重新登录仍待验证。两个平台的 0.1.0 均未发布到 Releases。
+Windows 0.1.0 绿色版已发布。本机 Release 在 Windows 11 企业版 26H2 上完成界面和采样验证。公开 ZIP 已匿名下载并校验，首次启动的 SmartScreen 表现、真实注销重登和睡眠唤醒仍待实测。Linux 版在 Ubuntu 26.04.1 的 GNOME 50.1（Wayland、100% 缩放）上进行桌面验收。deepin 25 任务栏兼容性和完整注销后重新登录仍待验证。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 

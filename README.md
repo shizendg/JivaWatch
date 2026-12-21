@@ -2,7 +2,7 @@
 
 [English](README.en.md) · 简体中文
 
-在菜单栏和小窗口里实时查看电脑的 CPU、内存、磁盘、上下行网速和系统热状态。Mac 版为原生应用；Windows 与 Linux 版已完成采样核心与界面，目前暂停开发。
+在菜单栏或系统托盘里实时查看电脑的 CPU、内存、磁盘和上下行网速。Mac 版还可查看系统热状态。Windows 版提供免安装的绿色 ZIP，Linux 版正在验收。
 
 ![机娃监控主窗口](assets/screenshots/mac-main.png)
 
@@ -22,7 +22,7 @@
 | 平台 | 状态 |
 |---|---|
 | macOS 13 及以上 | 可在 Releases 下载；Mac App Store 上架准备中 |
-| Windows 10 / 11 | 开发中：采样核心、主窗口、托盘与设置已完成，正在真机验收，还没有正式安装包 |
+| Windows 10（1809 及以上）/ 11，x64 | [v0.1.0 绿色版](https://github.com/shizendg/JivaWatch/releases/tag/Windows-v0.1.0)，无需安装 |
 | Linux（deepin、Ubuntu 等） | 开发中：采样核心、主窗口、托盘与设置已完成，正在真机验收，还没有正式安装包 |
 
 ## 下载
@@ -32,9 +32,12 @@
 | 平台 | 下载文件 | 安装 |
 |---|---|---|
 | macOS 13 及以上 | `JivaWatch-<版本>-macOS.zip` | 解压后把 `JivaWatch.app` 拖进「应用程序」。已用 Developer ID 签名并经苹果公证，可以直接打开 |
-| Windows、Linux | 暂无 | 完成真机验收后提供 |
+| Windows x64 | [下载绿色 ZIP](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | 完整解压后运行 `JivaWatch.exe`。需要 Microsoft Edge WebView2 运行时。程序未签名，首次启动可能出现 SmartScreen 提示 |
+| Linux | 暂无 | 完成真机验收后提供 |
 
-下载版不含「支持」打赏页，其余功能与 App Store 版相同。
+Windows 11 可能把图标放进折叠区。要让读数常驻任务栏，请在「设置 → 个性化 → 任务栏 → 其他系统托盘图标」中打开 JivaWatch。[Windows 托盘与读数说明](desktop/README.md#windows-托盘与读数)
+
+Mac 下载版不含「支持」打赏页，其余功能与 Mac App Store 版相同。
 
 ## 隐私
 
