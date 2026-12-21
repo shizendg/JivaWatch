@@ -24,10 +24,17 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb"],
+    "targets": [
+      "nsis",
+      "deb"
+    ],
     "category": "Utility",
     "license": "Apache-2.0",
     "licenseFile": "../../LICENSE",
+    "resources": {
+      "../../LICENSE": "LICENSE",
+      "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+    },
     "shortDescription": "JivaWatch",
     "longDescription": "本机实时监控 CPU、内存、系统盘、网速与热状态。",
     "icon": [
@@ -44,7 +51,9 @@
     },
     "linux": {
       "deb": {
-        "depends": ["libayatana-appindicator3-1"]
+        "depends": [
+          "libayatana-appindicator3-1"
+        ]
       }
     }
   }

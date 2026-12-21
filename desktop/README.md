@@ -25,6 +25,17 @@
 
 在 Mac 上可以运行 `cargo tauri build --debug --bundles app` 预览界面。macOS 采样实现只供预览，网卡选择做了简化，不显示热状态。
 
+## 第三方许可证清单
+
+`THIRD-PARTY-NOTICES.txt` 列出 Windows 与 Linux 安装包编译进去的全部第三方库及其许可证全文，打包时随 `LICENSE` 一起放进安装包。增删或升级依赖后在本目录重新生成：
+
+```bash
+cargo install cargo-about --locked --features cli
+cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
+```
+
+新依赖的许可证不在 `about.toml` 的允许列表中时生成会失败，先核实许可证再决定是否加入；不引入 GPL 系许可证的依赖。
+
 ## 当前进度
 
 已完成：采样核心与单元测试、主窗口实时读数与 60 秒趋势、托盘右键菜单、关闭主窗口后继续采样、单实例。待完成：浮层、设置内容、偏好与告警、动态托盘图标、登录自启、平台真机验收与安装包。

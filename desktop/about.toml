@@ -1,0 +1,20 @@
+# 第三方许可证清单配置：cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
+# 只统计 Windows 与 Linux 安装包实际编译进去的依赖；新增依赖若许可证不在下表，生成会失败，须先核实再加入。
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+ignore-build-dependencies = false
+ignore-dev-dependencies = true
+private = { ignore = true }
+accepted = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "CC0-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+    "MPL-2.0",
+]
