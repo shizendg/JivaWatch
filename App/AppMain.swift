@@ -214,7 +214,7 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
             let home = DashboardView(metrics: metrics, settings: settings, isPopover: false) { [weak self] in
                 self?.openSettings()
             }
-            let window = MonitorWindow(title: L10n.string("app.name"), contentSize: NSSize(width: 590, height: 406),
+            let window = MonitorWindow(title: L10n.string("app.name"), contentSize: NSSize(width: 590, height: 580),
                                        minimum: NSSize(width: 500, height: 355),
                                        appearance: settings.appearance.appKitAppearance, content: home)
             installSettingsButton(in: window)
@@ -228,8 +228,8 @@ private final class MonitorAppDelegate: NSObject, NSApplicationDelegate, NSWindo
     @objc private func openSettings() {
         status?.closePopover()
         if settingsWindow == nil {
-            let window = MonitorSettingsWindow(title: L10n.string("window.settings"), contentSize: NSSize(width: 560, height: 360),
-                                               minimum: NSSize(width: 480, height: 285),
+            let window = MonitorSettingsWindow(title: L10n.string("window.settings"), contentSize: NSSize(width: 600, height: 500),
+                                               minimum: NSSize(width: 540, height: 285),
                                                appearance: settings.appearance.appKitAppearance,
                                                content: SettingsView(settings: settings))
             window.delegate = self

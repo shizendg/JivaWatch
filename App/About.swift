@@ -35,6 +35,7 @@ private struct ExternalLinkRow: View {
 
 @MainActor
 struct AboutSettings: View {
+    private static let releases = URL(string: "https://github.com/shizendg/JivaWatch/releases")!
     @ObservedObject private var language = AppLanguageStore.shared
 
     var body: some View {
@@ -56,6 +57,20 @@ struct AboutSettings: View {
                 infoRow(L10n.string("about.version"), value: Self.appVersion)
                 Divider().overlay(MonitorPalette.rule)
                 infoRow(L10n.string("about.data"), value: L10n.string("about.data_value"))
+                Divider().overlay(MonitorPalette.rule)
+                HStack {
+                    Text(L10n.string("about.distribution"))
+                    Spacer()
+                    Link(destination: Self.releases) {
+                        HStack(spacing: 4) {
+                            Text(verbatim: "GitHub Releases")
+                            Image(systemName: "arrow.up.right.square").accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityIdentifier("github-releases")
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
             }
             .modifier(CardSurface(fill: MonitorPalette.card))
             Text(L10n.string("about.feedback"))

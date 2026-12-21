@@ -26,39 +26,24 @@ private struct MenuColumn: Equatable {
     let spoken: String
     // 把颜色放进列的比较值，读数没变时修改提醒色也会触发重绘。
     var alertInk: NSColor? = nil
-    // 拉丁字母语言的热状态词较长，按该语言最长的等级名放宽这一列，读数不被压扁。
-    var minimumWidth: CGFloat = 34
-
-    // 列宽同时决定文字中心和分隔线的位置，首尾收边时仍按完整的列排列。
-    var width: CGFloat { isNetwork ? 68 : minimumWidth }
+    // 列宽与当前读数无关，五位转速略宽，数值更新时不会挤动相邻的状态项。
+    var width: CGFloat = 34
     // 网速靠左，起始箭头前只有少量空隙，末尾则可从单位之后收回更多空间。
     var leadingTrim: CGFloat { isNetwork ? 2 : 4 }
     var trailingTrim: CGFloat { isNetwork ? 11 : 4 }
 
-    // 数值在上便于横向扫读，下方短标签与辅助功能使用的中文名称可分别表达。
-    static func metric(_ label: String, value: String, spokenName: String, alertInk: NSColor?,
-                       minimumWidth: CGFloat = 34) -> Self {
-        let spoken = L10n.format(alertInk == nil ? "status.spoken_metric" : "status.spoken_metric_alert", spokenName, value)
-        return Self(top: value, bottom: label, isNetwork: false, spoken: spoken, alertInk: alertInk,
-                    minimumWidth: minimumWidth)
-    }
-
-    /// 与 StatusReadout 绘制时用相同字体测量；只随语言变化，不随当前读数变化，列宽因此保持稳定。
-    /// 结果按标签缓存：标签随语言变化，切换语言后自然重新测量。
-    @MainActor private static var thermalWidths: [String: CGFloat] = [:]
-
-    @MainActor static func thermalWidth(label: String) -> CGFloat {
-        if let cached = thermalWidths[label] { return cached }
-        let top = ReadoutFont.font(size: 10.5, weight: .semibold)
-        let bottom = ReadoutFont.font(size: 7, weight: .medium)
-        // 只按四个正式等级定宽；系统未来新增等级时显示的「未知」很少出现，超宽时由绘制逻辑等比缩放。
-        let widest = ThermalLevel.allCases.map(\.title)
-            .map { ($0 as NSString).size(withAttributes: [.font: top]).width }
-            .max() ?? 0
-        let labelWidth = (label as NSString).size(withAttributes: [.font: bottom]).width
-        let width = max(34, ceil(max(widest, labelWidth)) + 6)
-        thermalWidths[label] = width
-        return width
+    // 紧凑读数置于短标签上方，悬停和读屏仍使用完整名称、单位和缺测说明。
+    static func metric(_ metric: MenuMetric, snapshot: MonitorSnapshot, alertInk: NSColor?) -> Self {
+        let name = metric == .fan ? metric.dashboardInfo.detail : metric.dashboardInfo.name
+        let value: String
+        if snapshot.roundedReading(for: metric) != nil {
+            value = snapshot.readout(for: metric)
+        } else {
+            value = L10n.string(metric == .fan && snapshot.fanRPMs?.isEmpty == true ? "fan.none" : "metric.unavailable")
+        }
+        let spoken = L10n.format(alertInk == nil ? "status.spoken_metric" : "status.spoken_metric_alert", name, value)
+        return Self(top: snapshot.readout(for: metric, compact: true), bottom: L10n.string("bar." + metric.rawValue),
+                    isNetwork: false, spoken: spoken, alertInk: alertInk, width: metric == .fan ? 38 : 34)
     }
 }
 
@@ -213,29 +198,15 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
 
     private func updateReadout(_ snapshot: MonitorSnapshot) {
         // 把需要逐行读取的网速放在末尾，其他数值横向对齐。设置仍按原有标识保存。
-        let displayOrder: [MenuMetric] = [.cpu, .memory, .disk, .thermal, .network]
-        let thermalLabel = L10n.string("bar.thermal")
-        readout.columns = displayOrder.filter(settings.enabled).map { metric in
-            let alertInk = settings.isHigh(metric, snapshot: snapshot) ? settings.color(for: metric) : nil
-            switch metric {
-            case .cpu:
-                return .metric(L10n.string("bar.cpu"), value: MonitorFormat.percent(snapshot.usagePercent(for: metric)),
-                               spokenName: L10n.string("metric.cpu"), alertInk: alertInk)
-            case .memory:
-                return .metric(L10n.string("bar.memory"), value: MonitorFormat.percent(snapshot.usagePercent(for: metric)),
-                               spokenName: L10n.string("metric.memory"), alertInk: alertInk)
-            case .disk:
-                return .metric(L10n.string("bar.disk"), value: MonitorFormat.percent(snapshot.usagePercent(for: metric)),
-                               spokenName: L10n.string("metric.disk"), alertInk: alertInk)
-            case .thermal:
-                return .metric(thermalLabel, value: snapshot.thermal.title, spokenName: L10n.string("metric.thermal"),
-                               alertInk: alertInk, minimumWidth: MenuColumn.thermalWidth(label: thermalLabel))
-            case .network:
+        readout.columns = MenuMetric.allCases.filter(settings.enabled).map { metric in
+            if metric == .network {
                 let up = MonitorFormat.speed(snapshot.upload)
                 let down = MonitorFormat.speed(snapshot.download)
                 let spoken = L10n.format("status.spoken_network", snapshot.networkState.title, up, down)
-                return MenuColumn(top: "↑ \(up)", bottom: "↓ \(down)", isNetwork: true, spoken: spoken)
+                return MenuColumn(top: "↑ \(up)", bottom: "↓ \(down)", isNetwork: true, spoken: spoken, width: 68)
             }
+            let alertInk = settings.isHigh(metric, snapshot: snapshot) ? settings.color(for: metric) : nil
+            return .metric(metric, snapshot: snapshot, alertInk: alertInk)
         }
         if item.length != readout.requiredWidth { item.length = readout.requiredWidth }
         let summary = readout.columns.map(\.spoken).joined(separator: L10n.string("status.separator"))
@@ -290,7 +261,7 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
 
     // 主页约占菜单栏所在屏幕宽度的三分之一，系统边框、阴影和箭头另留出空间。
     private static func popoverContentSize(visibleSize: NSSize?) -> NSSize {
-        let preferred = NSSize(width: 414, height: 460)
+        let preferred = NSSize(width: 414, height: 610)
         guard let visibleSize else { return preferred }
         let width = min(450, max(280, (visibleSize.width * 0.36).rounded()))
         // visibleFrame 已扣除菜单栏和 Dock，再为浮层的系统边框、阴影与箭头预留间距。

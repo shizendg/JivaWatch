@@ -42,9 +42,17 @@
 			isa = PBXBuildFile;
 			fileRef = 7C90222A25DC70D3FBB7B605 /* NetworkMetrics.m */;
 		};
+		2707D498EAA0FD2BFA9A6854 /* HardwareMetrics.m in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 0E8428DA041562F148FA5BAF /* HardwareMetrics.m */;
+		};
 		5DF5E6A6F4546B3762DCC7B8 /* SystemConfiguration.framework in Frameworks */ = {
 			isa = PBXBuildFile;
 			fileRef = D4C235A53FE72A218EA333AE /* SystemConfiguration.framework */;
+		};
+		2FE1EC56D59D7915D1912A12 /* IOKit.framework in Frameworks */ = {
+			isa = PBXBuildFile;
+			fileRef = A6D63F551E2E38033DEEDE04 /* IOKit.framework */;
 		};
 		AA379A3983A1C0D411BEB4F7 /* Foundation.framework in Frameworks */ = {
 			isa = PBXBuildFile;
@@ -161,10 +169,22 @@
 			path = NetworkMetrics.m;
 			sourceTree = "<group>";
 		};
+		0E8428DA041562F148FA5BAF /* HardwareMetrics.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = HardwareMetrics.m;
+			sourceTree = "<group>";
+		};
 		06052B55073855B6B0FEE69D /* NetworkMetrics.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
 			path = NetworkMetrics.h;
+			sourceTree = "<group>";
+		};
+		741121A526F1479403B30B37 /* HardwareMetrics.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = HardwareMetrics.h;
 			sourceTree = "<group>";
 		};
 		2563281501CA43103454DEB4 /* MetricsProbe.entitlements */ = {
@@ -178,6 +198,13 @@
 			lastKnownFileType = wrapper.framework;
 			name = SystemConfiguration.framework;
 			path = System/Library/Frameworks/SystemConfiguration.framework;
+			sourceTree = SDKROOT;
+		};
+		A6D63F551E2E38033DEEDE04 /* IOKit.framework */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = wrapper.framework;
+			name = IOKit.framework;
+			path = System/Library/Frameworks/IOKit.framework;
 			sourceTree = SDKROOT;
 		};
 		B9801AF7E85C133A8067EA7A /* Foundation.framework */ = {
@@ -340,6 +367,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5DF5E6A6F4546B3762DCC7B8 /* SystemConfiguration.framework in Frameworks */,
+				2FE1EC56D59D7915D1912A12 /* IOKit.framework in Frameworks */,
 				AA379A3983A1C0D411BEB4F7 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -381,6 +409,7 @@
 			isa = PBXGroup;
 			children = (
 				D4C235A53FE72A218EA333AE /* SystemConfiguration.framework */,
+				A6D63F551E2E38033DEEDE04 /* IOKit.framework */,
 				B9801AF7E85C133A8067EA7A /* Foundation.framework */,
 			);
 			name = Frameworks;
@@ -401,7 +430,9 @@
 				78D79DFFD0AB084573B4BB3F /* SystemMetrics.m */,
 				52D46C190B008C3304989055 /* SystemMetrics.h */,
 				7C90222A25DC70D3FBB7B605 /* NetworkMetrics.m */,
+				0E8428DA041562F148FA5BAF /* HardwareMetrics.m */,
 				06052B55073855B6B0FEE69D /* NetworkMetrics.h */,
+				741121A526F1479403B30B37 /* HardwareMetrics.h */,
 				2563281501CA43103454DEB4 /* MetricsProbe.entitlements */,
 				5F39D1C2CDFA06A64305FD89 /* Frameworks */,
 				CD270708C86E715E135C60DA /* Products */,
@@ -475,6 +506,7 @@
 				F0E8CBA3D32AA0E5C02DB08C /* Settings.swift in Sources */,
 				3644BD5D529962F8D3BEDCEF /* SystemMetrics.m in Sources */,
 				5513DE68CB69EF0949D785FE /* NetworkMetrics.m in Sources */,
+				2707D498EAA0FD2BFA9A6854 /* HardwareMetrics.m in Sources */,
 				A03158DAF0824C1523516775 /* Localization.swift in Sources */,
 				FA7F59231579AFDF5E44C061 /* About.swift in Sources */,
 			);
