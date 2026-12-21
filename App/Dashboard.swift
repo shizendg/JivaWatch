@@ -71,11 +71,8 @@ enum MonitorPalette {
 
 // 分类是设置窗口内部的状态，稳定标识让侧栏在编辑偏好时保持当前选择。
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case general, menu, alerts, about, support
+    case general, menu, alerts, about
     var id: Self { self }
-
-    /// 下载版没有内购，侧栏不列「支持」。
-    static var visible: [Self] { allCases.filter { $0 != .support || Distribution.offersTips } }
 
     var title: String {
         switch self {
@@ -83,12 +80,8 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .menu: return L10n.string("category.menu")
         case .alerts: return L10n.string("category.alerts")
         case .about: return L10n.string("category.about")
-        case .support: return L10n.string("category.support")
         }
     }
-
-    // 侧栏用短名，右栏标题与 Nova 一样把「支持」写全为「支持机娃监控」。
-    var heading: String { self == .support ? L10n.string("support.title") : title }
 
     var symbol: String {
         switch self {
@@ -96,7 +89,6 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .menu: return "menubar.rectangle"
         case .alerts: return "waveform.path.ecg"
         case .about: return "info.circle"
-        case .support: return "heart"
         }
     }
 }
@@ -267,7 +259,7 @@ struct SettingsView: View {
             List(selection: Binding<SettingsCategory?>(get: { category }, set: {
                 if let selected = $0 { category = selected }
             })) {
-                ForEach(SettingsCategory.visible) { item in
+                ForEach(SettingsCategory.allCases) { item in
                     Label(item.title, systemImage: item.symbol)
                         .lineLimit(1)
                         .tag(item)
@@ -291,14 +283,13 @@ struct SettingsView: View {
             // 每个分类从顶部开始；输入框或调色器展开时只滚动右栏，左边仍可切换分类。
             ScrollView {
                 VStack(alignment: .leading, spacing: 13) {
-                    Text(category.heading).font(.system(size: 17, weight: .semibold))
+                    Text(category.title).font(.system(size: 17, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
                     switch category {
                     case .general: generalSettings
                     case .menu: menuSettings
                     case .alerts: alertSettings
                     case .about: AboutSettings()
-                    case .support: SupportSettings()
                     }
                 }
                 .padding(17)
@@ -315,7 +306,7 @@ struct SettingsView: View {
     // 64 点为图标、图文间距与列表行的左右内边距，在 macOS 26 的侧栏样式下实测得出。
     private var sidebarWidth: CGFloat {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let widest = SettingsCategory.visible
+        let widest = SettingsCategory.allCases
             .map { ($0.title as NSString).size(withAttributes: [.font: font]).width }
             .max() ?? 0
         return max(132, ceil(widest) + 64)

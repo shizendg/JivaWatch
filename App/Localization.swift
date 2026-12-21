@@ -57,7 +57,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         if matches("pt-pt") { return .english }
         if matches("pt-br") || normalized == "pt" { return .brazilianPortuguese }
         if normalized.hasPrefix("pt-") { return .english }
-        // 西、法、德各只维护一份跨地区资源，地区差异只体现在商店元数据。
+        // 西班牙语、法语、德语各地区共用一份资源。
         if matches("es") { return .spanish }
         if matches("fr") { return .french }
         if matches("de") { return .german }
@@ -143,13 +143,6 @@ enum L10n {
     static func format(_ key: String, _ arguments: CVarArg...) -> String {
         let current = language
         return String(format: string(key, language: current), locale: current.locale, arguments: arguments)
-    }
-
-    /// 只有本语言自带单数句式时才使用，避免回退到英文的 "once" 混入其他语言。
-    static func count(_ key: String, _ value: Int) -> String {
-        let current = language
-        if value == 1, let one = lookup(key + "_one", language: current) { return one }
-        return String(format: string(key, language: current), locale: current.locale, value)
     }
 
     /// 回退链：目标 →（英文）→ 简体中文 → key。缺词只记一次日志，调试构建直接断言暴露。

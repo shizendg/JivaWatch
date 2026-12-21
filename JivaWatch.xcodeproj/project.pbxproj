@@ -62,13 +62,9 @@
 			isa = PBXBuildFile;
 			fileRef = CCBAF7223970F05AD4B01E40 /* Localization.swift */;
 		};
-		AAB5D7930270DC88DBFF94AC /* Support.swift in Sources */ = {
+		FA7F59231579AFDF5E44C061 /* About.swift in Sources */ = {
 			isa = PBXBuildFile;
-			fileRef = 42F8524754C0538A47127E3E /* Support.swift */;
-		};
-		FA7F59231579AFDF5E44C061 /* AboutSupport.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = 638915B4A0DE8BDBDF6D2E6D /* AboutSupport.swift */;
+			fileRef = 638915B4A0DE8BDBDF6D2E6D /* About.swift */;
 		};
 		6FFC147E1837D24BD9B80CCA /* Localizable.strings in Resources */ = {
 			isa = PBXBuildFile;
@@ -204,22 +200,10 @@
 			path = Localization.swift;
 			sourceTree = "<group>";
 		};
-		42F8524754C0538A47127E3E /* Support.swift */ = {
+		638915B4A0DE8BDBDF6D2E6D /* About.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = Support.swift;
-			sourceTree = "<group>";
-		};
-		638915B4A0DE8BDBDF6D2E6D /* AboutSupport.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = AboutSupport.swift;
-			sourceTree = "<group>";
-		};
-		7A05E756C056AEBF0DDA17EB /* JivaWatch.storekit */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = text;
-			path = JivaWatch.storekit;
+			path = About.swift;
 			sourceTree = "<group>";
 		};
 		7F8FA27B8C4F2601F1962B1F /* zh-Hans */ = {
@@ -378,8 +362,7 @@
 				F49C9C93587B4600765C96B9 /* PrivacyInfo.xcprivacy */,
 				B9A58E272D741A1D9CEBD2BA /* Assets.xcassets */,
 				CCBAF7223970F05AD4B01E40 /* Localization.swift */,
-				42F8524754C0538A47127E3E /* Support.swift */,
-				638915B4A0DE8BDBDF6D2E6D /* AboutSupport.swift */,
+				638915B4A0DE8BDBDF6D2E6D /* About.swift */,
 				4376DE464E5B7C7D983AE1CC /* Resources */,
 			);
 			path = App;
@@ -420,7 +403,6 @@
 				7C90222A25DC70D3FBB7B605 /* NetworkMetrics.m */,
 				06052B55073855B6B0FEE69D /* NetworkMetrics.h */,
 				2563281501CA43103454DEB4 /* MetricsProbe.entitlements */,
-				7A05E756C056AEBF0DDA17EB /* JivaWatch.storekit */,
 				5F39D1C2CDFA06A64305FD89 /* Frameworks */,
 				CD270708C86E715E135C60DA /* Products */,
 			);
@@ -494,8 +476,7 @@
 				3644BD5D529962F8D3BEDCEF /* SystemMetrics.m in Sources */,
 				5513DE68CB69EF0949D785FE /* NetworkMetrics.m in Sources */,
 				A03158DAF0824C1523516775 /* Localization.swift in Sources */,
-				AAB5D7930270DC88DBFF94AC /* Support.swift in Sources */,
-				FA7F59231579AFDF5E44C061 /* AboutSupport.swift in Sources */,
+				FA7F59231579AFDF5E44C061 /* About.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
