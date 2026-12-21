@@ -22,17 +22,17 @@
 | 平台 | 状态 |
 |---|---|
 | macOS 13 及以上 | 可在 Releases 下载；Mac App Store 上架准备中 |
-| Windows 10（1809 及以上）/ 11，x64 | [v0.1.0 绿色版](https://github.com/shizendg/JivaWatch/releases/tag/Windows-v0.1.0)，无需安装 |
+| Windows 10（1809 及以上）/ 11，x64 | [v0.1.0 绿色版](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0)，无需安装 |
 | Linux（deepin、Ubuntu 等） | 开发中：采样核心、主窗口、托盘与设置已完成，正在真机验收，还没有正式安装包 |
 
 ## 下载
 
-到 [Releases 页面](https://github.com/shizendg/JivaWatch/releases)下载。各平台分别发布，每个 Release 只对应一个平台，标题写明平台与版本；找到对应平台最新的一个即可。
+同一版本的各平台下载都在同一个 [Release](https://github.com/shizendg/JivaWatch/releases) 的 **Assets** 区域。请按系统选择对应的文件和 SHA-256 校验文件。各平台的最新版本可能不同。
 
 | 平台 | 下载文件 | 安装 |
 |---|---|---|
 | macOS 13 及以上 | `JivaWatch-<版本>-macOS.zip` | 解压后把 `JivaWatch.app` 拖进「应用程序」。已用 Developer ID 签名并经苹果公证，可以直接打开 |
-| Windows x64 | [下载绿色 ZIP](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | 完整解压后运行 `JivaWatch.exe`。需要 Microsoft Edge WebView2 运行时。程序未签名，首次启动可能出现 SmartScreen 提示 |
+| Windows x64 | [下载绿色 ZIP](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | 完整解压后运行 `JivaWatch.exe`。需要 Microsoft Edge WebView2 运行时。程序未签名，首次启动可能出现 SmartScreen 提示 |
 | Linux | 暂无 | 完成真机验收后提供 |
 
 Windows 11 可能把图标放进折叠区。要让读数常驻任务栏，请在「设置 → 个性化 → 任务栏 → 其他系统托盘图标」中打开 JivaWatch。[Windows 托盘与读数说明](desktop/README.md#windows-托盘与读数)

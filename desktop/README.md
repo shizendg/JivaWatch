@@ -2,7 +2,9 @@
 
 用 Rust 采样核心和 Tauri 2 做的桌面版，界面与 Mac 版一致。Mac 版仍是仓库根目录的 Swift 应用。
 
-**[下载 Windows x64 绿色版 v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/Windows-v0.1.0)
+**[下载 Windows x64 绿色版 v0.1.0](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip)** · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0)
+
+同版本的 Windows 和 macOS 下载都在 `v0.1.0` 的 **Assets** 中。复现 Windows 版请检出 [`Windows-v0.1.0`](https://github.com/shizendg/JivaWatch/tree/Windows-v0.1.0)。发布页自动生成的源码包对应最早发布的 Mac 版。
 
 适用于 Windows 10 1809 及以上和 Windows 11。完整解压 ZIP 后运行 `JivaWatch.exe`，无需安装。程序未签名，SmartScreen 可能显示提示。请核对下载来源和 ZIP 的 SHA-256。
 

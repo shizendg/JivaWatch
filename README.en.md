@@ -24,17 +24,17 @@ The screenshots show the Simplified Chinese interface.
 | Platform | Status |
 |---|---|
 | macOS 13 or later | Available on Releases; preparing for the Mac App Store |
-| Windows 10 (1809 or later) / 11, x64 | [Portable v0.1.0](https://github.com/shizendg/JivaWatch/releases/tag/Windows-v0.1.0), no installation required |
+| Windows 10 (1809 or later) / 11, x64 | [Portable v0.1.0](https://github.com/shizendg/JivaWatch/releases/tag/v0.1.0), no installation required |
 | Linux (deepin, Ubuntu, and others) | In development: sampling core, main window, tray, and Settings done; device testing under way, no release yet |
 
 ## Download
 
-Download from the [Releases page](https://github.com/shizendg/JivaWatch/releases). Each platform is released separately: every release is for one platform, named with the platform and version. Pick the newest one for your platform.
+Each version has one [release page](https://github.com/shizendg/JivaWatch/releases). Under **Assets**, choose the file for your platform and its matching SHA-256 checksum. The latest version may differ by platform.
 
 | Platform | File | Install |
 |---|---|---|
 | macOS 13 or later | `JivaWatch-<version>-macOS.zip` | Unzip and drag `JivaWatch.app` into Applications. It is signed with Developer ID and notarized by Apple, so it opens directly |
-| Windows x64 | [Portable ZIP](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/Windows-v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | Extract the entire ZIP and run `JivaWatch.exe`. Microsoft Edge WebView2 is required. The app is unsigned, so SmartScreen may display a warning on first launch. |
+| Windows x64 | [Portable ZIP](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/v0.1.0/JivaWatch-0.1.0-windows-x64-portable.zip.sha256) | Extract the entire ZIP and run `JivaWatch.exe`. Microsoft Edge WebView2 is required. The app is unsigned, so SmartScreen may display a warning on first launch. |
 | Linux | None yet | Available once testing on real devices is complete |
 
 To keep readings visible on Windows 11, enable JivaWatch in Settings → Personalization → Taskbar → Other system tray icons.
