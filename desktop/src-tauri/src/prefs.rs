@@ -20,14 +20,73 @@ pub enum Appearance {
     Auto,
 }
 
-/// 托盘图标只放得下一项读数。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum TrayMetric {
-    #[default]
+/// 托盘里常驻的指标，每项各占一个图标。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TrayItem {
     Cpu,
     Memory,
     Disk,
+    Thermal,
+    Network,
+}
+
+impl TrayItem {
+    /// 托盘里从左到右的顺序，与 Mac 版菜单栏一致：网速最后。
+    pub const DISPLAY_ORDER: [Self; 5] = [Self::Cpu, Self::Memory, Self::Disk, Self::Thermal, Self::Network];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Cpu => "tray-cpu",
+            Self::Memory => "tray-memory",
+            Self::Disk => "tray-disk",
+            Self::Thermal => "tray-thermal",
+            Self::Network => "tray-network",
+        }
+    }
+}
+
+/// 逐项开关，字段与设置页的五个开关一一对应。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrayItems {
+    pub cpu: bool,
+    pub memory: bool,
+    pub network: bool,
+    pub disk: bool,
+    pub thermal: bool,
+}
+
+impl Default for TrayItems {
+    /// 与 Mac 版一样默认全开；Windows 不提供热状态，默认不放一个总是显示「--」的图标。
+    fn default() -> Self {
+        Self {
+            cpu: true,
+            memory: true,
+            network: true,
+            disk: true,
+            thermal: !cfg!(windows),
+        }
+    }
+}
+
+impl TrayItems {
+    pub fn contains(self, item: TrayItem) -> bool {
+        match item {
+            TrayItem::Cpu => self.cpu,
+            TrayItem::Memory => self.memory,
+            TrayItem::Disk => self.disk,
+            TrayItem::Thermal => self.thermal,
+            TrayItem::Network => self.network,
+        }
+    }
+
+    /// 按托盘顺序列出已开启的项目。
+    pub fn enabled(self) -> Vec<TrayItem> {
+        TrayItem::DISPLAY_ORDER
+            .into_iter()
+            .filter(|item| self.contains(*item))
+            .collect()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -91,7 +150,7 @@ pub struct Prefs {
     pub language: Option<String>,
     pub appearance: Appearance,
     pub tray_visible: bool,
-    pub tray_metric: TrayMetric,
+    pub tray_items: TrayItems,
     pub alerts: Alerts,
 }
 
@@ -101,7 +160,7 @@ impl Default for Prefs {
             language: None,
             appearance: Appearance::Auto,
             tray_visible: true,
-            tray_metric: TrayMetric::Cpu,
+            tray_items: TrayItems::default(),
             alerts: Alerts::default(),
         }
     }
@@ -119,7 +178,7 @@ impl Prefs {
             language: field(Some(&value), "language").unwrap_or(defaults.language),
             appearance: field(Some(&value), "appearance").unwrap_or(defaults.appearance),
             tray_visible: field(Some(&value), "trayVisible").unwrap_or(defaults.tray_visible),
-            tray_metric: field(Some(&value), "trayMetric").unwrap_or(defaults.tray_metric),
+            tray_items: field(Some(&value), "trayItems").unwrap_or(defaults.tray_items),
             alerts: Alerts {
                 cpu: field(alerts, "cpu").unwrap_or_default(),
                 memory: field(alerts, "memory").unwrap_or_default(),
@@ -195,16 +254,28 @@ mod tests {
     #[test]
     fn keeps_valid_fields_when_one_is_broken() {
         let prefs = Prefs::from_json(
-            r##"{"language":"fr","appearance":"neon","trayMetric":"disk",
+            r##"{"language":"fr","appearance":"neon",
+                 "trayItems":{"cpu":false,"memory":true,"network":true,"disk":true,"thermal":true},
                  "alerts":{"cpu":{"enabled":true,"threshold":75,"color":"#00FF00"},"memory":7}}"##,
         );
         assert_eq!(prefs.language.as_deref(), Some("fr"));
         assert_eq!(prefs.appearance, Appearance::Auto);
-        assert_eq!(prefs.tray_metric, TrayMetric::Disk);
+        assert!(!prefs.tray_items.cpu);
+        assert_eq!(
+            prefs.tray_items.enabled(),
+            [TrayItem::Memory, TrayItem::Disk, TrayItem::Thermal, TrayItem::Network]
+        );
         assert!(prefs.alerts.cpu.enabled);
         assert_eq!(prefs.alerts.cpu.threshold, 75);
         assert_eq!(prefs.alerts.cpu.color, "#00ff00");
         assert_eq!(prefs.alerts.memory, PercentAlert::default());
+    }
+
+    #[test]
+    fn incomplete_tray_items_fall_back_to_defaults() {
+        // 旧版只有 trayMetric 一项；缺少或不完整的 trayItems 都回到默认的逐项开关。
+        let prefs = Prefs::from_json(r#"{"trayMetric":"disk","trayItems":{"cpu":false}}"#);
+        assert_eq!(prefs.tray_items, TrayItems::default());
     }
 
     #[test]

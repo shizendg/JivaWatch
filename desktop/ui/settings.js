@@ -28,8 +28,11 @@ function render(prefs) {
   $("language").value = JW.language;
   for (const radio of document.querySelectorAll('[name="appearance"]')) radio.checked = radio.value === prefs.appearance;
   $("tray-visible").checked = prefs.trayVisible;
-  $("tray-metric").value = prefs.trayMetric;
-  $("tray-metric").disabled = !prefs.trayVisible;
+  // 托盘关闭时各项开关保留状态但不可改，与 Mac 版菜单栏设置一致。
+  for (const toggle of document.querySelectorAll("[data-tray-item]")) {
+    toggle.checked = prefs.trayItems[toggle.dataset.trayItem];
+    toggle.disabled = !prefs.trayVisible;
+  }
   for (const row of document.querySelectorAll(".load-row")) {
     const metric = row.dataset.metric;
     const alert = prefs.alerts[metric];
@@ -91,7 +94,11 @@ function bind() {
     radio.addEventListener("change", () => JW.update(prefs => { prefs.appearance = radio.value; }));
   }
   $("tray-visible").addEventListener("change", event => JW.update(prefs => { prefs.trayVisible = event.target.checked; }));
-  $("tray-metric").addEventListener("change", event => JW.update(prefs => { prefs.trayMetric = event.target.value; }));
+  for (const toggle of document.querySelectorAll("[data-tray-item]")) {
+    toggle.addEventListener("change", event => JW.update(prefs => { prefs.trayItems[toggle.dataset.trayItem] = event.target.checked; }));
+  }
+  // 只有 Windows 11 会把新托盘图标收进折叠区，其他系统不显示这条说明。
+  $("tray-windows-hint").hidden = !/Windows/.test(navigator.userAgent);
 
   for (const row of document.querySelectorAll(".load-row")) {
     const metric = row.dataset.metric;

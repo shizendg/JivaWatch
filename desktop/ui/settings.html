@@ -57,16 +57,18 @@
         <h3 data-i18n="tabTray">托盘</h3>
         <div class="setting-list">
           <label class="setting"><strong data-i18n="showInTray">在托盘显示</strong><input class="switch" type="checkbox" role="switch" id="tray-visible"></label>
-          <label class="setting"><strong data-i18n="trayMetric">托盘图标读数</strong>
-            <select id="tray-metric" aria-describedby="tray-copy">
-              <option value="cpu" data-i18n="cpu">CPU</option>
-              <option value="memory" data-i18n="memory">内存</option>
-              <option value="disk" data-i18n="disk">磁盘</option>
-            </select>
-          </label>
         </div>
-        <p class="settings-hint" id="tray-copy" data-i18n="trayCopy"></p>
+        <!-- 与 Mac 版「菜单栏」一致：逐项开关，每项一个托盘图标；顺序与 Mac 版设置相同。 -->
+        <p class="settings-copy" id="tray-items-copy" data-i18n="trayItemsCopy"></p>
+        <div class="setting-list" role="group" aria-labelledby="tray-items-copy">
+          <label class="setting"><span><strong data-i18n="cpu"></strong><small data-i18n="cpuDetail"></small></span><input class="switch" type="checkbox" role="switch" data-tray-item="cpu"></label>
+          <label class="setting"><span><strong data-i18n="memory"></strong><small data-i18n="memoryDetail"></small></span><input class="switch" type="checkbox" role="switch" data-tray-item="memory"></label>
+          <label class="setting"><span><strong data-i18n="network"></strong><small data-i18n="networkDetail"></small></span><input class="switch" type="checkbox" role="switch" data-tray-item="network"></label>
+          <label class="setting"><span><strong data-i18n="disk"></strong><small data-i18n="diskDetail"></small></span><input class="switch" type="checkbox" role="switch" data-tray-item="disk"></label>
+          <label class="setting"><span><strong data-i18n="thermal"></strong><small data-i18n="thermalDetail"></small></span><input class="switch" type="checkbox" role="switch" data-tray-item="thermal"></label>
+        </div>
         <p class="settings-hint" data-i18n="trayHint"></p>
+        <p class="settings-hint" id="tray-windows-hint" data-i18n="trayWindowsHint" hidden></p>
       </section>
 
       <section id="panel-alerts" role="tabpanel" aria-labelledby="tab-alerts" data-panel="alerts" hidden>

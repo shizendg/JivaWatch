@@ -7,7 +7,8 @@ mod prefs;
 mod tray_icon;
 
 use monitor_core::{Sampler, Snapshot, ThermalReading, platform::SystemSource};
-use prefs::{Appearance, Prefs};
+use prefs::{Appearance, Prefs, TrayItem};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -21,7 +22,8 @@ use tauri::{
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 
-const TRAY_ID: &str = "status";
+/// 托盘里所有指标都关闭时保留的应用图标，与 Mac 版菜单栏一致。
+const APP_TRAY_ID: &str = "tray-app";
 /// 动态托盘图标的像素尺寸：Windows 在 200% 缩放下的托盘图标为 32 像素，低缩放时系统再缩小。
 const TRAY_ICON_SIZE: u32 = 32;
 /// 登录自启时带此参数，只进托盘，不弹主窗口。
@@ -47,8 +49,11 @@ struct Settings {
 /// 浮层最近一次因失焦收起的时间。
 struct PopoverBlur(Mutex<Option<Instant>>);
 
-/// 托盘图标当前画的文字与底色，没变就不重画。
-struct TrayBadge(Mutex<Option<(String, [u8; 3])>>);
+/// 各托盘图标当前画的读数与底色，没变就不重画。
+struct TrayBadge(Mutex<HashMap<&'static str, (tray_icon::Reading, [u8; 3])>>);
+
+/// 当前托盘里的图标，按创建顺序。
+struct TrayLayout(Mutex<Vec<&'static str>>);
 
 fn current_prefs(app: &AppHandle) -> Prefs {
     app.state::<Settings>()
@@ -246,12 +251,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 fn apply_prefs(app: &AppHandle) {
     let prefs = current_prefs(app);
     let text = text(app);
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let _ = tray.set_visible(prefs.tray_visible);
-        if let Ok(menu) = tray_menu(app) {
-            let _ = tray.set_menu(Some(menu));
-        }
-    }
+    sync_trays(app, &prefs);
     for (label, window) in app.webview_windows() {
         apply_theme(&window, prefs.appearance);
         let _ = window.set_title(if label == "settings" {
@@ -313,38 +313,120 @@ fn tray_summary(text: &locale::Text, snapshot: &Snapshot) -> String {
     )
 }
 
-/// 托盘图标显示的读数，以及是否达到该项告警。判定与界面相同：四舍五入后的百分比不低于阈值。
-fn tray_reading(prefs: &Prefs, snapshot: &Snapshot) -> (Option<f64>, Option<[u8; 3]>) {
-    let (value, alert) = match prefs.tray_metric {
-        prefs::TrayMetric::Cpu => (snapshot.cpu, &prefs.alerts.cpu),
-        prefs::TrayMetric::Memory => (memory_percent(snapshot), &prefs.alerts.memory),
-        prefs::TrayMetric::Disk => (disk_used_percent(snapshot), &prefs.alerts.disk),
+/// 某一项托盘图标的读数、简称，以及是否达到该项告警。判定与界面相同：
+/// 百分比四舍五入后不低于阈值，热状态不低于所选等级；网速没有告警。
+fn tray_reading(
+    item: TrayItem,
+    prefs: &Prefs,
+    snapshot: &Snapshot,
+) -> (tray_icon::Reading, &'static str, Option<[u8; 3]>) {
+    use tray_icon::Reading;
+    let percent_item = |value: Option<f64>, alert: &prefs::PercentAlert, caption| {
+        let reached = alert.enabled && value.is_some_and(|v| v.round() >= f64::from(alert.threshold));
+        (
+            Reading::Text(tray_icon::percent(value)),
+            caption,
+            reached.then(|| tray_icon::parse_color(&alert.color)),
+        )
     };
-    let reached = alert.enabled && value.is_some_and(|v| v.round() >= f64::from(alert.threshold));
-    (value, reached.then(|| tray_icon::parse_color(&alert.color)))
+    match item {
+        TrayItem::Cpu => percent_item(snapshot.cpu, &prefs.alerts.cpu, "CPU"),
+        TrayItem::Memory => percent_item(memory_percent(snapshot), &prefs.alerts.memory, "MEM"),
+        TrayItem::Disk => percent_item(disk_used_percent(snapshot), &prefs.alerts.disk, "DSK"),
+        TrayItem::Thermal => match snapshot.thermal {
+            ThermalReading::Level(level) => {
+                let alert = &prefs.alerts.thermal;
+                let reached = alert.enabled && level as u8 >= alert.level as u8;
+                (
+                    Reading::Level(level as u8),
+                    "TMP",
+                    reached.then(|| tray_icon::parse_color(&alert.color)),
+                )
+            }
+            _ => (Reading::Text("--".into()), "TMP", None),
+        },
+        TrayItem::Network => {
+            let total = snapshot.upload.zip(snapshot.download).map(|(up, down)| up + down);
+            (Reading::Text(tray_icon::rate(total)), "NET", None)
+        }
+    }
+}
+
+/// 托盘里应有的图标：关闭托盘时没有；开启但五项都关时只留应用图标。
+fn wanted_trays(prefs: &Prefs) -> Vec<&'static str> {
+    if !prefs.tray_visible {
+        return Vec::new();
+    }
+    let items: Vec<&'static str> = prefs.tray_items.enabled().into_iter().map(TrayItem::id).collect();
+    if items.is_empty() { vec![APP_TRAY_ID] } else { items }
+}
+
+/// 让托盘里的图标与偏好一致。项目有增减时全部按顺序重建，保证从左到右始终是 CPU、内存、磁盘、热状态、网速；
+/// 只改语言等其他设置时保留图标，只换菜单。
+fn sync_trays(app: &AppHandle, prefs: &Prefs) {
+    let wanted = wanted_trays(prefs);
+    let layout = app.state::<TrayLayout>();
+    let Ok(mut current) = layout.0.lock() else {
+        return;
+    };
+    if *current != wanted {
+        for id in current.iter() {
+            let _ = app.remove_tray_by_id(*id);
+        }
+        if let Ok(mut badges) = app.state::<TrayBadge>().0.lock() {
+            badges.clear();
+        }
+        // macOS 把后建的状态项放在左边，按相反顺序建；Windows 与 Linux 按托盘顺序建。
+        let order: Vec<&'static str> = if cfg!(target_os = "macos") {
+            wanted.iter().rev().copied().collect()
+        } else {
+            wanted.clone()
+        };
+        for id in order {
+            let _ = build_tray(app, id);
+        }
+        *current = wanted;
+        return;
+    }
+    for id in current.iter() {
+        if let (Some(tray), Ok(menu)) = (app.tray_by_id(*id), tray_menu(app)) {
+            let _ = tray.set_menu(Some(menu));
+        }
+    }
 }
 
 /// 每秒和偏好变化后调用：更新悬停提示，读数或颜色变了才重画图标。
 fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
-    let Some(tray) = app.tray_by_id(TRAY_ID) else {
-        return;
+    let ids = match app.state::<TrayLayout>().0.lock() {
+        Ok(ids) => ids.clone(),
+        Err(_) => return,
     };
-    let _ = tray.set_tooltip(Some(tray_summary(text(app), snapshot)));
-    let (value, alert) = tray_reading(&current_prefs(app), snapshot);
-    let badge = (tray_icon::label(value), alert.unwrap_or(tray_icon::NEUTRAL));
-    let state = app.state::<TrayBadge>();
-    let Ok(mut drawn) = state.0.lock() else {
-        return;
-    };
-    if drawn.as_ref() == Some(&badge) {
-        return;
-    }
-    let pixels = tray_icon::render(&badge.0, badge.1, TRAY_ICON_SIZE);
-    if tray
-        .set_icon(Some(Image::new_owned(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE)))
-        .is_ok()
-    {
-        *drawn = Some(badge);
+    let prefs = current_prefs(app);
+    let summary = tray_summary(text(app), snapshot);
+    for id in ids {
+        let Some(tray) = app.tray_by_id(id) else {
+            continue;
+        };
+        let _ = tray.set_tooltip(Some(summary.as_str()));
+        let Some(item) = TrayItem::DISPLAY_ORDER.into_iter().find(|item| item.id() == id) else {
+            continue;
+        };
+        let (reading, caption, alert) = tray_reading(item, &prefs, snapshot);
+        let badge = (reading, alert.unwrap_or(tray_icon::NEUTRAL));
+        let state = app.state::<TrayBadge>();
+        let Ok(mut drawn) = state.0.lock() else {
+            return;
+        };
+        if drawn.get(id) == Some(&badge) {
+            continue;
+        }
+        let pixels = tray_icon::render(&badge.0, caption, badge.1, TRAY_ICON_SIZE);
+        if tray
+            .set_icon(Some(Image::new_owned(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE)))
+            .is_ok()
+        {
+            drawn.insert(id, badge);
+        }
     }
 }
 
@@ -365,38 +447,53 @@ fn start_sampling(app: AppHandle) {
     });
 }
 
-fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
+/// 建一个托盘图标。点击与菜单事件在启动时统一注册，这里不再挂处理函数，重建图标也不会重复注册。
+fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<()> {
+    let mut builder = TrayIconBuilder::with_id(id)
         .tooltip(text(app).app_name)
         .menu(&tray_menu(app)?)
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "open" => show_main(app),
-            "settings" => {
-                hide_popover(app);
-                show_settings(app);
-            }
-            "quit" => app.exit(0),
-            _ => {}
-        })
-        // Linux 的 StatusNotifierItem 不回传点击事件，那里左键直接弹出菜单，由「打开」进入主窗口。
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                rect,
-                ..
-            } = event
-            {
-                toggle_popover(tray.app_handle(), &rect);
-            }
-        });
-    if let Some(icon) = app.default_window_icon() {
+        .show_menu_on_left_click(false);
+    let item = TrayItem::DISPLAY_ORDER.into_iter().find(|item| item.id() == id);
+    if let Some(item) = item {
+        // 第一次采样之前先画占位读数，托盘里不会出现空白图标。
+        let (_, caption, _) = tray_reading(item, &current_prefs(app), &Snapshot::default());
+        let pixels = tray_icon::render(
+            &tray_icon::Reading::Text("--".into()),
+            caption,
+            tray_icon::NEUTRAL,
+            TRAY_ICON_SIZE,
+        );
+        builder = builder.icon(Image::new_owned(pixels, TRAY_ICON_SIZE, TRAY_ICON_SIZE));
+    } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
-    let tray = builder.build(app)?;
-    tray.set_visible(current_prefs(app).tray_visible)?;
+    builder.build(app)?;
     Ok(())
+}
+
+/// 所有托盘图标共用的菜单与点击处理。
+fn register_tray_events(app: &AppHandle) {
+    app.on_menu_event(|app, event| match event.id.as_ref() {
+        "open" => show_main(app),
+        "settings" => {
+            hide_popover(app);
+            show_settings(app);
+        }
+        "quit" => app.exit(0),
+        _ => {}
+    });
+    // 左键任一图标都在它旁边弹出浮层。Linux 的 StatusNotifierItem 不回传点击事件，那里左键直接弹出菜单。
+    app.on_tray_icon_event(|app, event| {
+        if let TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            rect,
+            ..
+        } = event
+        {
+            toggle_popover(app, &rect);
+        }
+    });
 }
 
 // macOS 预览用 LaunchAgent；设置启动方式的接口只在 macOS 上存在，其他平台用插件默认方式
@@ -416,7 +513,8 @@ fn main() {
         .plugin(autostart_plugin())
         .manage(Latest(Mutex::new(None)))
         .manage(PopoverBlur(Mutex::new(None)))
-        .manage(TrayBadge(Mutex::new(None)))
+        .manage(TrayBadge(Mutex::new(HashMap::new())))
+        .manage(TrayLayout(Mutex::new(Vec::new())))
         .invoke_handler(tauri::generate_handler![
             latest_snapshot,
             get_prefs,
@@ -434,7 +532,7 @@ fn main() {
                 file,
             });
             let handle = app.handle().clone();
-            build_tray(&handle)?;
+            register_tray_events(&handle);
             // 主窗口在配置中先不显示；登录自启时保持隐藏，只进托盘，避免开机时闪一下窗口。
             if !std::env::args().any(|arg| arg == AUTOSTART_FLAG) {
                 show_main(&handle);
