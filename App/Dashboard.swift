@@ -61,7 +61,7 @@ enum MonitorPalette {
 
 // 分类是设置窗口内部的状态，稳定标识让侧栏在编辑偏好时保持当前选择。
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case general, menu, alerts, about
+    case general, menu, alerts, updates, about
     var id: Self { self }
 
     var title: String {
@@ -69,6 +69,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .general: return L10n.string("category.general")
         case .menu: return L10n.string("category.menu")
         case .alerts: return L10n.string("category.alerts")
+        case .updates: return L10n.string("category.updates")
         case .about: return L10n.string("category.about")
         }
     }
@@ -78,6 +79,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .general: return "slider.horizontal.3"
         case .menu: return "menubar.rectangle"
         case .alerts: return "waveform.path.ecg"
+        case .updates: return "arrow.triangle.2.circlepath"
         case .about: return "info.circle"
         }
     }
@@ -95,6 +97,7 @@ private struct HomeFixedHeight: PreferenceKey {
 // 这样从 macOS 13 起都能显示无边框齿轮，并保留原生键盘和辅助功能操作。
 @MainActor
 private struct PopoverSettingsButton: NSViewRepresentable {
+    @ObservedObject var updates: UpdateController
     let openSettings: () -> Void
 
     func makeNSView(context: Context) -> Control {
@@ -115,11 +118,10 @@ private struct PopoverSettingsButton: NSViewRepresentable {
     func updateNSView(_ button: Control, context: Context) {
         button.openSettings = openSettings
         // 语言切换后由宿主视图重算，提示与读屏标签随之换成新语言。
-        button.setAccessibilityLabel(L10n.string("open_settings"))
-        button.toolTip = L10n.string("open_settings")
+        button.showUpdate(updates.release != nil)
     }
 
-    final class Control: NSButton {
+    final class Control: UpdateSettingsButton {
         var openSettings: (() -> Void)?
 
         @objc func activateSettings() { openSettings?() }
@@ -148,15 +150,17 @@ struct DashboardView: View {
     @ObservedObject var metrics: MetricsStore
     @ObservedObject var settings: MonitorSettings
     @ObservedObject private var language = AppLanguageStore.shared
+    let updates: UpdateController
     let isPopover: Bool
     // 齿轮交给窗口控制器处理，让浮层释放后仍能打开同一个设置窗口。
     let openSettings: () -> Void
     // 各面板独立测量，窄浮层里的换行不能改变主窗口的图高。
     @State private var fixedHomeHeight: CGFloat?
 
-    init(metrics: MetricsStore, settings: MonitorSettings, isPopover: Bool, openSettings: @escaping () -> Void) {
+    init(metrics: MetricsStore, settings: MonitorSettings, updates: UpdateController, isPopover: Bool, openSettings: @escaping () -> Void) {
         self.metrics = metrics
         self.settings = settings
+        self.updates = updates
         self.isPopover = isPopover
         self.openSettings = openSettings
     }
@@ -183,7 +187,7 @@ struct DashboardView: View {
     private var samplingFooter: some View {
         HStack(spacing: 6) {
             if isPopover {
-                PopoverSettingsButton(openSettings: openSettings)
+                PopoverSettingsButton(updates: updates, openSettings: openSettings)
                     .frame(width: 30, height: 28)
             }
             Text(L10n.string("sampling.source")).accessibilityIdentifier("sampling-source")
@@ -241,6 +245,7 @@ private struct MenuRowBounds: PreferenceKey {
 // 设置窗口只观察偏好，每秒变化的监控读数不会重建正在编辑的表单。
 @MainActor
 struct SettingsView: View {
+    @ObservedObject var updates: UpdateController
     @ObservedObject var settings: MonitorSettings
     @ObservedObject private var language = AppLanguageStore.shared
     // 关闭窗口后结束本轮导航和未完成的输入；下次新建窗口时从常规分类开始。
@@ -251,7 +256,8 @@ struct SettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var sidebarFocused: Bool
 
-    init(settings: MonitorSettings) {
+    init(settings: MonitorSettings, updates: UpdateController) {
+        self.updates = updates
         self.settings = settings
     }
 
@@ -262,10 +268,20 @@ struct SettingsView: View {
                 if let selected = $0 { category = selected }
             })) {
                 ForEach(SettingsCategory.allCases) { item in
-                    Label(item.title, systemImage: item.symbol)
-                        .lineLimit(1)
-                        .tag(item)
-                        .accessibilityIdentifier("category-" + item.rawValue)
+                    let available = item == .updates && updates.release != nil
+                    HStack(spacing: 5) {
+                        Label(item.title, systemImage: item.symbol).lineLimit(1)
+                        if available {
+                            Circle().fill(Color.accentColor).frame(width: 7, height: 7)
+                                .overlay(Circle().stroke(Color(nsColor: .windowBackgroundColor), lineWidth: 1))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .tag(item)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(item.title)
+                    .accessibilityValue(available ? L10n.string("updates.badge") : "")
+                    .accessibilityIdentifier("category-" + item.rawValue)
                 }
             }
             .listStyle(.sidebar)
@@ -291,6 +307,7 @@ struct SettingsView: View {
                     case .general: generalSettings
                     case .menu: menuSettings
                     case .alerts: alertSettings
+                    case .updates: UpdateSettings(updates: updates)
                     case .about: AboutSettings()
                     }
                 }
@@ -308,7 +325,7 @@ struct SettingsView: View {
     private var sidebarWidth: CGFloat {
         let font = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
         let widest = SettingsCategory.allCases
-            .map { ($0.title as NSString).size(withAttributes: [.font: font]).width }
+            .map { ($0.title as NSString).size(withAttributes: [.font: font]).width + ($0 == .updates ? 12 : 0) }
             .max() ?? 0
         return max(132, ceil(widest) + 76)
     }

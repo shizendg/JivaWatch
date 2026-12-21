@@ -139,14 +139,16 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
     private var escapeMonitor: Any?
     private let metrics: MetricsStore
     private let settings: MonitorSettings
+    private let updates: UpdateController
     private let openWindow: () -> Void
     private let openSettings: () -> Void
     private var subscriptions = Set<AnyCancellable>()
 
-    init(metrics: MetricsStore, settings: MonitorSettings,
+    init(metrics: MetricsStore, settings: MonitorSettings, updates: UpdateController,
          openWindow: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.metrics = metrics
         self.settings = settings
+        self.updates = updates
         self.openWindow = openWindow
         self.openSettings = openSettings
         super.init()
@@ -280,7 +282,7 @@ final class MenuStatus: NSObject, NSPopoverDelegate {
         popover.delegate = self
         self.popover = popover
         // 菜单栏与主窗口读取同一份采样历史，打开浮层只创建展示读数的视图。
-        let dashboard = DashboardView(metrics: metrics, settings: settings, isPopover: true) { [weak self] in
+        let dashboard = DashboardView(metrics: metrics, settings: settings, updates: updates, isPopover: true) { [weak self] in
             self?.openSettingsWindow()
         }
         let host = NSHostingController(rootView: dashboard)
