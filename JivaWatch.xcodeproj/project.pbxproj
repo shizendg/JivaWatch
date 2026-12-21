@@ -129,10 +129,10 @@
 			path = MetricsBridge.h;
 			sourceTree = "<group>";
 		};
-		CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */ = {
+		CAD4054ED333D8444E2DDA31 /* JivaWatch.xcconfig */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.xcconfig;
-			path = NovaMonitor.xcconfig;
+			path = JivaWatch.xcconfig;
 			sourceTree = "<group>";
 		};
 		F49C9C93587B4600765C96B9 /* PrivacyInfo.xcprivacy */ = {
@@ -191,11 +191,11 @@
 			path = System/Library/Frameworks/Foundation.framework;
 			sourceTree = SDKROOT;
 		};
-		0C5513380753CC556479BDA3 /* NovaMonitor.app */ = {
+		0C5513380753CC556479BDA3 /* JivaWatch.app */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
 			includeInIndex = 0;
-			path = NovaMonitor.app;
+			path = JivaWatch.app;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		CCBAF7223970F05AD4B01E40 /* Localization.swift */ = {
@@ -216,10 +216,10 @@
 			path = AboutSupport.swift;
 			sourceTree = "<group>";
 		};
-		7A05E756C056AEBF0DDA17EB /* NovaMonitor.storekit */ = {
+		7A05E756C056AEBF0DDA17EB /* JivaWatch.storekit */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text;
-			path = NovaMonitor.storekit;
+			path = JivaWatch.storekit;
 			sourceTree = "<group>";
 		};
 		7F8FA27B8C4F2601F1962B1F /* zh-Hans */ = {
@@ -374,7 +374,7 @@
 				CAD06E226C179ACC84A5C5FD /* Metrics.swift */,
 				0970BFFDA27A355DB1C6AE65 /* Settings.swift */,
 				6D0B9BE4B76A867F1AEB9764 /* MetricsBridge.h */,
-				CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */,
+				CAD4054ED333D8444E2DDA31 /* JivaWatch.xcconfig */,
 				F49C9C93587B4600765C96B9 /* PrivacyInfo.xcprivacy */,
 				B9A58E272D741A1D9CEBD2BA /* Assets.xcassets */,
 				CCBAF7223970F05AD4B01E40 /* Localization.swift */,
@@ -406,7 +406,7 @@
 		CD270708C86E715E135C60DA /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				0C5513380753CC556479BDA3 /* NovaMonitor.app */,
+				0C5513380753CC556479BDA3 /* JivaWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -420,7 +420,7 @@
 				7C90222A25DC70D3FBB7B605 /* NetworkMetrics.m */,
 				06052B55073855B6B0FEE69D /* NetworkMetrics.h */,
 				2563281501CA43103454DEB4 /* MetricsProbe.entitlements */,
-				7A05E756C056AEBF0DDA17EB /* NovaMonitor.storekit */,
+				7A05E756C056AEBF0DDA17EB /* JivaWatch.storekit */,
 				5F39D1C2CDFA06A64305FD89 /* Frameworks */,
 				CD270708C86E715E135C60DA /* Products */,
 			);
@@ -429,7 +429,7 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		DA72475A3B8F5F5421B2F7B8 /* NovaMonitor */ = {
+		DA72475A3B8F5F5421B2F7B8 /* JivaWatch */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = CFDC9277CD50F88F54AF97A0 /* target configurations */;
 			buildPhases = (
@@ -439,9 +439,9 @@
 			);
 			buildRules = ();
 			dependencies = ();
-			name = NovaMonitor;
-			productName = NovaMonitor;
-			productReference = 0C5513380753CC556479BDA3 /* NovaMonitor.app */;
+			name = JivaWatch;
+			productName = JivaWatch;
+			productReference = 0C5513380753CC556479BDA3 /* JivaWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -460,7 +460,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				DA72475A3B8F5F5421B2F7B8 /* NovaMonitor */,
+				DA72475A3B8F5F5421B2F7B8 /* JivaWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -549,13 +549,13 @@
 		};
 		200F537DFCFAD3F35AB03EA7 /* Debug target */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */;
+			baseConfigurationReference = CAD4054ED333D8444E2DDA31 /* JivaWatch.xcconfig */;
 			buildSettings = {};
 			name = Debug;
 		};
 		AB266C7E3000858BB1282421 /* Release target */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = CAD4054ED333D8444E2DDA31 /* NovaMonitor.xcconfig */;
+			baseConfigurationReference = CAD4054ED333D8444E2DDA31 /* JivaWatch.xcconfig */;
 			buildSettings = {};
 			name = Release;
 		};

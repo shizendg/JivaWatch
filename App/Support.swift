@@ -31,7 +31,7 @@ enum SupportTier: String, CaseIterable, Sendable {
 /// 消耗型商品不跨设备恢复，换机后归零是既定行为，界面在付款前说明。
 enum SupportCatalog {
     /// 与 Nova 的 cn.nodejq.nova 同用自有域名前缀。在 App Store Connect 建商品前须再次确认。
-    static let productIDPrefix = "cn.nodejq.novamonitor.tip."
+    static let productIDPrefix = "cn.nodejq.jivawatch.tip."
     static var tiers: [SupportTier] { SupportTier.allCases }
 
     enum Key {

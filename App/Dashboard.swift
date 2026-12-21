@@ -84,7 +84,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         }
     }
 
-    // 侧栏用短名，右栏标题与 Nova 一样把「支持」写全为「支持诺娃监视器」。
+    // 侧栏用短名，右栏标题与 Nova 一样把「支持」写全为「支持机娃监控」。
     var heading: String { self == .support ? L10n.string("support.title") : title }
 
     var symbol: String {

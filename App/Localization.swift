@@ -2,7 +2,7 @@
 import Combine
 import Foundation
 
-/// 诺娃监视器支持的界面语言；rawValue 同时是持久化值与资源目录名。
+/// 机娃监控支持的界面语言；rawValue 同时是持久化值与资源目录名。
 ///
 /// 顺序即设置里的展示顺序，且只追加不重排：rawValue 落在 UserDefaults 里，改动会让已选语言失效。
 enum AppLanguage: String, CaseIterable, Identifiable {

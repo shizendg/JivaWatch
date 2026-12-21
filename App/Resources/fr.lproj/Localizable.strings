@@ -1,6 +1,6 @@
-/* 诺娃监视器界面文案。key 由代码引用，修改后需在九种语言中同步。 */
+/* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "Nova Monitor partage sa communauté avec Nova Retro. Rejoignez-la sur Discord ou QQ pour obtenir de l’aide ou proposer des fonctionnalités.";
+"about.community_footer" = "JivaWatch partage sa communauté avec Nova Retro. Rejoignez-la sur Discord ou QQ pour obtenir de l’aide ou proposer des fonctionnalités.";
 "about.data" = "Données de surveillance";
 "about.data_value" = "Échantillonnées uniquement sur ce Mac";
 "about.description" = "Consultez le CPU, la mémoire, le disque, l’état thermique et le débit réseau en temps réel dans la barre des menus du Mac, et dépliez-la pour voir le réseau des 60 dernières secondes.";
@@ -20,7 +20,7 @@
 "alerts.thermal_threshold_a11y" = "Seuil d’alerte de l’état thermique";
 "alerts.threshold_a11y" = "Seuil : %@ (pourcentage)";
 "alerts.threshold_placeholder" = "Seuil : %@";
-"app.name" = "Nova Monitor";
+"app.name" = "JivaWatch";
 "appearance.auto" = "Automatique";
 "appearance.dark" = "Sombre";
 "appearance.light" = "Clair";
@@ -69,7 +69,7 @@
 "menu.hint" = "Tant que la barre des menus est activée, l’icône de l’app reste visible même si toutes les mesures sont désactivées.";
 "menu.open_monitor" = "Ouvrir la fenêtre de surveillance";
 "menu.paste" = "Coller";
-"menu.quit_app" = "Quitter Nova Monitor";
+"menu.quit_app" = "Quitter JivaWatch";
 "menu.select_all" = "Tout sélectionner";
 "menu.show_in_menu_bar" = "Afficher dans la barre des menus";
 "menu.window" = "Fenêtre";
@@ -109,7 +109,7 @@
 "support.back" = "Retour";
 "support.failed_purchase" = "Le paiement n'a pas abouti.";
 "support.failed_verification" = "Cette transaction n'a pas pu être vérifiée. Veuillez réessayer plus tard.";
-"support.intro" = "Nova Monitor est gratuit : aucune publicité, aucun compte, et les données de surveillance sont échantillonnées uniquement sur votre Mac. S’il vous est utile, vous pouvez offrir un café à son développeur.";
+"support.intro" = "JivaWatch est gratuit : aucune publicité, aucun compte, et les données de surveillance sont échantillonnées uniquement sur votre Mac. S’il vous est utile, vous pouvez offrir un café à son développeur.";
 "support.loading" = "Chargement…";
 "support.note_no_restore" = "Le soutien ponctuel n'est pas restauré d'un appareil à l'autre ; ce compteur revient à zéro si vous changez d'appareil ou réinstallez l'app.";
 "support.note_no_unlock" = "Soutenir est entièrement volontaire. Cela ne débloque aucune fonctionnalité et ne modifie rien de ce dont vous disposez déjà.";
@@ -123,7 +123,7 @@
 "support.tier_medium" = "Offrez-moi un café";
 "support.tier_small" = "Un petit geste";
 "support.tiers_label" = "Choisir un niveau de soutien";
-"support.title" = "Soutenir Nova Monitor";
+"support.title" = "Soutenir JivaWatch";
 "support.unavailable_payments" = "Les achats intégrés sont restreints sur cet appareil.";
 "support.unavailable_store" = "Impossible de joindre l'App Store pour le moment.";
 "thermal.critical" = "Critique";

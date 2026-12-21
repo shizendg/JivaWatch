@@ -1,4 +1,4 @@
-# 诺娃监视器 · Nova Monitor
+# 机娃监控 · JivaWatch
 
 原生 macOS 本机监控工具。主窗口与菜单栏详情共用 CPU、内存、启动盘、上下行网速和系统热状态的读数。最近 60 秒的网络趋势保存在内存中。
 
@@ -6,10 +6,10 @@
 
 | Xcode 工程 / 共享方案 | 用途 |
 |---|---|
-| NovaMonitor.xcodeproj / NovaMonitor | Mac 应用。AppKit 管理窗口、菜单栏与 Dock，SwiftUI 绘制概览、趋势与设置。 |
+| JivaWatch.xcodeproj / JivaWatch | Mac 应用。AppKit 管理窗口、菜单栏与 Dock，SwiftUI 绘制概览、趋势与设置。 |
 | MetricsProbe.xcodeproj / MetricsProbe | 单独运行六次采样，将原始计数、计算值和沙盒声明写到标准输出。程序自动退出。 |
 
-在桌面工作区的 NovaMonitor 目录中开发。两个工程共用 SystemMetrics 和 NetworkMetrics 的系统查询。应用配置以 macOS 13 为最低部署目标，使用本地开发标识和 ad hoc 签名。在准备商店分发时配置正式的 Bundle ID 和团队签名。
+在桌面工作区的 JivaWatch 目录中开发。两个工程共用 SystemMetrics 和 NetworkMetrics 的系统查询。应用配置以 macOS 13 为最低部署目标，使用本地开发标识和 ad hoc 签名。在准备商店分发时配置正式的 Bundle ID 和团队签名。
 
 ## 查看和使用
 
@@ -37,7 +37,7 @@
 
 界面支持九种语言：简体中文、繁體中文、English、日本語、Español、Português (Brasil)、한국어、Français、Deutsch。首次启动按系统首选语言自动选择，在「常规」中手动选择后保存，菜单栏读数、窗口、菜单与设置立即切换，采样不中断。文案在 `App/Resources/<语言>.lproj/Localizable.strings`，新增或修改词条时九种语言同步维护。访达中的应用名按系统语言取各语言的 `InfoPlist.strings`。
 
-打赏商品 ID 为 `cn.nodejq.novamonitor.tip.small`、`.medium`、`.large`，价格与货币由 App Store 按区域返回，代码不写金额。商品尚未在 App Store Connect 创建时，支持页显示「暂时无法连接 App Store」并提供重试。在 Xcode 中运行共享方案会加载根目录的 `NovaMonitor.storekit`，可用 ¥2／¥12／¥88 的本地测试商品演示购买；本地测试需要 Xcode 调试器附加到进程。累计次数只保存在本机，同一笔交易只记一次。
+打赏商品 ID 为 `cn.nodejq.jivawatch.tip.small`、`.medium`、`.large`，价格与货币由 App Store 按区域返回，代码不写金额。商品尚未在 App Store Connect 创建时，支持页显示「暂时无法连接 App Store」并提供重试。在 Xcode 中运行共享方案会加载根目录的 `JivaWatch.storekit`，可用 ¥2／¥12／¥88 的本地测试商品演示购买；本地测试需要 Xcode 调试器附加到进程。累计次数只保存在本机，同一笔交易只记一次。
 
 在「外观」中点击**浅色、深色、自动**任一张预览卡切换，默认自动跟随系统。主窗口、设置窗口和菜单栏浮层即时同步，重新打开后保留选择。顶部状态项继续使用 Mac 菜单栏的外观，卡片选中描边和开关采用系统强调色。
 

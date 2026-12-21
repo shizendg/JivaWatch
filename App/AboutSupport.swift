@@ -3,7 +3,7 @@ import AppKit
 import StoreKit
 import SwiftUI
 
-/// 诺娃监视器与 Nova Retro 共用社区，两条地址与 Nova 关于页保持一致，须同步修改。
+/// 机娃监控与 Nova Retro 共用社区，两条地址与 Nova 关于页保持一致，须同步修改。
 enum CommunityLinks {
     static let discord = URL(string: "https://discord.gg/mHXajXZzaM")!
     /// QQ 分享链接带签名参数，少一个字符就打不开，整串照抄，不做清理。
@@ -66,7 +66,7 @@ struct AboutSettings: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.string("app.name")).font(.system(size: 18, weight: .semibold))
-                    Text(verbatim: "Nova Monitor").font(.caption).foregroundStyle(MonitorPalette.secondary)
+                    Text(verbatim: "JivaWatch").font(.caption).foregroundStyle(MonitorPalette.secondary)
                 }
             }
             Text(L10n.string("about.description"))

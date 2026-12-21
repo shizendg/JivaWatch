@@ -1,6 +1,6 @@
-/* 诺娃监视器界面文案。key 由代码引用，修改后需在九种语言中同步。 */
+/* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "Nova Monitor teilt sich die Community mit Nova Retro. Komm über Discord oder QQ dazu – für Hilfe oder Funktionswünsche.";
+"about.community_footer" = "JivaWatch teilt sich die Community mit Nova Retro. Komm über Discord oder QQ dazu – für Hilfe oder Funktionswünsche.";
 "about.data" = "Überwachungsdaten";
 "about.data_value" = "Nur auf diesem Mac erfasst";
 "about.description" = "Zeigt CPU, Arbeitsspeicher, Festplatte, thermischen Zustand und Netzwerkgeschwindigkeit live in der Menüleiste des Mac; ausgeklappt siehst du den Netzwerkverlauf der letzten 60 Sekunden.";
@@ -20,7 +20,7 @@
 "alerts.thermal_threshold_a11y" = "Warnschwelle für den thermischen Zustand";
 "alerts.threshold_a11y" = "Schwelle für %@ (Prozent)";
 "alerts.threshold_placeholder" = "Schwelle für %@";
-"app.name" = "Nova Monitor";
+"app.name" = "JivaWatch";
 "appearance.auto" = "Automatisch";
 "appearance.dark" = "Dunkel";
 "appearance.light" = "Hell";
@@ -69,7 +69,7 @@
 "menu.hint" = "Solange die Menüleiste aktiv ist, bleibt das App-Symbol sichtbar, auch wenn alle Messwerte ausgeschaltet sind.";
 "menu.open_monitor" = "Überwachungsfenster öffnen";
 "menu.paste" = "Einsetzen";
-"menu.quit_app" = "Nova Monitor beenden";
+"menu.quit_app" = "JivaWatch beenden";
 "menu.select_all" = "Alles auswählen";
 "menu.show_in_menu_bar" = "In der Menüleiste anzeigen";
 "menu.window" = "Fenster";
@@ -109,7 +109,7 @@
 "support.back" = "Zurück";
 "support.failed_purchase" = "Die Zahlung kam nicht zustande.";
 "support.failed_verification" = "Diese Transaktion konnte nicht überprüft werden. Bitte versuche es später erneut.";
-"support.intro" = "Nova Monitor ist kostenlos: keine Werbung, keine Accounts, und die Überwachungsdaten werden nur auf deinem Mac erfasst. Wenn es dir nützt, kannst du der Entwicklung einen Kaffee spendieren.";
+"support.intro" = "JivaWatch ist kostenlos: keine Werbung, keine Accounts, und die Überwachungsdaten werden nur auf deinem Mac erfasst. Wenn es dir nützt, kannst du der Entwicklung einen Kaffee spendieren.";
 "support.loading" = "Wird geladen…";
 "support.note_no_restore" = "Die einmalige Unterstützung wird nicht auf andere Geräte übertragen; beim Gerätewechsel oder nach einer Neuinstallation steht hier wieder null.";
 "support.note_no_unlock" = "Unterstützen ist vollkommen freiwillig. Es schaltet keine Funktionen frei und ändert nichts an dem, was du bereits hast.";
@@ -123,7 +123,7 @@
 "support.tier_medium" = "Spendier mir einen Kaffee";
 "support.tier_small" = "Eine kleine Geste";
 "support.tiers_label" = "Unterstützungsstufe wählen";
-"support.title" = "Nova Monitor unterstützen";
+"support.title" = "JivaWatch unterstützen";
 "support.unavailable_payments" = "In-App-Käufe sind auf diesem Gerät eingeschränkt.";
 "support.unavailable_store" = "Der App Store ist derzeit nicht erreichbar.";
 "thermal.critical" = "Kritisch";

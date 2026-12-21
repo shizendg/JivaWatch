@@ -1,6 +1,6 @@
-/* 诺娃监视器界面文案。key 由代码引用，修改后需在九种语言中同步。 */
+/* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "Nova Monitor는 Nova Retro와 커뮤니티를 함께 씁니다. Discord 또는 QQ에서 도움을 받거나 기능을 제안해 보세요.";
+"about.community_footer" = "JivaWatch는 Nova Retro와 커뮤니티를 함께 씁니다. Discord 또는 QQ에서 도움을 받거나 기능을 제안해 보세요.";
 "about.data" = "모니터링 데이터";
 "about.data_value" = "이 Mac에서만 샘플링";
 "about.description" = "Mac 메뉴 막대에서 CPU, 메모리, 디스크, 발열 상태와 실시간 네트워크 속도를 확인하고, 펼치면 최근 60초의 네트워크 추이를 볼 수 있습니다.";
@@ -20,7 +20,7 @@
 "alerts.thermal_threshold_a11y" = "발열 상태 알림 임계값";
 "alerts.threshold_a11y" = "%@ 임계값(퍼센트)";
 "alerts.threshold_placeholder" = "%@ 임계값";
-"app.name" = "Nova Monitor";
+"app.name" = "JivaWatch";
 "appearance.auto" = "자동";
 "appearance.dark" = "다크";
 "appearance.light" = "라이트";
@@ -69,7 +69,7 @@
 "menu.hint" = "메뉴 막대 표시가 켜져 있으면 모든 항목을 꺼도 앱 아이콘은 유지됩니다.";
 "menu.open_monitor" = "모니터링 윈도우 열기";
 "menu.paste" = "붙여넣기";
-"menu.quit_app" = "Nova Monitor 종료";
+"menu.quit_app" = "JivaWatch 종료";
 "menu.select_all" = "전체 선택";
 "menu.show_in_menu_bar" = "메뉴 막대에 표시";
 "menu.window" = "윈도우";
@@ -109,7 +109,7 @@
 "support.back" = "뒤로";
 "support.failed_purchase" = "결제가 완료되지 않았습니다.";
 "support.failed_verification" = "이 거래를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.";
-"support.intro" = "Nova Monitor는 무료입니다. 광고도 계정도 없으며 모니터링 데이터는 이 Mac에서만 샘플링합니다. 도움이 되었다면 개발자에게 커피 한 잔을 사 줄 수 있습니다.";
+"support.intro" = "JivaWatch는 무료입니다. 광고도 계정도 없으며 모니터링 데이터는 이 Mac에서만 샘플링합니다. 도움이 되었다면 개발자에게 커피 한 잔을 사 줄 수 있습니다.";
 "support.loading" = "불러오는 중…";
 "support.note_no_restore" = "일회성 후원은 기기 간에 복원되지 않습니다. 기기를 바꾸거나 다시 설치하면 이 값은 0으로 돌아갑니다.";
 "support.note_no_unlock" = "후원은 전적으로 자발적입니다. 어떤 기능도 잠금 해제하지 않으며 이미 있는 기능도 바뀌지 않습니다.";
@@ -123,7 +123,7 @@
 "support.tier_medium" = "커피 한 잔";
 "support.tier_small" = "작은 마음";
 "support.tiers_label" = "후원 단계 선택";
-"support.title" = "Nova Monitor 후원하기";
+"support.title" = "JivaWatch 후원하기";
 "support.unavailable_payments" = "이 기기에서는 앱 내 구입이 제한되어 있습니다.";
 "support.unavailable_store" = "지금은 App Store에 연결할 수 없습니다.";
 "thermal.critical" = "위험";
