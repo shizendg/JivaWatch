@@ -1,6 +1,6 @@
 [package]
 name = "monitor-core"
-description = "诺娃监视器跨平台采样核心"
+description = "机娃监控跨平台采样核心"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,4 +1,4 @@
-# 诺娃监视器 · Windows 与 Linux 版
+# 机娃监控 · Windows 与 Linux 版
 
 用 Rust 采样核心和 Tauri 2 做的桌面版，界面取自 HTML 交互原型。Mac 版仍是仓库根目录的 Swift 应用。方案、分工与验收见根文档仓库的 `docs/状态栏监控/Windows与Linux技术方案.md` 和 `docs/状态栏监控/Windows与Linux版/`。
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "NovaMonitor",
+  "productName": "JivaWatch",
   "version": "0.1.0",
-  "identifier": "cn.nodejq.novamonitor",
+  "identifier": "cn.nodejq.jivawatch",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Nova Monitor",
+        "title": "JivaWatch",
         "width": 590,
         "height": 438,
         "minWidth": 420,
@@ -28,7 +28,7 @@
     "category": "Utility",
     "license": "Apache-2.0",
     "licenseFile": "../../LICENSE",
-    "shortDescription": "Nova Monitor",
+    "shortDescription": "JivaWatch",
     "longDescription": "本机实时监控 CPU、内存、系统盘、网速与热状态。",
     "icon": [
       "icons/32x32.png",

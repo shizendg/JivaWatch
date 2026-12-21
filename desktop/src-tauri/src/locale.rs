@@ -25,15 +25,15 @@ const fn text(
     }
 }
 
-const ZH_HANS: Text = text("诺娃监视器", "打开", "设置", "退出", "内存");
-const ZH_HANT: Text = text("諾娃監視器", "打開", "設定", "結束", "記憶體");
-const EN: Text = text("Nova Monitor", "Open", "Settings", "Quit", "Memory");
-const JA: Text = text("Nova Monitor", "開く", "設定", "終了", "メモリ");
-const ES: Text = text("Nova Monitor", "Abrir", "Ajustes", "Salir", "Memoria");
-const PT_BR: Text = text("Nova Monitor", "Abrir", "Ajustes", "Sair", "Memória");
-const KO: Text = text("Nova Monitor", "열기", "설정", "종료", "메모리");
-const FR: Text = text("Nova Monitor", "Ouvrir", "Réglages", "Quitter", "Mémoire");
-const DE: Text = text("Nova Monitor", "Öffnen", "Einstellungen", "Beenden", "Arbeitsspeicher");
+const ZH_HANS: Text = text("机娃监控", "打开", "设置", "退出", "内存");
+const ZH_HANT: Text = text("機娃監控", "打開", "設定", "結束", "記憶體");
+const EN: Text = text("JivaWatch", "Open", "Settings", "Quit", "Memory");
+const JA: Text = text("JivaWatch", "開く", "設定", "終了", "メモリ");
+const ES: Text = text("JivaWatch", "Abrir", "Ajustes", "Salir", "Memoria");
+const PT_BR: Text = text("JivaWatch", "Abrir", "Ajustes", "Sair", "Memória");
+const KO: Text = text("JivaWatch", "열기", "설정", "종료", "메모리");
+const FR: Text = text("JivaWatch", "Ouvrir", "Réglages", "Quitter", "Mémoire");
+const DE: Text = text("JivaWatch", "Öffnen", "Einstellungen", "Beenden", "Arbeitsspeicher");
 
 /// 与 ui/i18n.js 的 resolveNovaLanguage 相同：繁体地区归繁中，欧洲葡语回退英文，其余未支持语言回退英文。
 pub fn resolve(identifier: &str) -> &'static Text {
@@ -75,6 +75,6 @@ mod tests {
         assert_eq!(resolve("pt-PT").open, "Open");
         assert_eq!(resolve("pt-BR").quit, "Sair");
         assert_eq!(resolve("de-AT").settings, "Einstellungen");
-        assert_eq!(resolve("").app_name, "Nova Monitor");
+        assert_eq!(resolve("").app_name, "JivaWatch");
     }
 }

@@ -1,11 +1,11 @@
 [package]
-name = "nova-monitor"
-description = "诺娃监视器 Windows 与 Linux 版"
+name = "jiva-watch"
+description = "机娃监控 Windows 与 Linux 版"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-default-run = "nova-monitor"
+default-run = "jiva-watch"
 
 [dependencies]
 monitor-core = { path = "../crates/monitor-core" }
