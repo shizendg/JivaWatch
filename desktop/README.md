@@ -21,7 +21,10 @@
 | `cargo test --workspace` | 核心差分规则与 procfs 解析的单元测试 |
 | `cargo run -p monitor-core --example probe` | 连续采样六次并输出 JSON，与系统工具对照 |
 | `cargo tauri dev` | 启动应用 |
+| `cargo tauri build --no-bundle` | Windows 本机验证用的 Release 程序，默认输出 `target/release/jiva-watch.exe` |
 | `cargo tauri build` | 生成 Linux 的 DEB 安装包；Windows 只发绿色版，见下文 |
+
+Windows 验证登录自启时使用 Release 程序。开发模式通过本地服务器加载界面，退出 `cargo tauri dev` 后单独启动调试程序可能无法连接该服务器。若工作区限制生成的程序写入用户临时目录，可将当前终端的 `CARGO_TARGET_DIR` 指向用户可写的本地构建目录，重新测试和构建。产物也会输出到该目录。
 
 在 Mac 上可以运行 `cargo tauri build --debug --bundles app` 预览界面。macOS 采样实现只供预览，网卡选择做了简化，不显示热状态。
 
@@ -66,11 +69,18 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；逐项托盘图标（CPU、内存、磁盘、热状态、网速可分别开关，每项一个图标：上行读数、下行简称，达到告警时用告警色；五项全关时保留应用图标）；托盘菜单（Windows 另有悬停提示和浮层）；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
 
-Windows 绿色版可在 Mac 上交叉编译。Linux 版在 Ubuntu 26.04.1 的 GNOME 50.1（Wayland、100% 缩放）上进行桌面验收。deepin 25 任务栏兼容性和完整注销后重新登录仍待验证。两个平台的 0.1.0 均未发布到 Releases。
+Windows 版已在 Windows 11 企业版 26H2 上运行本机构建。Mac 交叉编译的绿色版、真实注销重登和睡眠唤醒仍待实测。Linux 版在 Ubuntu 26.04.1 的 GNOME 50.1（Wayland、100% 缩放）上进行桌面验收。deepin 25 任务栏兼容性和完整注销后重新登录仍待验证。两个平台的 0.1.0 均未发布到 Releases。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 
 登录自启写入系统自己的启动项：Windows 为当前用户注册表的 Run 项，Linux 为 `~/.config/autostart` 下的 desktop 文件，macOS 预览为 `~/Library/LaunchAgents` 下的 plist。启动项带 `--autostart` 参数，此时只进托盘、不打开主窗口；设置中的开关每次都从系统回读。
+
+### Windows 托盘与读数
+
+- 在系统设置的「个性化 › 任务栏 › 其他系统托盘图标」中打开 JivaWatch。Windows 可能把多个图标合为一个开关。程序按实际可见位置分配 CPU、MEM、DSK、TMP、NET，横向从左到右，竖向从上到下。移动任务栏或展开折叠区后，等一次采样即可看到新排列。
+- 左击图标打开浮层。浮层按图标所在屏幕的工作区和缩放比例定位，点别处、按 Esc 或再次单击图标收起。托盘里的字按 16 像素网格绘制。
+- Windows 无可用热状态，主窗口显示「不可用」，TMP 默认关闭，手动打开显示两条短横。告警页只列 CPU、内存和系统盘。
+- 主窗口显示系统盘可用空间，DSK 和磁盘告警按已用空间百分比计算。NET 显示默认出口网卡的上行与下行之和，主窗口分开显示上下行。对照下载时，网卡计数还包含同一时间的其他流量，不能直接视为单个文件的大小。
 
 ### Linux 托盘
 

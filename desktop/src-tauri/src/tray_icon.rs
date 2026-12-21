@@ -1,5 +1,5 @@
 //! 动态托盘图标：每项指标一个圆角色块，上行是读数，下行是指标简称，与 Mac 版菜单栏的两行排列一致。
-//! 使用内置点阵字形，不依赖系统字体。Linux 的简称按 16 像素托盘对齐。
+//! 使用内置点阵字形和超采样抗锯齿。Windows 的两行文字和 Linux 的简称按 16 像素托盘对齐。
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -47,6 +47,47 @@ fn glyph(ch: char) -> Glyph {
         _ => [0, 0, 0, 0b11111, 0, 0, 0],
     };
     (5, rows)
+}
+
+/// Windows 下行的五行点阵。每个字母最多四列，两个字间隙各占一列，左右各留一列。
+#[cfg(target_os = "windows")]
+fn caption_glyph(ch: char) -> Glyph {
+    let rows = match ch {
+        'C' => [0b0111, 0b1000, 0b1000, 0b1000, 0b0111],
+        'D' => [0b1110, 0b1001, 0b1001, 0b1001, 0b1110],
+        'E' => [0b1111, 0b1000, 0b1110, 0b1000, 0b1111],
+        'K' => [0b1001, 0b1010, 0b1100, 0b1010, 0b1001],
+        'M' => [0b1001, 0b1111, 0b1111, 0b1001, 0b1001],
+        'N' => [0b1001, 0b1101, 0b1011, 0b1001, 0b1001],
+        'P' => [0b1110, 0b1001, 0b1110, 0b1000, 0b1000],
+        'S' => [0b0111, 0b1000, 0b0110, 0b0001, 0b1110],
+        'T' => return (3, [0b111, 0b010, 0b010, 0b010, 0b010, 0, 0]),
+        'U' => [0b1001, 0b1001, 0b1001, 0b1001, 0b0110],
+        _ => return glyph(ch),
+    };
+    (4, [rows[0], rows[1], rows[2], rows[3], rows[4], 0, 0])
+}
+
+/// 三至四字符的读数压窄数字和单位，最长的 999M 连同字间隙正好占 16 列。
+#[cfg(target_os = "windows")]
+fn narrow_glyph(ch: char) -> Glyph {
+    let rows = match ch {
+        '0' => [0b010, 0b101, 0b101, 0b101, 0b101, 0b101, 0b010],
+        '1' => [0b010, 0b110, 0b010, 0b010, 0b010, 0b010, 0b111],
+        '2' => [0b110, 0b001, 0b001, 0b010, 0b100, 0b100, 0b111],
+        '3' => [0b110, 0b001, 0b001, 0b010, 0b001, 0b001, 0b110],
+        '4' => [0b101, 0b101, 0b101, 0b111, 0b001, 0b001, 0b001],
+        '5' => [0b111, 0b100, 0b100, 0b110, 0b001, 0b001, 0b110],
+        '6' => [0b011, 0b100, 0b100, 0b110, 0b101, 0b101, 0b010],
+        '7' => [0b111, 0b001, 0b001, 0b010, 0b010, 0b100, 0b100],
+        '8' => [0b010, 0b101, 0b101, 0b010, 0b101, 0b101, 0b010],
+        '9' => [0b010, 0b101, 0b101, 0b011, 0b001, 0b001, 0b110],
+        'G' => return (4, [0b0111, 0b1000, 0b1000, 0b1011, 0b1001, 0b1001, 0b0111]),
+        'K' => return (4, [0b1001, 0b1001, 0b1010, 0b1100, 0b1010, 0b1001, 0b1001]),
+        'M' => return (4, [0b1001, 0b1111, 0b1111, 0b1001, 0b1001, 0b1001, 0b1001]),
+        _ => return glyph(ch),
+    };
+    (3, rows)
 }
 
 /// 图标上行显示的内容。
@@ -112,6 +153,28 @@ struct TextRow {
 }
 
 impl TextRow {
+    /// 32 像素图标中每个笔画和字间隙都占完整的 2 × 2 像素，缩小一半后仍有实心像素。
+    #[cfg(target_os = "windows")]
+    fn windows_row(text: &str, is_caption: bool) -> Self {
+        let shape = if is_caption {
+            caption_glyph
+        } else if text.len() > 2 {
+            narrow_glyph
+        } else {
+            glyph
+        };
+        let glyphs: Vec<_> = text.chars().map(shape).collect();
+        let left = ((16.0 - Self::units(&glyphs)) / 2.0).floor() * 2.0;
+        Self {
+            glyphs,
+            left,
+            top: if is_caption { 20.0 } else { 4.0 },
+            cell_w: 2.0,
+            cell_h: 2.0,
+            bold: 0.0,
+        }
+    }
+
     /// 字间留一个单元；单元宽度先撑满可用宽度，再受高度、宽高比和 `max_cell` 限制，最后水平居中。
     fn layout(text: &str, size: f64, top: f64, height: f64, max_cell: f64, bold: f64) -> Self {
         let glyphs: Vec<Glyph> = text.chars().map(glyph).collect();
@@ -222,12 +285,23 @@ pub fn render(reading: &Reading, caption: &str, background: [u8; 3], size: u32) 
     let caption_h = inner * 0.34;
     let gap = inner * 0.05;
     let upper_h = inner - caption_h - gap;
+    let text_row = |text: &str, is_caption: bool| {
+        #[cfg(target_os = "windows")]
+        if size == 32 {
+            return TextRow::windows_row(text, is_caption);
+        }
+        if is_caption {
+            TextRow::layout(text, size_f, pad + upper_h + gap, caption_h, inner / 17.0, 0.3)
+        } else {
+            TextRow::layout(text, size_f, pad, upper_h, f64::INFINITY, 0.5)
+        }
+    };
     #[cfg(target_os = "linux")]
     let caption_row = linux::caption_row(caption, size_f);
     #[cfg(not(target_os = "linux"))]
-    let caption_row = TextRow::layout(caption, size_f, pad + upper_h + gap, caption_h, inner / 17.0, 0.3);
+    let caption_row = text_row(caption, true);
     let upper = match reading {
-        Reading::Text(text) => Upper::Text(TextRow::layout(text, size_f, pad, upper_h, f64::INFINITY, 0.5)),
+        Reading::Text(text) => Upper::Text(text_row(text, false)),
         Reading::Level(level) => {
             let width = inner * 0.72;
             Upper::Bars {
@@ -342,6 +416,56 @@ mod tests {
         assert!(white_rows(0..20) > 0);
         assert_eq!(white_rows(24..32), 0);
         assert!((24..32).any(|y| (0..size).any(|x| at(x, y)[0] > 0x80)));
+    }
+
+    /// 将实际 RGBA 图标按 2 × 2 取均值，检查 100% 缩放时是否保留实心笔画和完整字间隙。
+    #[cfg(target_os = "windows")]
+    fn half_size_rows(text: &str, caption: &str) -> Vec<String> {
+        let pixels = render(&Reading::Text(text.into()), caption, NEUTRAL, 32);
+        (0..16)
+            .map(|y| {
+                (0..16)
+                    .map(|x| {
+                        let start = (y * 2 * 32 + x * 2) * 4;
+                        let sum: u16 = [0, 4, 128, 132].map(|i| u16::from(pixels[start + i])).iter().sum();
+                        match sum / 4 {
+                            210.. => '#',
+                            0..=60 => '.',
+                            _ => '?',
+                        }
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_percent_and_caption_keep_solid_strokes() {
+        let rows = half_size_rows("88", "MEM");
+        assert_eq!(rows[2], "...###...###....");
+        assert_eq!(rows[3], "..#...#.#...#...");
+        assert_eq!(rows[9], "................");
+        assert_eq!(rows[10], ".#..#.####.#..#.");
+        for caption in ["CPU", "MEM", "DSK", "TMP", "NET"] {
+            let rows = half_size_rows("100", caption);
+            assert!(
+                rows[10..15]
+                    .iter()
+                    .all(|line| line.contains('#') && !line.contains('?'))
+            );
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_four_char_rates_keep_decimal_point_and_unit() {
+        let rows = half_size_rows("178K", "NET");
+        assert_eq!(rows[2], ".#..###..#..#..#");
+        assert_eq!(rows[10], ".#..#.####.###..");
+        let rows = half_size_rows("1.2M", "NET");
+        assert_eq!(rows[8], ".###.#.###.#..#.");
+        assert!(rows[2..8].iter().all(|line| line.as_bytes()[5] == b'.'));
     }
 
     #[test]

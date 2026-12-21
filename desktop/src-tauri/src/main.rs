@@ -53,10 +53,11 @@ struct Settings {
 /// 浮层最近一次因失焦收起的时间。
 struct PopoverBlur(Mutex<Option<Instant>>);
 
-/// 各托盘图标当前画的读数与底色，没变就不重画。
-struct TrayBadge(Mutex<HashMap<&'static str, (tray_icon::Reading, [u8; 3])>>);
+/// 同一图标换指标时，即使读数和底色相同，也必须重画简称。
+type Badge = (tray_icon::Reading, [u8; 3], &'static str);
+struct TrayBadge(Mutex<HashMap<&'static str, Badge>>);
 
-/// 当前可见的托盘图标，按显示顺序。
+/// 当前可见的托盘图标 ID，按显示顺序排列。Windows 保留最近一次可辨别的屏幕顺序。
 struct TrayLayout(Mutex<Vec<&'static str>>);
 
 fn current_prefs(app: &AppHandle) -> Prefs {
@@ -95,9 +96,19 @@ fn set_prefs(app: AppHandle, prefs: Prefs) -> Result<Prefs, String> {
     Ok(prefs)
 }
 
+/// 齿轮与托盘菜单共用此入口，先收起浮层，再打开设置。
 #[tauri::command]
 fn open_settings(app: AppHandle) {
     hide_popover(&app);
+    // Windows 的 WebView2 创建需要事件循环继续处理消息，不能在同步命令或菜单回调里等待。
+    #[cfg(target_os = "windows")]
+    tauri::async_runtime::spawn_blocking(move || {
+        // 只在工作线程串行检查与创建，避免连续点击时两个入口同时创建同名窗口。
+        static OPENING: Mutex<()> = Mutex::new(());
+        let _guard = OPENING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        show_settings(&app);
+    });
+    #[cfg(not(target_os = "windows"))]
     show_settings(&app);
 }
 
@@ -156,8 +167,9 @@ fn show_settings(app: &AppHandle) {
         .resizable(false)
         .maximizable(false)
         .build();
-    if let Ok(window) = built {
-        apply_theme(&window, current_prefs(app).appearance);
+    match built {
+        Ok(window) => apply_theme(&window, current_prefs(app).appearance),
+        Err(error) => eprintln!("创建设置窗口失败：{error}"),
     }
 }
 
@@ -167,25 +179,31 @@ fn hide_popover(app: &AppHandle) {
     }
 }
 
+/// 首次点击时创建隐藏浮层，定位后再显示并请求焦点。
 fn popover_window(app: &AppHandle) -> Option<WebviewWindow> {
     if let Some(window) = app.get_webview_window("popover") {
         return Some(window);
     }
-    let window = WebviewWindowBuilder::new(app, "popover", WebviewUrl::App("index.html?view=popover".into()))
+    let builder = WebviewWindowBuilder::new(app, "popover", WebviewUrl::App("index.html?view=popover".into()))
         .title(text(app).app_name)
         .inner_size(POPOVER_SIZE.0, POPOVER_SIZE.1)
         .decorations(false)
         .resizable(false)
         .skip_taskbar(true)
         .always_on_top(true)
-        .visible(false)
+        .visible(false);
+    // 隐藏时不让 WebView2 抢焦点，否则创建期间排队的失焦事件可能在首次显示后才送达。
+    #[cfg(target_os = "windows")]
+    let builder = builder.focused(false);
+    let window = builder
         .build()
+        .inspect_err(|error| eprintln!("创建浮层失败：{error}"))
         .ok()?;
     apply_theme(&window, current_prefs(app).appearance);
     Some(window)
 }
 
-/// 托盘图标在屏幕上半部时浮层出现在它下方（macOS 菜单栏、顶部任务栏），否则出现在上方（Windows 底部任务栏）。
+/// 按图标所在显示器的物理像素定位。隐藏的 Windows 浮层可能仍保留上一次缩放时的尺寸。
 fn place_popover(app: &AppHandle, window: &WebviewWindow, icon: &Rect) {
     let scale = window.scale_factor().unwrap_or(1.0);
     let icon_position: PhysicalPosition<f64> = icon.position.to_physical(scale);
@@ -196,19 +214,65 @@ fn place_popover(app: &AppHandle, window: &WebviewWindow, icon: &Rect) {
         return;
     };
     let scale = monitor.scale_factor();
-    let (width, height) = (POPOVER_SIZE.0 * scale, POPOVER_SIZE.1 * scale);
-    let gap = POPOVER_GAP * scale;
-    let area = monitor.work_area();
+    #[cfg(target_os = "windows")]
+    let outer = {
+        let desired = tauri::LogicalSize::new(POPOVER_SIZE.0, POPOVER_SIZE.1).to_physical::<u32>(scale);
+        if window.inner_size().ok() != Some(desired)
+            && let Err(error) = window.set_size(desired)
+        {
+            eprintln!("调整浮层尺寸失败：{error}");
+        }
+        // 无边框窗口仍有系统阴影，定位时留出整个外框的空间。
+        let size = window.outer_size().unwrap_or(desired);
+        (f64::from(size.width), f64::from(size.height))
+    };
+    #[cfg(not(target_os = "windows"))]
+    let outer = (POPOVER_SIZE.0 * scale, POPOVER_SIZE.1 * scale);
+    let position = popover_position(
+        monitor.work_area(),
+        outer,
+        (center_x, center_y),
+        icon_size.height,
+        POPOVER_GAP * scale,
+    );
+    if let Err(error) = window.set_position(position) {
+        eprintln!("定位浮层失败：{error}");
+    }
+}
+
+/// 侧边任务栏沿图标垂直居中，其余图标在上半屏向下展开、下半屏向上展开。
+fn popover_position(
+    area: &tauri::PhysicalRect<i32, u32>,
+    (width, height): (f64, f64),
+    (center_x, center_y): (f64, f64),
+    icon_height: f64,
+    gap: f64,
+) -> PhysicalPosition<i32> {
     let (left, top) = (area.position.x as f64, area.position.y as f64);
     let (right, bottom) = (left + area.size.width as f64, top + area.size.height as f64);
     let x = (center_x - width / 2.0).clamp(left + gap, (right - width - gap).max(left + gap));
-    let y = if center_y < (top + bottom) / 2.0 {
-        icon_position.y + icon_size.height + gap
+    let y = if cfg!(target_os = "windows") && (center_x < left || center_x >= right) {
+        center_y - height / 2.0
+    } else if center_y < (top + bottom) / 2.0 {
+        center_y + icon_height / 2.0 + gap
     } else {
-        icon_position.y - height - gap
+        center_y - icon_height / 2.0 - height - gap
     }
     .clamp(top + gap, (bottom - height - gap).max(top + gap));
-    let _ = window.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
+    PhysicalPosition::new(x.round() as i32, y.round() as i32)
+}
+
+/// WebView2 子窗口转移键盘焦点时，浮层仍可能是前台顶层窗口。只响应真正离开浮层的失焦。
+#[cfg(target_os = "windows")]
+fn popover_is_foreground(window: &tauri::Window) -> bool {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetForegroundWindow() -> *mut std::ffi::c_void;
+    }
+    // 这里只比较系统返回的窗口句柄，不解引用或持有它。
+    window
+        .hwnd()
+        .is_ok_and(|hwnd| hwnd.0 == unsafe { GetForegroundWindow() })
 }
 
 /// 左键托盘图标：浮层收起时弹出，弹出时收起。
@@ -365,8 +429,7 @@ fn wanted_trays(prefs: &Prefs) -> Vec<&'static str> {
     if items.is_empty() { vec![APP_TRAY_ID] } else { items }
 }
 
-/// 让托盘里的图标与偏好一致。项目有增减时全部按顺序重建，保证从左到右始终是 CPU、内存、磁盘、热状态、网速；
-/// 只改语言等其他设置时保留图标，只换菜单。
+/// 指标有增减时重建图标。系统重排图标或只改语言时保留图标，只换菜单。
 #[cfg(not(target_os = "linux"))]
 fn sync_trays(app: &AppHandle, prefs: &Prefs) {
     let wanted = wanted_trays(prefs);
@@ -374,7 +437,11 @@ fn sync_trays(app: &AppHandle, prefs: &Prefs) {
     let Ok(mut current) = layout.0.lock() else {
         return;
     };
-    if *current != wanted {
+    #[cfg(target_os = "windows")]
+    let changed = current.len() != wanted.len() || wanted.iter().any(|id| !current.contains(id));
+    #[cfg(not(target_os = "windows"))]
+    let changed = *current != wanted;
+    if changed {
         for id in current.iter() {
             let _ = app.remove_tray_by_id(*id);
         }
@@ -391,6 +458,9 @@ fn sync_trays(app: &AppHandle, prefs: &Prefs) {
             let _ = build_tray(app, id);
         }
         *current = wanted;
+        // Windows 11 新图标默认插在折叠区左侧。坐标尚不可用时按此顺序显示。
+        #[cfg(target_os = "windows")]
+        current.reverse();
         return;
     }
     for id in current.iter() {
@@ -400,24 +470,71 @@ fn sync_trays(app: &AppHandle, prefs: &Prefs) {
     }
 }
 
-/// 每秒和偏好变化后调用：更新悬停提示，读数或颜色变了才重画图标。
+/// Windows 的任务栏和折叠区都按行读取。收起时多个图标可能共用箭头坐标，
+/// 未定位或重叠的图标保留原指标，其余图标按屏幕上的位置重新分配。
+#[cfg(target_os = "windows")]
+fn order_visible_slots(slots: &mut [&str], positions: &[Option<(i32, i32)>]) {
+    let mut indices = Vec::new();
+    let mut visible = Vec::new();
+    for (index, &point) in positions.iter().enumerate() {
+        if let Some((x, y)) = point
+            && positions.iter().filter(|&&other| other == point).count() == 1
+        {
+            indices.push(index);
+            visible.push((y, x, slots[index]));
+        }
+    }
+    visible.sort_unstable();
+    for (index, (_, _, id)) in indices.into_iter().zip(visible) {
+        slots[index] = id;
+    }
+}
+
+/// 每秒和偏好变化后调用，按当前显示顺序更新图标和悬停提示。
 fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
-    let ids = match app.state::<TrayLayout>().0.lock() {
+    let layout = app.state::<TrayLayout>();
+    let ids = match layout.0.lock() {
         Ok(ids) => ids.clone(),
         Err(_) => return,
     };
+    #[cfg(target_os = "windows")]
+    let ids = {
+        let mut slots = ids;
+        if slots.len() > 1 {
+            // Explorer 会在常驻、重启或移动任务栏后重新排列，创建顺序无法预测实际位置。
+            let positions: Vec<_> = slots
+                .iter()
+                .map(|id| {
+                    let rect = app.tray_by_id(*id)?.rect().ok()??;
+                    let size = rect.size.to_physical::<u32>(1.0);
+                    let position = rect.position.to_physical::<i32>(1.0);
+                    (size.width > 0 && size.height > 0).then_some((position.x, position.y))
+                })
+                .collect();
+            order_visible_slots(&mut slots, &positions);
+            if let Ok(mut current) = layout.0.lock() {
+                current.clone_from(&slots);
+            }
+        }
+        slots
+    };
     let prefs = current_prefs(app);
     let summary = tray_summary(text(app), snapshot);
-    for id in ids {
+    // Windows 按屏幕位置分配指标，其他平台保持图标与原始指标的一一对应。
+    #[cfg(target_os = "windows")]
+    let assignments = ids.into_iter().zip(wanted_trays(&prefs));
+    #[cfg(not(target_os = "windows"))]
+    let assignments = ids.into_iter().map(|id| (id, id));
+    for (id, metric_id) in assignments {
         let Some(tray) = app.tray_by_id(id) else {
             continue;
         };
         let _ = tray.set_tooltip(Some(summary.as_str()));
-        let Some(item) = TrayItem::DISPLAY_ORDER.into_iter().find(|item| item.id() == id) else {
+        let Some(item) = TrayItem::DISPLAY_ORDER.into_iter().find(|item| item.id() == metric_id) else {
             continue;
         };
         let (reading, caption, alert) = tray_reading(item, &prefs, snapshot);
-        let badge = (reading, alert.unwrap_or(tray_icon::NEUTRAL));
+        let badge = (reading, alert.unwrap_or(tray_icon::NEUTRAL), caption);
         let state = app.state::<TrayBadge>();
         let Ok(mut drawn) = state.0.lock() else {
             return;
@@ -435,6 +552,7 @@ fn refresh_tray(app: &AppHandle, snapshot: &Snapshot) {
     }
 }
 
+/// 后台采样并推送快照。Windows 和 GTK 的托盘读写与设置变更都在主线程执行，避免持锁等待 UI。
 fn start_sampling(app: AppHandle) {
     std::thread::spawn(move || {
         let start = Instant::now();
@@ -442,18 +560,17 @@ fn start_sampling(app: AppHandle) {
         loop {
             let began = Instant::now();
             let snapshot = sampler.collect(start.elapsed().as_secs_f64()).clone();
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
             refresh_tray(&app, &snapshot);
             if let Ok(mut latest) = app.state::<Latest>().0.lock() {
                 *latest = Some(snapshot.clone());
             }
             let _ = app.emit("snapshot", &snapshot);
-            // GTK 的图标操作需要在主线程执行，避免采样线程持有图标缓存锁等待设置窗口。
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
             {
                 let handle = app.clone();
                 if let Err(error) = app.run_on_main_thread(move || refresh_tray(&handle, &snapshot)) {
-                    eprintln!("无法刷新 Linux 托盘：{error}");
+                    eprintln!("调度托盘刷新失败：{error}");
                 }
             }
             std::thread::sleep(Duration::from_secs(1).saturating_sub(began.elapsed()));
@@ -463,8 +580,13 @@ fn start_sampling(app: AppHandle) {
 
 /// 建一个托盘图标。点击与菜单事件在启动时统一注册，这里不再挂处理函数，重建图标也不会重复注册。
 fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<tauri::tray::TrayIcon<tauri::Wry>> {
+    // Windows 按首次提示文字识别托盘分组。注册时固定产品名，后续采样再更新为本地化汇总。
+    #[cfg(target_os = "windows")]
+    let initial_tooltip = "JivaWatch";
+    #[cfg(not(target_os = "windows"))]
+    let initial_tooltip = text(app).app_name;
     let mut builder = TrayIconBuilder::with_id(id)
-        .tooltip(text(app).app_name)
+        .tooltip(initial_tooltip)
         .menu(&tray_menu(app)?)
         .show_menu_on_left_click(false);
     let item = TrayItem::DISPLAY_ORDER.into_iter().find(|item| item.id() == id);
@@ -488,10 +610,7 @@ fn build_tray(app: &AppHandle, id: &'static str) -> tauri::Result<tauri::tray::T
 fn register_tray_events(app: &AppHandle) {
     app.on_menu_event(|app, event| match event.id.as_ref() {
         "open" => show_main(app),
-        "settings" => {
-            hide_popover(app);
-            show_settings(app);
-        }
+        "settings" => open_settings(app.clone()),
         "quit" => app.exit(0),
         _ => {}
     });
@@ -562,6 +681,10 @@ fn main() {
             }
             // 浮层失焦即收起，与 Mac 菜单栏浮层一致。
             WindowEvent::Focused(false) if window.label() == "popover" => {
+                #[cfg(target_os = "windows")]
+                if !window.is_visible().unwrap_or(false) || popover_is_foreground(window) {
+                    return;
+                }
                 let _ = window.hide();
                 if let Ok(mut blurred) = window.app_handle().state::<PopoverBlur>().0.lock() {
                     *blurred = Some(Instant::now());
@@ -571,4 +694,58 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("启动机娃监控失败");
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::{order_visible_slots, popover_position};
+    use tauri::{PhysicalPosition, PhysicalRect, PhysicalSize};
+
+    #[test]
+    fn places_popover_inside_all_four_taskbar_edges() {
+        let position = |x, y, w, h, center| {
+            let area = PhysicalRect {
+                position: PhysicalPosition::new(x, y),
+                size: PhysicalSize::new(w, h),
+            };
+            let point = popover_position(&area, (416.0, 439.0), center, 32.0, 6.0);
+            (point.x, point.y)
+        };
+        assert_eq!(position(48, 0, 2512, 1440, (24.0, 676.0)), (54, 457));
+        assert_eq!(position(0, 0, 2512, 1440, (2536.0, 676.0)), (2090, 457));
+        assert_eq!(position(0, 48, 2560, 1392, (1812.0, 24.0)), (1604, 54));
+        assert_eq!(position(0, 0, 2560, 1392, (1812.0, 1416.0)), (1604, 947));
+        assert_eq!(position(0, 0, 2512, 1440, (2536.0, 1420.0)), (2090, 995));
+    }
+
+    #[test]
+    fn orders_pinned_icons_and_overflow_rows() {
+        let mut slots = ["cpu", "mem", "dsk", "net"];
+        order_visible_slots(&mut slots, &[Some((96, 0)), Some((0, 0)), Some((64, 0)), Some((32, 0))]);
+        assert_eq!(slots, ["mem", "net", "dsk", "cpu"]);
+        order_visible_slots(
+            &mut slots,
+            &[Some((0, 32)), Some((32, 32)), Some((32, 0)), Some((0, 0))],
+        );
+        assert_eq!(slots, ["cpu", "dsk", "mem", "net"]);
+    }
+
+    #[test]
+    fn orders_vertical_taskbar_from_top_to_bottom() {
+        let mut slots = ["net", "cpu", "mem"];
+        order_visible_slots(&mut slots, &[Some((-32, 96)), Some((-32, 32)), Some((-32, 64))]);
+        assert_eq!(slots, ["cpu", "mem", "net"]);
+    }
+
+    #[test]
+    fn preserves_hidden_or_unavailable_slots() {
+        let mut slots = ["net", "tmp", "dsk", "mem", "cpu"];
+        order_visible_slots(
+            &mut slots,
+            &[None, Some((0, 0)), Some((64, 0)), Some((0, 0)), Some((32, 0))],
+        );
+        assert_eq!(slots, ["net", "tmp", "cpu", "mem", "dsk"]);
+        order_visible_slots(&mut slots, &[Some((0, 0)); 5]);
+        assert_eq!(slots, ["net", "tmp", "cpu", "mem", "dsk"]);
+    }
 }
