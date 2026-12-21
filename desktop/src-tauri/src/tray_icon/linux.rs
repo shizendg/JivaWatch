@@ -40,31 +40,28 @@ fn narrow_glyph(ch: char) -> Glyph {
     (3, rows)
 }
 
-/// 简称占五行，M 需要五列分开斜笔，DISK 的 I 只占一列。
-fn letter(ch: char) -> Glyph {
-    let (width, [a, b, c, d, e]) = match ch {
-        'C' => (3, [0b111, 0b100, 0b100, 0b100, 0b111]),
-        'D' => (4, [0b1110, 0b1001, 0b1001, 0b1001, 0b1110]),
-        'E' => (3, [0b111, 0b100, 0b111, 0b100, 0b111]),
-        'I' => (1, [1; 5]),
-        'K' => (4, [0b1001, 0b1010, 0b1100, 0b1010, 0b1001]),
-        'M' => (5, [0b10001, 0b11011, 0b10101, 0b10001, 0b10001]),
-        'P' => (3, [0b111, 0b101, 0b111, 0b100, 0b100]),
-        'S' => (3, [0b111, 0b100, 0b111, 0b001, 0b111]),
-        'T' => (3, [0b111, 0b010, 0b010, 0b010, 0b010]),
-        'U' => (3, [0b101, 0b101, 0b101, 0b101, 0b111]),
+/// 简称与读数共用七行点阵。CPU、MEM、TMP 只收窄一个字母，DISK 的 I 只占一列，
+/// 四种简称都能在 16 列内保留完整的一列字间距。
+fn caption_glyph(ch: char) -> Glyph {
+    let rows = match ch {
+        'D' => [0b1110, 0b1001, 0b1001, 0b1001, 0b1001, 0b1001, 0b1110],
+        'E' => [0b1111, 0b1000, 0b1000, 0b1110, 0b1000, 0b1000, 0b1111],
+        'I' => return (1, [1; 7]),
+        'K' => return narrow_glyph(ch),
+        'P' => [0b1110, 0b1001, 0b1001, 0b1110, 0b1000, 0b1000, 0b1000],
+        'S' => [0b0111, 0b1000, 0b1000, 0b0110, 0b0001, 0b0001, 0b1110],
         _ => return glyph(ch),
     };
-    (width, [a, b, c, d, e, 0, 0])
+    (4, rows)
 }
 
-/// 文字居中，字间留一列。四字符读数用三列数字配四列单位，100% 和 999G 正好占 16 列。
-fn draw_text(panel: &mut Panel, text: &str, top: usize, color: [u8; 4], is_caption: bool) {
+/// 字间留一列，整行居中并对齐到 bottom 之前。百分比占八行，简称和单向网速各占七行。
+fn draw_text(panel: &mut Panel, text: &str, bottom: usize, color: [u8; 4], is_caption: bool) {
     let glyphs: Vec<_> = text
         .chars()
         .map(|ch| match ch {
-            _ if is_caption => letter(ch),
-            '%' => (4, [0b1101, 0b1101, 0b0010, 0b0010, 0b0100, 0b1011, 0b1011]),
+            _ if is_caption => caption_glyph(ch),
+            '%' => (4, [0b1101, 0b1101, 0b0010, 0b0110, 0b0100, 0b1011, 0b1011]),
             '0'..='9' if text.len() < 4 => glyph(ch),
             _ => narrow_glyph(ch),
         })
@@ -72,8 +69,16 @@ fn draw_text(panel: &mut Panel, text: &str, top: usize, color: [u8; 4], is_capti
     let width: usize = glyphs.iter().map(|(w, _)| w + 1).sum::<usize>().saturating_sub(1);
     debug_assert!(width <= 16, "托盘读数过宽：{text}");
     let mut left = 16_usize.saturating_sub(width) / 2;
+    // 与 Windows 相同，将七行点阵的中间一行重复一次，放大百分比时保留完整像素。
+    let scanlines: &[usize] = if text.ends_with('%') {
+        &[0, 1, 2, 3, 3, 4, 5, 6]
+    } else {
+        &[0, 1, 2, 3, 4, 5, 6]
+    };
+    let band = &mut panel[bottom - scanlines.len()..bottom];
     for (width, rows) in glyphs {
-        for (bits, row) in rows.into_iter().zip(&mut panel[top..]) {
+        for (&source, row) in scanlines.iter().zip(band.iter_mut()) {
+            let bits = rows[source];
             for (column, pixel) in row.iter_mut().skip(left).take(width).enumerate() {
                 if bits & (1 << (width - column - 1)) != 0 {
                     *pixel = color;
@@ -113,7 +118,7 @@ impl Badge {
         }
     }
 
-    /// 输出透明底、未预乘的 RGBA。常规简称为 62% 白，告警时两行都用用户设置的颜色。
+    /// 输出透明底、未预乘的 RGBA。常规简称用高对比度浅灰色，告警时两行都用用户设置的颜色。
     pub fn render(&self) -> Vec<u8> {
         let mut panel = [[[0; 4]; 16]; 16];
         match self {
@@ -124,10 +129,14 @@ impl Badge {
             } => {
                 let [r, g, b] = alert.unwrap_or([255; 3]);
                 let color = [r, g, b, 255];
-                let muted = if alert.is_some() { color } else { [255, 255, 255, 158] };
-                draw_text(&mut panel, caption, 10, muted, true);
+                let muted = if alert.is_some() {
+                    color
+                } else {
+                    [0xdf, 0xdf, 0xe3, 255]
+                };
+                draw_text(&mut panel, caption, 16, muted, true);
                 match reading {
-                    Reading::Text(text) => draw_text(&mut panel, text, 1, color, false),
+                    Reading::Text(text) => draw_text(&mut panel, text, 8, color, false),
                     Reading::Level(level) => {
                         // 原型柱高 40%、60%、80%、100%，在七行网格上取整，未点亮的柱保留 28% 不透明度。
                         for (index, height) in [3, 4, 6, 7].into_iter().enumerate() {
@@ -141,8 +150,8 @@ impl Badge {
                 }
             }
             Self::Network { upload, download } => {
-                draw_text(&mut panel, upload, 0, [0xff, 0xaa, 0x52, 255], false);
-                draw_text(&mut panel, download, 9, [0x65, 0xd9, 0x7d, 255], false);
+                draw_text(&mut panel, upload, 7, [0xff, 0xaa, 0x52, 255], false);
+                draw_text(&mut panel, download, 16, [0x65, 0xd9, 0x7d, 255], false);
             }
         }
 
@@ -162,6 +171,8 @@ mod tests {
     use super::*;
     use crate::ThermalReading;
     use monitor_core::ThermalLevel;
+
+    const CAPTION: [u8; 4] = [0xdf, 0xdf, 0xe3, 255];
 
     /// 从最终 RGBA 还原 16 像素托盘，逐格验证所有 2 × 2 像素同色，缩小后没有半个笔画。
     fn panel_for(badge: &Badge) -> Panel {
@@ -194,7 +205,7 @@ mod tests {
     }
 
     #[test]
-    fn percentages_and_captions_keep_their_last_column() {
+    fn percentages_and_captions_fill_eight_and_seven_rows_with_a_gap() {
         let snapshot = Snapshot {
             cpu: Some(8.4),
             memory_used: Some(88),
@@ -203,10 +214,10 @@ mod tests {
             disk_total: Some(100),
             ..Snapshot::default()
         };
-        for (item, text, caption, first_line) in [
-            (TrayItem::Cpu, "8%", "CPU", "....###..##.#..."),
-            (TrayItem::Memory, "88%", "MEM", ".###...###..##.#"),
-            (TrayItem::Disk, "100%", "DISK", ".#...#...#..##.#"),
+        for (item, text, caption, first_line, caption_line) in [
+            (TrayItem::Cpu, "8%", "CPU", "....###..##.#...", ".###..###..#...#"),
+            (TrayItem::Memory, "88%", "MEM", ".###...###..##.#", "#...#.####.#...#"),
+            (TrayItem::Disk, "100%", "DISK", ".#...#...#..##.#", "###..#..###.#..#"),
         ] {
             let badge = Badge::new(item, &Prefs::default(), &snapshot);
             assert_eq!(
@@ -218,14 +229,35 @@ mod tests {
                 }
             );
             let panel = panel_for(&badge);
-            assert_eq!(mask(&panel[1], [255; 4]), first_line);
-            for (y, row) in panel.iter().enumerate() {
-                let color = if y < 10 { [255; 4] } else { [255, 255, 255, 158] };
-                assert_eq!(mask(row, color).contains('#'), matches!(y, 1..=7 | 10..=14));
+            assert_eq!(mask(&panel[0], [255; 4]), first_line);
+            assert_eq!(mask(&panel[9], CAPTION), caption_line);
+            assert!(panel[..8].iter().all(|row| mask(row, [255; 4]).contains('#')));
+            assert_eq!(panel[8], [[0; 4]; 16]);
+            assert!(panel[9..].iter().all(|row| mask(row, CAPTION).contains('#')));
+            if item == TrayItem::Memory {
+                // 两个 M 各有五列，斜笔在第三行汇合。
+                assert_eq!(mask(&panel[10], CAPTION), "##.##.#....##.##");
+                assert_eq!(mask(&panel[11], CAPTION), "#.#.#.#....#.#.#");
             }
-            if item == TrayItem::Disk {
-                assert_eq!(mask(&panel[10], [255, 255, 255, 158]), "###..#.###.#..#.");
+        }
+    }
+
+    #[test]
+    fn every_percentage_keeps_the_percent_sign_and_caption_separate() {
+        for value in 0..=100 {
+            let panel = panel_for(&Badge::Metric {
+                reading: Reading::Text(format!("{value}%")),
+                caption: "CPU",
+                alert: None,
+            });
+            let left = if value < 10 { 9 } else { 12 };
+            for (row, expected) in panel
+                .iter()
+                .zip(["##.#", "##.#", "..#.", ".##.", ".##.", ".#..", "#.##", "#.##"])
+            {
+                assert_eq!(&mask(row, [255; 4])[left..left + 4], expected, "{value}%");
             }
+            assert_eq!(panel[8], [[0; 4]; 16]);
         }
     }
 
@@ -246,8 +278,9 @@ mod tests {
         for row in &panel {
             mask(row, [0x3a, 0x3a, 0x3c, 255]);
         }
-        assert_ne!(panel[1], [[0; 4]; 16]);
-        assert_ne!(panel[10], [[0; 4]; 16]);
+        assert_ne!(panel[0], [[0; 4]; 16]);
+        assert_eq!(panel[8], [[0; 4]; 16]);
+        assert_ne!(panel[15], [[0; 4]; 16]);
         prefs.alerts.cpu.threshold = 91;
         assert_eq!(Badge::new(TrayItem::Cpu, &prefs, &snapshot), normal);
     }
@@ -259,7 +292,7 @@ mod tests {
         for item in [TrayItem::Cpu, TrayItem::Memory, TrayItem::Disk, TrayItem::Thermal] {
             let panel = panel_for(&Badge::new(item, &prefs, &snapshot));
             assert_eq!(mask(&panel[4], [255; 4]), ".....#####......");
-            assert_eq!(panel[..10].iter().flatten().filter(|p| p[3] != 0).count(), 5);
+            assert_eq!(panel[..9].iter().flatten().filter(|p| p[3] != 0).count(), 5);
         }
         let pending = Badge::new(TrayItem::Thermal, &prefs, &snapshot);
         snapshot.thermal = ThermalReading::Unavailable;
@@ -333,8 +366,10 @@ mod tests {
                 assert_eq!(panel[..8].iter().filter(|row| row[x][3] > 0).count(), height);
                 assert_eq!(panel[7][x + 2], [0; 4]);
             }
-            let caption = [r, g, b, if is_alert { 255 } else { 158 }];
-            assert_eq!(mask(&panel[10], caption), ".###.#...#.###..");
+            let caption = if is_alert { [r, g, b, 255] } else { CAPTION };
+            assert_eq!(panel[8], [[0; 4]; 16]);
+            assert_eq!(mask(&panel[9], caption), "#####.#...#.###.");
+            assert!(panel[9..].iter().all(|row| mask(row, caption).contains('#')));
         }
     }
 }
