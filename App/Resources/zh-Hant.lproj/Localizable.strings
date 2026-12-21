@@ -1,6 +1,6 @@
-/* 诺娃监视器界面文案。key 由代码引用，修改后需在九种语言中同步。 */
+/* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "諾娃監視器與 Nova Retro 共用社群。選擇 Discord 或 QQ 群加入，若有問題或想提出需求，都歡迎來這裡。";
+"about.community_footer" = "機娃監控與 Nova Retro 共用社群。選擇 Discord 或 QQ 群加入，若有問題或想提出需求，都歡迎來這裡。";
 "about.data" = "監控資料";
 "about.data_value" = "僅在本機取樣";
 "about.description" = "在 Mac 選單列查看 CPU、記憶體、磁碟、系統熱狀態和即時網速，展開可查看最近 60 秒的網路趨勢。";
@@ -20,7 +20,7 @@
 "alerts.thermal_threshold_a11y" = "熱狀態提醒閾值";
 "alerts.threshold_a11y" = "%@閾值（百分比）";
 "alerts.threshold_placeholder" = "%@閾值";
-"app.name" = "諾娃監視器";
+"app.name" = "機娃監控";
 "appearance.auto" = "自動";
 "appearance.dark" = "深色";
 "appearance.light" = "淺色";
@@ -69,7 +69,7 @@
 "menu.hint" = "選單列開啟時，即使關閉所有指標，也會保留 App 圖像。";
 "menu.open_monitor" = "打開監控視窗";
 "menu.paste" = "貼上";
-"menu.quit_app" = "結束諾娃監視器";
+"menu.quit_app" = "結束機娃監控";
 "menu.select_all" = "全選";
 "menu.show_in_menu_bar" = "在選單列顯示";
 "menu.window" = "視窗";
@@ -109,7 +109,7 @@
 "support.back" = "返回";
 "support.failed_purchase" = "付款未完成。";
 "support.failed_verification" = "這筆交易無法驗證，請稍後再試。";
-"support.intro" = "諾娃監視器是免費的：沒有廣告、沒有帳號，監控資料只在本機取樣。若它對你有用，可以請開發者喝杯咖啡。";
+"support.intro" = "機娃監控是免費的：沒有廣告、沒有帳號，監控資料只在本機取樣。若它對你有用，可以請開發者喝杯咖啡。";
 "support.loading" = "正在載入…";
 "support.note_no_restore" = "一次性支援不跨裝置回復，換裝置或重新安裝後此處會歸零。";
 "support.note_no_unlock" = "支援完全自願，不會解鎖任何功能，也不影響任何已有功能。";
@@ -123,7 +123,7 @@
 "support.tier_medium" = "請開發者喝杯咖啡";
 "support.tier_small" = "一點心意";
 "support.tiers_label" = "選擇支援方案";
-"support.title" = "支援諾娃監視器";
+"support.title" = "支援機娃監控";
 "support.unavailable_payments" = "此裝置已限制 App 內購買。";
 "support.unavailable_store" = "暫時無法連線 App Store。";
 "thermal.critical" = "危急";

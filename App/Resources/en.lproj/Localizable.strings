@@ -1,6 +1,6 @@
-/* 诺娃监视器界面文案。key 由代码引用，修改后需在九种语言中同步。 */
+/* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "Nova Monitor shares its community with Nova Retro. Join on Discord or QQ for help or feature requests.";
+"about.community_footer" = "JivaWatch shares its community with Nova Retro. Join on Discord or QQ for help or feature requests.";
 "about.data" = "Monitoring data";
 "about.data_value" = "Sampled on this Mac only";
 "about.description" = "View CPU, memory, disk, thermal state, and live network speed in the Mac menu bar, and expand it to see the last 60 seconds of network activity.";
@@ -20,7 +20,7 @@
 "alerts.thermal_threshold_a11y" = "Thermal state alert threshold";
 "alerts.threshold_a11y" = "%@ threshold (percent)";
 "alerts.threshold_placeholder" = "%@ threshold";
-"app.name" = "Nova Monitor";
+"app.name" = "JivaWatch";
 "appearance.auto" = "Auto";
 "appearance.dark" = "Dark";
 "appearance.light" = "Light";
@@ -69,7 +69,7 @@
 "menu.hint" = "While the menu bar item is on, the app icon stays even if every metric is off.";
 "menu.open_monitor" = "Open Monitor Window";
 "menu.paste" = "Paste";
-"menu.quit_app" = "Quit Nova Monitor";
+"menu.quit_app" = "Quit JivaWatch";
 "menu.select_all" = "Select All";
 "menu.show_in_menu_bar" = "Show in Menu Bar";
 "menu.window" = "Window";
@@ -109,7 +109,7 @@
 "support.back" = "Back";
 "support.failed_purchase" = "Payment didn't go through.";
 "support.failed_verification" = "This transaction couldn't be verified. Please try again later.";
-"support.intro" = "Nova Monitor is free: no ads, no accounts, and monitoring data is sampled only on your Mac. If you find it useful, you can buy the developer a coffee.";
+"support.intro" = "JivaWatch is free: no ads, no accounts, and monitoring data is sampled only on your Mac. If you find it useful, you can buy the developer a coffee.";
 "support.loading" = "Loading…";
 "support.note_no_restore" = "One-time support doesn't restore across devices; this resets if you switch devices or reinstall.";
 "support.note_no_unlock" = "Supporting is entirely voluntary. It unlocks no features and changes nothing you already have.";
@@ -124,7 +124,7 @@
 "support.tier_medium" = "Buy Me a Coffee";
 "support.tier_small" = "A Small Tip";
 "support.tiers_label" = "Choose a support tier";
-"support.title" = "Support Nova Monitor";
+"support.title" = "Support JivaWatch";
 "support.unavailable_payments" = "In-app purchases are restricted on this device.";
 "support.unavailable_store" = "Can't reach the App Store right now.";
 "thermal.critical" = "Critical";

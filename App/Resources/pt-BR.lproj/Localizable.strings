@@ -1,6 +1,6 @@
-/* 诺娃监视器界面文案。key 由代码引用，修改后需在九种语言中同步。 */
+/* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "O Nova Monitor compartilha a comunidade com o Nova Retro. Entre pelo Discord ou QQ para pedir ajuda ou sugerir recursos.";
+"about.community_footer" = "O JivaWatch compartilha a comunidade com o Nova Retro. Entre pelo Discord ou QQ para pedir ajuda ou sugerir recursos.";
 "about.data" = "Dados de monitoramento";
 "about.data_value" = "Amostrados apenas neste Mac";
 "about.description" = "Veja CPU, memória, disco, estado térmico e velocidade de rede em tempo real na barra de menus do Mac; expanda para ver a rede dos últimos 60 segundos.";
@@ -20,7 +20,7 @@
 "alerts.thermal_threshold_a11y" = "Limite de alerta do estado térmico";
 "alerts.threshold_a11y" = "Limite de %@ (porcentagem)";
 "alerts.threshold_placeholder" = "Limite de %@";
-"app.name" = "Nova Monitor";
+"app.name" = "JivaWatch";
 "appearance.auto" = "Automático";
 "appearance.dark" = "Escuro";
 "appearance.light" = "Claro";
@@ -69,7 +69,7 @@
 "menu.hint" = "Com a barra de menus ativada, o ícone do app permanece mesmo que todas as métricas estejam desativadas.";
 "menu.open_monitor" = "Abrir Janela de Monitoramento";
 "menu.paste" = "Colar";
-"menu.quit_app" = "Encerrar Nova Monitor";
+"menu.quit_app" = "Encerrar JivaWatch";
 "menu.select_all" = "Selecionar Tudo";
 "menu.show_in_menu_bar" = "Mostrar na barra de menus";
 "menu.window" = "Janela";
@@ -109,7 +109,7 @@
 "support.back" = "Voltar";
 "support.failed_purchase" = "O pagamento não foi concluído.";
 "support.failed_verification" = "Não foi possível verificar esta transação. Tente novamente mais tarde.";
-"support.intro" = "O Nova Monitor é gratuito: sem anúncios, sem contas, e os dados de monitoramento são amostrados apenas no seu Mac. Se ele for útil para você, dá para pagar um café a quem o desenvolve.";
+"support.intro" = "O JivaWatch é gratuito: sem anúncios, sem contas, e os dados de monitoramento são amostrados apenas no seu Mac. Se ele for útil para você, dá para pagar um café a quem o desenvolve.";
 "support.loading" = "Carregando…";
 "support.note_no_restore" = "O apoio único não é restaurado entre dispositivos; isto volta a zero se você trocar de dispositivo ou reinstalar.";
 "support.note_no_unlock" = "Apoiar é totalmente voluntário. Não desbloqueia nenhum recurso e não muda nada do que você já tem.";
@@ -124,7 +124,7 @@
 "support.tier_medium" = "Me pague um café";
 "support.tier_small" = "Uma pequena lembrança";
 "support.tiers_label" = "Escolha um nível de apoio";
-"support.title" = "Apoie o Nova Monitor";
+"support.title" = "Apoie o JivaWatch";
 "support.unavailable_payments" = "As compras dentro do app estão restritas neste dispositivo.";
 "support.unavailable_store" = "Não é possível acessar a App Store agora.";
 "thermal.critical" = "Crítico";

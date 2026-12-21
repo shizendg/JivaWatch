@@ -3,20 +3,20 @@
     <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
         <BuildActionEntries>
             <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
-                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DA72475A3B8F5F5421B2F7B8" BuildableName="NovaMonitor.app" BlueprintName="NovaMonitor" ReferencedContainer="container:NovaMonitor.xcodeproj"/>
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DA72475A3B8F5F5421B2F7B8" BuildableName="JivaWatch.app" BlueprintName="JivaWatch" ReferencedContainer="container:JivaWatch.xcodeproj"/>
             </BuildActionEntry>
         </BuildActionEntries>
     </BuildAction>
     <TestAction buildConfiguration="Debug"/>
     <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO">
         <BuildableProductRunnable runnableDebuggingMode="0">
-            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DA72475A3B8F5F5421B2F7B8" BuildableName="NovaMonitor.app" BlueprintName="NovaMonitor" ReferencedContainer="container:NovaMonitor.xcodeproj"/>
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DA72475A3B8F5F5421B2F7B8" BuildableName="JivaWatch.app" BlueprintName="JivaWatch" ReferencedContainer="container:JivaWatch.xcodeproj"/>
         </BuildableProductRunnable>
-        <StoreKitConfigurationFileReference identifier="../../NovaMonitor.storekit"/>
+        <StoreKitConfigurationFileReference identifier="../../JivaWatch.storekit"/>
     </LaunchAction>
     <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" useCustomWorkingDirectory="NO">
         <BuildableProductRunnable runnableDebuggingMode="0">
-            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DA72475A3B8F5F5421B2F7B8" BuildableName="NovaMonitor.app" BlueprintName="NovaMonitor" ReferencedContainer="container:NovaMonitor.xcodeproj"/>
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DA72475A3B8F5F5421B2F7B8" BuildableName="JivaWatch.app" BlueprintName="JivaWatch" ReferencedContainer="container:JivaWatch.xcodeproj"/>
         </BuildableProductRunnable>
     </ProfileAction>
     <AnalyzeAction buildConfiguration="Debug"/>

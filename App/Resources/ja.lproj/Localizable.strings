@@ -1,6 +1,6 @@
-/* 诺娃监视器界面文案。key 由代码引用，修改后需在九种语言中同步。 */
+/* 机娃监控界面文案。key 由代码引用，修改后需在九种语言中同步。 */
 
-"about.community_footer" = "Nova Monitor は Nova Retro とコミュニティを共有しています。不具合や要望は Discord または QQ からどうぞ。";
+"about.community_footer" = "JivaWatch は Nova Retro とコミュニティを共有しています。不具合や要望は Discord または QQ からどうぞ。";
 "about.data" = "監視データ";
 "about.data_value" = "この Mac 上でのみ取得";
 "about.description" = "Mac のメニューバーで CPU、メモリ、ディスク、熱状態、リアルタイムの通信速度を確認でき、展開すると直近 60 秒のネットワークの推移を表示できます。";
@@ -20,7 +20,7 @@
 "alerts.thermal_threshold_a11y" = "熱状態の通知しきい値";
 "alerts.threshold_a11y" = "%@のしきい値（パーセント）";
 "alerts.threshold_placeholder" = "%@のしきい値";
-"app.name" = "Nova Monitor";
+"app.name" = "JivaWatch";
 "appearance.auto" = "自動";
 "appearance.dark" = "ダーク";
 "appearance.light" = "ライト";
@@ -69,7 +69,7 @@
 "menu.hint" = "メニューバー表示がオンのときは、すべての項目をオフにしてもアプリのアイコンが残ります。";
 "menu.open_monitor" = "監視ウインドウを開く";
 "menu.paste" = "ペースト";
-"menu.quit_app" = "Nova Monitor を終了";
+"menu.quit_app" = "JivaWatch を終了";
 "menu.select_all" = "すべてを選択";
 "menu.show_in_menu_bar" = "メニューバーに表示";
 "menu.window" = "ウインドウ";
@@ -109,7 +109,7 @@
 "support.back" = "戻る";
 "support.failed_purchase" = "決済が完了しませんでした。";
 "support.failed_verification" = "この取引を検証できませんでした。しばらくしてからもう一度お試しください。";
-"support.intro" = "Nova Monitor は無料です。広告もアカウントもなく、監視データはこの Mac 上でのみ取得します。役に立ったと感じたら、開発者にコーヒーを 1 杯おごれます。";
+"support.intro" = "JivaWatch は無料です。広告もアカウントもなく、監視データはこの Mac 上でのみ取得します。役に立ったと感じたら、開発者にコーヒーを 1 杯おごれます。";
 "support.loading" = "読み込み中…";
 "support.note_no_restore" = "1 回限りのサポートはデバイス間で復元されません。機種変更や再インストールをすると、ここの回数は 0 に戻ります。";
 "support.note_no_unlock" = "サポートは完全に任意です。機能が解除されることはなく、すでにある機能が変わることもありません。";
@@ -123,7 +123,7 @@
 "support.tier_medium" = "コーヒーを 1 杯";
 "support.tier_small" = "ほんの気持ち";
 "support.tiers_label" = "サポートの金額を選択";
-"support.title" = "Nova Monitor をサポート";
+"support.title" = "JivaWatch をサポート";
 "support.unavailable_payments" = "このデバイスではアプリ内課金が制限されています。";
 "support.unavailable_store" = "現在 App Store に接続できません。";
 "thermal.critical" = "危険";

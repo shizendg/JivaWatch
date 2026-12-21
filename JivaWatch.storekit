@@ -52,8 +52,8 @@
           "locale": "de"
         }
       ],
-      "productID": "cn.nodejq.novamonitor.tip.small",
-      "referenceName": "Nova Monitor Tip Small",
+      "productID": "cn.nodejq.jivawatch.tip.small",
+      "referenceName": "JivaWatch Tip Small",
       "type": "Consumable"
     },
     {
@@ -107,8 +107,8 @@
           "locale": "de"
         }
       ],
-      "productID": "cn.nodejq.novamonitor.tip.medium",
-      "referenceName": "Nova Monitor Tip Medium",
+      "productID": "cn.nodejq.jivawatch.tip.medium",
+      "referenceName": "JivaWatch Tip Medium",
       "type": "Consumable"
     },
     {
@@ -162,8 +162,8 @@
           "locale": "de"
         }
       ],
-      "productID": "cn.nodejq.novamonitor.tip.large",
-      "referenceName": "Nova Monitor Tip Large",
+      "productID": "cn.nodejq.jivawatch.tip.large",
+      "referenceName": "JivaWatch Tip Large",
       "type": "Consumable"
     }
   ],

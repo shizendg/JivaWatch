@@ -9,7 +9,7 @@ import CoreServices
 /// 登录项从后台身份起步，手动打开之前不会短暂拥有 Dock 图标。
 @main
 @MainActor
-enum NovaMonitorApp {
+enum JivaWatchApp {
     static func main() {
         let app = NSApplication.shared
         let delegate = MonitorAppDelegate()
