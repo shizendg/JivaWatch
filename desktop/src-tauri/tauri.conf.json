@@ -26,7 +26,6 @@
   "bundle": {
     "active": true,
     "targets": [
-      "nsis",
       "deb"
     ],
     "category": "Utility",
@@ -45,11 +44,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "windows": {
-      "nsis": {
-        "installMode": "currentUser"
-      }
-    },
     "linux": {
       "deb": {
         "depends": [

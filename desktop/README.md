@@ -21,24 +21,26 @@
 | `cargo test --workspace` | 核心差分规则与 procfs 解析的单元测试 |
 | `cargo run -p monitor-core --example probe` | 连续采样六次并输出 JSON，与系统工具对照 |
 | `cargo tauri dev` | 启动应用 |
-| `cargo tauri build` | 生成安装包：Windows 为 NSIS，Linux 为 DEB |
+| `cargo tauri build` | 生成 Linux 的 DEB 安装包；Windows 只发绿色版，见下文 |
 
 在 Mac 上可以运行 `cargo tauri build --debug --bundles app` 预览界面。macOS 采样实现只供预览，网卡选择做了简化，不显示热状态。
 
-### 在 Mac 上交叉编译 Windows 安装包
+### 在 Mac 上交叉编译 Windows 绿色版
 
-不需要 Windows 电脑。[cargo-xwin](https://github.com/rust-cross/cargo-xwin) 会下载微软的 C 运行库与 Windows SDK 用于链接，使用即表示接受微软对这些文件的许可条款；这些文件不会打进安装包。
+Windows 版只发免安装的绿色版：一个 zip，解压后直接运行 `JivaWatch.exe`，不需要 Windows 电脑来编译。在仓库根目录运行：
 
 ```bash
-brew install nsis llvm lld
+brew install llvm lld
 rustup target add x86_64-pc-windows-msvc
 cargo install cargo-xwin --locked
-cd src-tauri
-export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
-LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 cargo tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+scripts/build-windows-portable.sh
 ```
 
-安装包在 `target/x86_64-pc-windows-msvc/release/bundle/nsis/`。必须设置 UTF-8 区域：没有设置时 makensis 处理 UTF-8 脚本会因内存分配异常退出。程序只依赖 Windows 10 起自带的通用 C 运行库，不需要另装 VC++ 运行库。
+产物是 `.build/release-windows/JivaWatch-<版本>-windows-x64-portable.zip` 及其 SHA-256，zip 内有 `JivaWatch.exe`、`LICENSE.txt` 与 `THIRD-PARTY-NOTICES.txt`。前端资源已嵌入程序；脚本会核对程序只依赖 Windows 自带的 DLL，不需要另装 VC++ 运行库。
+
+[cargo-xwin](https://github.com/rust-cross/cargo-xwin) 会下载微软的 C 运行库与 Windows SDK 用于链接，使用即表示接受微软对这些文件的许可条款；这些文件不会打进 zip。
+
+运行需要系统里有 Microsoft Edge WebView2 运行时：Windows 11 自带，Windows 10 通常已随 Edge 更新装好；没有时从微软官网安装。偏好仍保存在 `%APPDATA%\cn.nodejq.jivawatch`。开启登录自启时，启动项记录的是程序当前所在的路径，移动文件夹后需在设置里重新打开一次。
 
 ### 在 Ubuntu 上编译 DEB
 
@@ -64,7 +66,7 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；动态托盘图标（所选指标的百分比，达到告警时用告警色）与五项悬停提示；托盘浮层与右键菜单；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
 
-目前暂停开发。Windows 的 NSIS 安装包可在 Mac 上交叉编译，Linux 的 DEB 已在 Ubuntu 26.04 上编译通过；两者都尚未在 Windows 与 Linux 桌面上运行验收，所以还没有发布到 Releases。
+目前暂停开发。Windows 绿色版可在 Mac 上交叉编译，Linux 的 DEB 已在 Ubuntu 26.04 上编译通过；两者都尚未在 Windows 与 Linux 桌面上运行验收，所以还没有发布到 Releases。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 
