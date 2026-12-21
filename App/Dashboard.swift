@@ -1,4 +1,4 @@
-// 颜色选择使用不透明的 sRGB，与菜单栏绘制和原型色值保持一致。
+// 颜色选择使用不透明的 sRGB，与菜单栏绘制保持一致。
 import AppKit
 // 两种显示入口使用原生控件，共享系统键盘导航、VoiceOver 语义和同一份读数。
 import SwiftUI
@@ -56,7 +56,7 @@ enum MonitorPalette {
     static let warning = Color(nsColor: .systemOrange)
     // 连接点表示网卡状态，独立取色，避免误读为上传或下载活动。
     static let connected = adaptive(light: 0x006D60, dark: 0x6BDCCC)
-    // 与 HTML 原型共用上传橙、下载绿的明暗色值；趋势图同时用实线与虚线区分方向。
+    // 上传橙、下载绿各有明暗两套色值；趋势图同时用实线与虚线区分方向。
     static let upload = adaptive(light: 0xA54800, dark: 0xFFAA52)
     static let download = adaptive(light: 0x137333, dark: 0x65D97D)
 

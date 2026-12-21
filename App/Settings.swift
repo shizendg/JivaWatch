@@ -163,7 +163,7 @@ final class MonitorSettings: ObservableObject {
         defaults.set(thresholds, forKey: thresholdsKey)
     }
 
-    // 每项用不透明的 24 位 sRGB 保存；非法旧值回退为原型默认的红色。
+    // 每项用不透明的 24 位 sRGB 保存；非法旧值回退为默认的红色。
     func rgb(for metric: MenuMetric) -> Int {
         let stored = colors[metric.rawValue]
         return stored.flatMap { (0...0xFFFFFF).contains($0) ? $0 : nil } ?? Self.defaultAlertRGB

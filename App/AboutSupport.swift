@@ -1,4 +1,4 @@
-// 设置窗口的「关于」与「支持」两个分类，界面与已确认的 HTML 原型 V1.20 一致。
+// 设置窗口的「关于」与「支持」两个分类。
 import AppKit
 import StoreKit
 import SwiftUI

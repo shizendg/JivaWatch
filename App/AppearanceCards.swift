@@ -200,7 +200,7 @@ private final class AppearanceRadioButton: NSButton {
         .init(x: 0.49, y: 0.04), .init(x: 0.63, y: 0.64), .init(x: 0.75, y: 0.43), .init(x: 0.85, y: 0.58), .init(x: 1, y: 0.18)
     ]
 
-    // 原型的角色色为 sRGB，按相同色域还原，避免明暗两半依赖外部图片或屏幕色彩配置。
+    // 角色色为 sRGB，按相同色域还原，避免明暗两半依赖外部图片或屏幕色彩配置。
     private func thumbnailColor(_ rgb: Int) -> NSColor {
         NSColor(srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
                 blue: CGFloat(rgb & 255) / 255, alpha: 1)
