@@ -399,17 +399,21 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+// macOS 预览用 LaunchAgent；设置启动方式的接口只在 macOS 上存在，其他平台用插件默认方式
+// （Windows 写注册表 Run 项，Linux 写 ~/.config/autostart 下的 desktop 文件）。
+fn autostart_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    let builder = tauri_plugin_autostart::Builder::new().args([AUTOSTART_FLAG]);
+    #[cfg(target_os = "macos")]
+    let builder = builder.macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent);
+    builder.build()
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
-        // 系统登录时带上 --autostart 启动，只进托盘；macOS 预览用 LaunchAgent。
-        .plugin(
-            tauri_plugin_autostart::Builder::new()
-                .args([AUTOSTART_FLAG])
-                .macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent)
-                .build(),
-        )
+        // 系统登录时带上 --autostart 启动，只进托盘。
+        .plugin(autostart_plugin())
         .manage(Latest(Mutex::new(None)))
         .manage(PopoverBlur(Mutex::new(None)))
         .manage(TrayBadge(Mutex::new(None)))
