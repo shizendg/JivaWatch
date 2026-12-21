@@ -1,5 +1,5 @@
-// 九种界面语言的词条。NOVA_STRINGS 与语言解析函数原样取自 docs/状态栏监控/交互原型.html，
-// 修改词条时先改原型，再同步到这里；DESKTOP_STRINGS 是 Windows 与 Linux 版新增或改写的词条。
+// 九种界面语言的词条。NOVA_STRINGS 是与 Mac 版共用的词条，
+// DESKTOP_STRINGS 是 Windows 与 Linux 版新增或改写的词条。
 "use strict";
 
 const NOVA_LANGUAGES = [
@@ -476,7 +476,7 @@ function novaText(language, key, vars = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? ""));
 }
 
-// 桌面版专属词条覆盖原型同名词条；热状态说明与网络不可用沿用 Mac 版译文。
+// 桌面版专属词条覆盖共用词条中的同名项；热状态说明与网络不可用沿用 Mac 版译文。
 const DESKTOP_STRINGS = {
   "zh-Hans": {
     "localSampling": "本机采样",

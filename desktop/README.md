@@ -1,6 +1,6 @@
 # 机娃监控 · Windows 与 Linux 版
 
-用 Rust 采样核心和 Tauri 2 做的桌面版，界面取自 HTML 交互原型。Mac 版仍是仓库根目录的 Swift 应用。方案、分工与验收见根文档仓库的 `docs/状态栏监控/Windows与Linux技术方案.md` 和 `docs/状态栏监控/Windows与Linux版/`。
+用 Rust 采样核心和 Tauri 2 做的桌面版，界面与 Mac 版一致。Mac 版仍是仓库根目录的 Swift 应用。
 
 ## 目录
 
@@ -8,11 +8,11 @@
 |---|---|
 | `crates/monitor-core/` | 采样核心。`sampler.rs` 是与 Mac 版一致的差分规则；`platform/` 下按系统读取原始计数 |
 | `src-tauri/` | Tauri 外壳：托盘、主窗口、设置窗口、每秒推送 `snapshot` 事件 |
-| `ui/` | 静态前端，不需要打包工具。`i18n.js` 的九语词条从原型生成 |
+| `ui/` | 静态前端，不需要打包工具。`i18n.js` 是九种界面语言的词条 |
 
 ## 构建与运行
 
-需要稳定版 Rust 和 Tauri 命令行（`cargo install tauri-cli --version "^2" --locked`）。Windows 另需 Visual Studio C++ 生成工具与 WebView2；Linux 另需 WebKitGTK 4.1 与 libayatana-appindicator 开发包，见需求目录 03、04。
+需要稳定版 Rust 和 Tauri 命令行（`cargo install tauri-cli --version "^2" --locked`）。Windows 另需 Visual Studio C++ 生成工具与 WebView2；Linux 另需 WebKitGTK 4.1 与 libayatana-appindicator 开发包。
 
 在本目录运行：
 

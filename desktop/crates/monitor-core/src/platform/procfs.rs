@@ -104,7 +104,7 @@ pub struct ThermalZone {
 /// - 达到 passive 前 10 °C：升高
 /// - 其余：正常
 ///
-/// 映射需在 deepin 真机上校准，见需求目录 04 的 4.3。
+/// 映射需在 deepin 真机上校准。
 pub fn thermal_level(zone: &ThermalZone) -> Option<ThermalLevel> {
     let ceiling = match (zone.critical, zone.hot) {
         (Some(critical), Some(hot)) => hot.min(critical - 5_000),

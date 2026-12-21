@@ -1,7 +1,7 @@
 //! Windows 计数来源：只调用普通用户可用的 Win32 接口，不需要管理员权限。
 //!
 //! 本文件在 macOS 上只做类型检查（`cargo check --target x86_64-pc-windows-msvc`），
-//! 实际读数须在 Windows 机器上按需求目录 03 验证。
+//! 实际读数须在 Windows 机器上验证。
 
 use crate::{CounterSource, CpuTicks, DiskReading, MemoryReading, NetworkReading, ThermalReading};
 use windows::Win32::Foundation::{ERROR_NETWORK_UNREACHABLE, FILETIME, NO_ERROR};
@@ -104,7 +104,7 @@ impl CounterSource for SystemSource {
     }
 
     fn thermal(&mut self) -> ThermalReading {
-        // 普通用户权限下没有可靠的温度接口，见技术方案 §4.3。
+        // 普通用户权限下没有可靠的温度接口。
         ThermalReading::Unavailable
     }
 }

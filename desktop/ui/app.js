@@ -1,4 +1,4 @@
-// 主窗口：订阅外壳每秒推送的 snapshot 事件并渲染。偏好、告警与设置窗口见需求目录 02 的 2.5～2.7。
+// 主窗口：订阅外壳每秒推送的 snapshot 事件并渲染。偏好、告警与设置窗口待实现。
 "use strict";
 
 const tauri = window.__TAURI__;
@@ -26,7 +26,7 @@ function applyLanguage() {
   for (const node of document.querySelectorAll("[data-i18n-title]")) node.title = t(node.dataset.i18nTitle);
 }
 
-// 与原型相同的固定量纲；null 贯穿到界面，断网和缺样本不会显示为 0。
+// 与 Mac 版相同的固定量纲；null 贯穿到界面，断网和缺样本不会显示为 0。
 function formatSpeed(bytes) {
   if (bytes == null) return ["—", ""];
   if (bytes >= MEGABYTE - KILOBYTE / 2) return [decimal.format(bytes / MEGABYTE), t("unitMB")];

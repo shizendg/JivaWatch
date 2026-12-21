@@ -1,4 +1,4 @@
-/* 配色与卡片样式取自 docs/状态栏监控/交互原型.html，去掉模拟桌面与模拟菜单栏。 */
+/* 配色与卡片样式与 Mac 版一致。 */
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
