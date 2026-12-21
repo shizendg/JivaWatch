@@ -113,7 +113,7 @@
 "status.open" = "Öffnen";
 "status.quit" = "Beenden";
 "status.separator" = ", ";
-"status.settings" = "Einstellungen";
+"status.settings" = "Einstellungen...";
 "status.show_menu" = "Kontextmenü anzeigen";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@, Schwelle erreicht";

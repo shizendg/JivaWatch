@@ -113,7 +113,7 @@
 "status.open" = "Abrir";
 "status.quit" = "Salir";
 "status.separator" = ", ";
-"status.settings" = "Ajustes";
+"status.settings" = "Ajustes...";
 "status.show_menu" = "Mostrar menú de función rápida";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@, umbral alcanzado";

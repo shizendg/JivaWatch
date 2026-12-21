@@ -113,7 +113,7 @@
 "status.open" = "開く";
 "status.quit" = "終了";
 "status.separator" = "、";
-"status.settings" = "設定";
+"status.settings" = "設定...";
 "status.show_menu" = "ショートカットメニューを表示";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@、しきい値に到達";

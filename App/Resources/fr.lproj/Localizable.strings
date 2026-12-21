@@ -113,7 +113,7 @@
 "status.open" = "Ouvrir";
 "status.quit" = "Quitter";
 "status.separator" = ", ";
-"status.settings" = "Réglages";
+"status.settings" = "Réglages...";
 "status.show_menu" = "Afficher le menu contextuel";
 "status.spoken_metric" = "%1$@ %2$@";
 "status.spoken_metric_alert" = "%1$@ %2$@, seuil atteint";
