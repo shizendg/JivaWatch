@@ -30,6 +30,10 @@
 			isa = PBXBuildFile;
 			fileRef = CAD06E226C179ACC84A5C5FD /* Metrics.swift */;
 		};
+		F438F7A351C74585A170B9D2 /* UpdateService.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 54CE6A1CDC9C4F13BE3B77D3 /* UpdateService.swift */;
+		};
 		F0E8CBA3D32AA0E5C02DB08C /* Settings.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 0970BFFDA27A355DB1C6AE65 /* Settings.swift */;
@@ -121,6 +125,12 @@
 			path = Metrics.swift;
 			sourceTree = "<group>";
 		};
+		54CE6A1CDC9C4F13BE3B77D3 /* UpdateService.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = UpdateService.swift;
+			sourceTree = "<group>";
+		};
 		0970BFFDA27A355DB1C6AE65 /* Settings.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -187,10 +197,10 @@
 			path = HardwareMetrics.h;
 			sourceTree = "<group>";
 		};
-		2563281501CA43103454DEB4 /* MetricsProbe.entitlements */ = {
+		2563281501CA43103454DEB4 /* JivaWatch.entitlements */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.entitlements;
-			path = MetricsProbe.entitlements;
+			path = JivaWatch.entitlements;
 			sourceTree = "<group>";
 		};
 		D4C235A53FE72A218EA333AE /* SystemConfiguration.framework */ = {
@@ -384,9 +394,11 @@
 				7D2BC15F597A40DB90C90B10 /* AppearanceCards.swift */,
 				D61EA377007CB763D7CAC465 /* TrafficChart.swift */,
 				CAD06E226C179ACC84A5C5FD /* Metrics.swift */,
+				54CE6A1CDC9C4F13BE3B77D3 /* UpdateService.swift */,
 				0970BFFDA27A355DB1C6AE65 /* Settings.swift */,
 				6D0B9BE4B76A867F1AEB9764 /* MetricsBridge.h */,
 				CAD4054ED333D8444E2DDA31 /* JivaWatch.xcconfig */,
+				2563281501CA43103454DEB4 /* JivaWatch.entitlements */,
 				F49C9C93587B4600765C96B9 /* PrivacyInfo.xcprivacy */,
 				B9A58E272D741A1D9CEBD2BA /* Assets.xcassets */,
 				CCBAF7223970F05AD4B01E40 /* Localization.swift */,
@@ -433,7 +445,6 @@
 				0E8428DA041562F148FA5BAF /* HardwareMetrics.m */,
 				06052B55073855B6B0FEE69D /* NetworkMetrics.h */,
 				741121A526F1479403B30B37 /* HardwareMetrics.h */,
-				2563281501CA43103454DEB4 /* MetricsProbe.entitlements */,
 				5F39D1C2CDFA06A64305FD89 /* Frameworks */,
 				CD270708C86E715E135C60DA /* Products */,
 			);
@@ -503,6 +514,7 @@
 				82F5C1C78D9F481E9A11B203 /* AppearanceCards.swift in Sources */,
 				ED5D0FB541F2C37CCA59FB79 /* TrafficChart.swift in Sources */,
 				FD0D42E3DD3156933B1F936B /* Metrics.swift in Sources */,
+				F438F7A351C74585A170B9D2 /* UpdateService.swift in Sources */,
 				F0E8CBA3D32AA0E5C02DB08C /* Settings.swift in Sources */,
 				3644BD5D529962F8D3BEDCEF /* SystemMetrics.m in Sources */,
 				5513DE68CB69EF0949D785FE /* NetworkMetrics.m in Sources */,

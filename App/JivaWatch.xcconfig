@@ -1,4 +1,4 @@
-// 两个目标共享已验证的沙盒权限，应用本体只请求本机监控所需能力。
+// 主应用独立声明出站更新与用户选定文件权限，硬件采样沿用探针的只读配置。
 SDKROOT = macosx
 MACOSX_DEPLOYMENT_TARGET = 13.0
 SWIFT_VERSION = 5.0
@@ -9,7 +9,7 @@ ALWAYS_SEARCH_USER_PATHS = NO
 HEADER_SEARCH_PATHS = $(inherited) "$(SRCROOT)"
 ENABLE_APP_SANDBOX = YES
 ENABLE_HARDENED_RUNTIME = YES
-CODE_SIGN_ENTITLEMENTS = MetricsProbe.entitlements
+CODE_SIGN_ENTITLEMENTS = App/JivaWatch.entitlements
 CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO
 
 // 本地构建使用本机临时签名；GitHub 下载版由 scripts/release-mac.sh 改用开发者团队签名并公证。
@@ -17,8 +17,8 @@ PRODUCT_NAME = JivaWatch
 PRODUCT_BUNDLE_IDENTIFIER = cn.nodejq.jivawatch
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
-MARKETING_VERSION = 0.1.2
-CURRENT_PROJECT_VERSION = 3
+MARKETING_VERSION = 0.1.3
+CURRENT_PROJECT_VERSION = 4
 
 // 先采用后台身份，冷启动时由 AppKit 根据打开来源决定是否显示 Dock 和窗口。
 GENERATE_INFOPLIST_FILE = YES
