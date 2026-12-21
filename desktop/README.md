@@ -25,6 +25,30 @@
 
 在 Mac 上可以运行 `cargo tauri build --debug --bundles app` 预览界面。macOS 采样实现只供预览，网卡选择做了简化，不显示热状态。
 
+### 在 Mac 上交叉编译 Windows 安装包
+
+不需要 Windows 电脑。[cargo-xwin](https://github.com/rust-cross/cargo-xwin) 会下载微软的 C 运行库与 Windows SDK 用于链接，使用即表示接受微软对这些文件的许可条款；这些文件不会打进安装包。
+
+```bash
+brew install nsis llvm lld
+rustup target add x86_64-pc-windows-msvc
+cargo install cargo-xwin --locked
+cd src-tauri
+export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 cargo tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+```
+
+安装包在 `target/x86_64-pc-windows-msvc/release/bundle/nsis/`。必须设置 UTF-8 区域：没有设置时 makensis 处理 UTF-8 脚本会因内存分配异常退出。程序只依赖 Windows 10 起自带的通用 C 运行库，不需要另装 VC++ 运行库。
+
+### 在 Ubuntu 上编译 DEB
+
+```bash
+sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev build-essential file
+cd src-tauri && cargo tauri build --bundles deb
+```
+
+安装包在 `target/release/bundle/deb/`。
+
 ## 第三方许可证清单
 
 `THIRD-PARTY-NOTICES.txt` 列出 Windows 与 Linux 安装包编译进去的全部第三方库及其许可证全文，打包时随 `LICENSE` 一起放进安装包。增删或升级依赖后在本目录重新生成：
@@ -40,7 +64,7 @@ cargo about generate -c about.toml about.hbs -o THIRD-PARTY-NOTICES.txt
 
 已完成：采样核心与单元测试；主窗口实时读数与 60 秒趋势；动态托盘图标（所选指标的百分比，达到告警时用告警色）与五项悬停提示；托盘浮层与右键菜单；登录自启；设置窗口的常规、托盘、告警、关于四个分类；偏好保存；九种语言与三种外观即时切换；告警着色；关闭主窗口后继续采样；单实例。
 
-目前暂停开发。待完成：Windows 与 Linux 真机验收与安装包；平台代码只在 Mac 上做过交叉编译检查，尚未在 Windows 与 Linux 上运行。
+目前暂停开发。Windows 的 NSIS 安装包可在 Mac 上交叉编译，Linux 的 DEB 已在 Ubuntu 26.04 上编译通过；两者都尚未在 Windows 与 Linux 桌面上运行验收，所以还没有发布到 Releases。
 
 偏好保存在系统的应用配置目录下的 `preferences.json`（Windows 为 `%APPDATA%\cn.nodejq.jivawatch`，Linux 为 `~/.config/cn.nodejq.jivawatch`）。文件中某一项无效时只有该项回到默认值。
 
