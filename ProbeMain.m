@@ -1,6 +1,7 @@
-// 两类采集器独立返回原始结果，一项受限时仍能保留其他指标的证据。
+// 三类采集器独立返回原始结果，一项受限时仍能保留其他指标的证据。
 #import "SystemMetrics.h"
 #import "NetworkMetrics.h"
+#import "HardwareMetrics.h"
 // 读取当前进程签名中的沙盒声明，避免将普通命令行的读数当成沙盒验证。
 #import <Security/SecTask.h>
 // 用有限性检查保护 JSON 数字，并直接写标准输出，便于逐条与系统工具对照。
@@ -56,8 +57,9 @@ static NSNumber *SMCPUPercent(NSDictionary *before, NSDictionary *after) {
 }
 
 // 每轮都保留原始计数与采样时间。切换网卡或计时中断后从当前样本重新建基线。
-static NSDictionary *SMProbeRecord(NSUInteger index, NSDictionary *previous, id sandboxEntitlement) {
-    NSDictionary *system = SMSystemSample();
+static NSDictionary *SMProbeRecord(NSUInteger index, NSDictionary *previous, id sandboxEntitlement,
+                                   SMHardwareSampler *sampler) {
+    NSDictionary *system = SMSystemCounters(YES, YES);
     NSDictionary *network = SMNetworkSample();
     NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
     NSNumber *previousTime = previous[@"uptimeSeconds"];
@@ -79,11 +81,16 @@ static NSDictionary *SMProbeRecord(NSUInteger index, NSDictionary *previous, id 
             upload = @((double)sent / elapsed);
         }
     }
+    SMHardwareSample *hardware = [sampler sample];
     NSMutableDictionary *record = [system mutableCopy];
     [record addEntriesFromDictionary:@{
         @"sample": @(index), @"uptimeSeconds": isfinite(now) ? @(now) : NSNull.null,
         @"intervalSeconds": isfinite(elapsed) ? @(elapsed) : NSNull.null,
         @"sandboxEntitlement": sandboxEntitlement, @"cpuPercent": cpu ?: NSNull.null,
+        @"gpuPercent": hardware.gpuPercent ?: NSNull.null,
+        @"cpuTemperatureCelsius": hardware.cpuTemperatureCelsius ?: NSNull.null,
+        @"gpuTemperatureCelsius": hardware.gpuTemperatureCelsius ?: NSNull.null,
+        @"fanRPMs": hardware.fanRPMs ?: NSNull.null,
         @"network": network, @"uploadBytesPerSecond": upload ?: NSNull.null,
         @"downloadBytesPerSecond": download ?: NSNull.null
     }];
@@ -110,18 +117,24 @@ static BOOL SMEmitRecord(NSDictionary *record) {
 int main(void) {
     @autoreleasepool {
         id sandbox = SMSandboxEntitlement();
-        NSMutableSet<NSString *> *missing = [NSMutableSet setWithArray:@[@"CPU", @"内存", @"磁盘", @"热状态", @"网速"]];
+        SMHardwareSampler *sampler = [SMHardwareSampler new];
+        NSMutableSet<NSString *> *missing = [NSMutableSet setWithArray:@[
+            @"CPU", @"内存", @"磁盘", @"网速", @"GPU", @"CPU 温度", @"GPU 温度", @"风扇转速"
+        ]];
         NSDictionary *previous = nil;
         for (NSUInteger i = 1; i <= SMSampleCount; i++) {
             if (i > 1) [NSThread sleepForTimeInterval:SMSampleInterval];
-            NSDictionary *sample = SMProbeRecord(i, previous, sandbox);
+            NSDictionary *sample = SMProbeRecord(i, previous, sandbox, sampler);
             if (!SMEmitRecord(sample)) return 1;
             if ([sample[@"cpuPercent"] isKindOfClass:NSNumber.class]) [missing removeObject:@"CPU"];
             if ([sample[@"memory"][@"usedBytes"] isKindOfClass:NSNumber.class]) [missing removeObject:@"内存"];
             if ([sample[@"disk"][@"availableBytes"] isKindOfClass:NSNumber.class]) [missing removeObject:@"磁盘"];
-            if ([sample[@"thermal"][@"raw"] isKindOfClass:NSNumber.class] && ![sample[@"thermal"][@"state"] isEqual:@"unknown"]) {
-                [missing removeObject:@"热状态"];
-            }
+            if ([sample[@"gpuPercent"] isKindOfClass:NSNumber.class]) [missing removeObject:@"GPU"];
+            if ([sample[@"cpuTemperatureCelsius"] isKindOfClass:NSNumber.class]) [missing removeObject:@"CPU 温度"];
+            if ([sample[@"gpuTemperatureCelsius"] isKindOfClass:NSNumber.class]) [missing removeObject:@"GPU 温度"];
+            // 明确无风扇也属于可判定的结果，未知数量或某个序号读取失败则保留缺项。
+            NSArray *fans = sample[@"fanRPMs"];
+            if ([fans isKindOfClass:NSArray.class] && ![fans containsObject:NSNull.null]) [missing removeObject:@"风扇转速"];
             if ([sample[@"downloadBytesPerSecond"] isKindOfClass:NSNumber.class]
                     && [sample[@"uploadBytesPerSecond"] isKindOfClass:NSNumber.class]) [missing removeObject:@"网速"];
             previous = sample;
