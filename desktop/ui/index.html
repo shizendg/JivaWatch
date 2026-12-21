@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>诺娃监视器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 主窗口结构取自原型的 readings-template，读数全部来自外壳推送的真实快照。 -->
+  <div class="toolbar">
+    <button class="icon-button" type="button" id="open-settings" data-i18n-title="openSettings" title="打开设置">⚙︎</button>
+  </div>
+
+  <section class="network" aria-labelledby="network-heading">
+    <div class="network-heading">
+      <h3 id="network-heading" data-i18n="networkHeading">网络速度</h3>
+      <span class="network-state" id="network-state" data-state="sampling">采样中</span>
+    </div>
+    <dl class="network-readings">
+      <div class="arrow-up">
+        <dt><span aria-hidden="true">↑</span> <span data-i18n="upload">上传</span></dt>
+        <dd><span id="network-up">—</span><span class="network-reading-unit" id="network-up-unit"></span></dd>
+      </div>
+      <div class="arrow-down">
+        <dt><span aria-hidden="true">↓</span> <span data-i18n="download">下载</span></dt>
+        <dd><span id="network-down">—</span><span class="network-reading-unit" id="network-down-unit"></span></dd>
+      </div>
+    </dl>
+    <div class="plot">
+      <canvas id="network-chart" role="img"></canvas>
+      <div class="axis" aria-hidden="true"><span id="chart-max"></span><span id="chart-middle"></span><span>0</span></div>
+    </div>
+    <div class="network-foot"><span data-i18n="secondsAgo">60 秒前</span><span data-i18n="now">现在</span></div>
+  </section>
+
+  <div class="metric-grid">
+    <section class="metric">
+      <div class="metric-heading"><h3 data-i18n="cpu">CPU</h3><span class="metric-symbol" aria-hidden="true">▣</span></div>
+      <p class="metric-value" id="cpu-value">—</p>
+      <p class="metric-detail"><span class="meter" aria-hidden="true"><span id="cpu-meter"></span></span> <span data-i18n="cpuDetail">总使用率</span></p>
+    </section>
+    <section class="metric">
+      <div class="metric-heading"><h3 data-i18n="memory">内存</h3><span class="metric-symbol" aria-hidden="true">▤</span></div>
+      <p class="metric-value" id="memory-value">—</p>
+      <p class="metric-detail" id="memory-detail">—</p>
+    </section>
+    <section class="metric">
+      <div class="metric-heading"><h3 data-i18n="disk">磁盘</h3><span class="metric-symbol" aria-hidden="true">▰</span></div>
+      <p class="metric-value" id="disk-value">—</p>
+      <p class="metric-detail" id="disk-detail">—</p>
+    </section>
+    <section class="metric">
+      <div class="metric-heading"><h3 data-i18n="thermal">系统热状态</h3><span class="metric-symbol" aria-hidden="true">≈</span></div>
+      <p class="metric-value word" id="thermal-value">—</p>
+      <p class="metric-detail" id="thermal-detail">—</p>
+    </section>
+  </div>
+
+  <footer class="metric-footer">
+    <span data-i18n="localSampling">本机采样</span>
+    <span id="sample-status" data-i18n="sampleWaiting">等待首个采样</span>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

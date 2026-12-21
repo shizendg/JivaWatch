@@ -1,0 +1,88 @@
+/* 配色与卡片样式取自 docs/状态栏监控/交互原型.html，去掉模拟桌面与模拟菜单栏。 */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --accent: #007aff;
+  --page: #f5f5f7;
+  --text: #1d1d1f;
+  --muted: #505055;
+  --quiet: #616166;
+  --line: rgb(0 0 0 / 11%);
+  --card: rgb(255 255 255 / 60%);
+  --hover: rgb(0 0 0 / 7%);
+  --up: #a54800;
+  --download: #137333;
+  --connected: #006d60;
+  --grid: #b8bcc2;
+  --warning: #8f4b00;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme="light"]) {
+    --page: #1b1b1d;
+    --text: #f1f1f2;
+    --muted: #c3c3c8;
+    --quiet: #adadb3;
+    --line: rgb(255 255 255 / 13%);
+    --card: rgb(255 255 255 / 6%);
+    --hover: rgb(255 255 255 / 11%);
+    --up: #ffaa52;
+    --download: #65d97d;
+    --connected: #6bdccc;
+    --grid: #545459;
+    --warning: #ffbd74;
+  }
+}
+@supports (color: AccentColor) { :root { --accent: AccentColor; } }
+
+* { box-sizing: border-box; margin: 0; }
+html, body { block-size: 100%; }
+body {
+  display: flex; flex-direction: column; padding: 10px 18px 12px;
+  background: var(--page); color: var(--text); container-type: inline-size;
+  -webkit-user-select: none; user-select: none; cursor: default;
+}
+:is(button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.toolbar { display: flex; justify-content: flex-end; margin-block-end: 6px; }
+.icon-button {
+  inline-size: 30px; block-size: 28px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted); font-size: 16px;
+}
+.icon-button:hover { background: var(--hover); color: var(--text); }
+
+.network { padding: 13px 13px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+.network-heading, .network-readings, .network-foot, .metric-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+h3 { font-size: 12px; font-weight: 650; }
+.network-state { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10px; }
+.network-state::before { content: ""; inline-size: 5px; block-size: 5px; border-radius: 50%; background: var(--connected); }
+.network-state[data-state="sampling"]::before { background: var(--warning); }
+.network-state:is([data-state="offline"], [data-state="unavailable"])::before { background: var(--quiet); }
+.network-readings { justify-content: flex-start; align-items: flex-start; flex-wrap: wrap; gap: 6px clamp(14px, 5cqi, 38px); margin-block-start: 12px; margin-block-end: 0; }
+.network-readings dt { display: flex; gap: 4px; align-items: center; font-size: 10px; }
+.network-readings dd {
+  display: flex; align-items: baseline; gap: 4px; margin: 3px 0 0;
+  font: 700 clamp(17px, 5.5cqi, 25px)/1.2 var(--mono);
+  font-variant-numeric: tabular-nums; letter-spacing: -.075em;
+}
+.network-reading-unit { font: 500 10px/1 var(--mono); letter-spacing: 0; }
+.arrow-up { color: var(--up); }
+.arrow-down { color: var(--download); }
+.plot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; margin-block: 10px 4px; }
+.plot canvas { display: block; inline-size: 100%; block-size: clamp(48px, 16cqi, 120px); }
+.axis { min-inline-size: 29px; display: flex; flex-direction: column; justify-content: space-between; text-align: end; color: var(--muted); font: 9px/1 var(--mono); }
+.network-foot { color: var(--muted); font-size: 9px; padding-inline-end: 36px; }
+
+.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block-start: 11px; }
+.metric { min-inline-size: 0; padding: clamp(8px, 2cqi, 15px); border-radius: 9px; border: 1px solid var(--line); background: var(--card); }
+.metric-symbol {
+  display: grid; place-items: center; inline-size: 20px; block-size: 19px; border-radius: 5px;
+  color: var(--muted); background: var(--hover); font: 600 10px/1 var(--mono);
+}
+.metric-value { margin-top: 2px; font: 650 22px/1.23 var(--mono); letter-spacing: -.045em; }
+.metric-value.word { font-family: inherit; font-size: 18px; letter-spacing: normal; margin-top: 5px; }
+.metric-detail { margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.metric-detail .meter { display: inline-block; inline-size: min(37%, 42px); block-size: 3px; margin: 0 1px 2px 0; border-radius: 2px; background: var(--hover); overflow: hidden; }
+.meter > span { display: block; inline-size: 0; block-size: 100%; border-radius: inherit; background: var(--accent); }
+
+.metric-footer { margin-top: auto; padding-top: 11px; display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }

@@ -8,6 +8,7 @@
 |---|---|
 | NovaMonitor.xcodeproj / NovaMonitor | Mac 应用。AppKit 管理窗口、菜单栏与 Dock，SwiftUI 绘制概览、趋势与设置。 |
 | MetricsProbe.xcodeproj / MetricsProbe | 单独运行六次采样，将原始计数、计算值和沙盒声明写到标准输出。程序自动退出。 |
+| desktop/ | Windows 与 Linux 版：Rust 采样核心 + Tauri 2，界面取自 HTML 原型。见 [desktop/README.md](desktop/README.md)。 |
 
 在桌面工作区的 NovaMonitor 目录中开发。两个工程共用 SystemMetrics 和 NetworkMetrics 的系统查询。应用配置以 macOS 13 为最低部署目标，使用本地开发标识和 ad hoc 签名。在准备商店分发时配置正式的 Bundle ID 和团队签名。
 

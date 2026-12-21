@@ -1,0 +1,30 @@
+# 诺娃监视器 · Windows 与 Linux 版
+
+用 Rust 采样核心和 Tauri 2 做的桌面版，界面取自 HTML 交互原型。Mac 版仍是仓库根目录的 Swift 应用。方案、分工与验收见根文档仓库的 `docs/状态栏监控/Windows与Linux技术方案.md` 和 `docs/状态栏监控/Windows与Linux版/`。
+
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| `crates/monitor-core/` | 采样核心。`sampler.rs` 是与 Mac 版一致的差分规则；`platform/` 下按系统读取原始计数 |
+| `src-tauri/` | Tauri 外壳：托盘、主窗口、设置窗口、每秒推送 `snapshot` 事件 |
+| `ui/` | 静态前端，不需要打包工具。`i18n.js` 的九语词条从原型生成 |
+
+## 构建与运行
+
+需要稳定版 Rust 和 Tauri 命令行（`cargo install tauri-cli --version "^2" --locked`）。Windows 另需 Visual Studio C++ 生成工具与 WebView2；Linux 另需 WebKitGTK 4.1 与 libayatana-appindicator 开发包，见需求目录 03、04。
+
+在本目录运行：
+
+| 命令 | 用途 |
+|---|---|
+| `cargo test --workspace` | 核心差分规则与 procfs 解析的单元测试 |
+| `cargo run -p monitor-core --example probe` | 连续采样六次并输出 JSON，与系统工具对照 |
+| `cargo tauri dev` | 启动应用 |
+| `cargo tauri build` | 生成安装包：Windows 为 NSIS，Linux 为 DEB |
+
+在 Mac 上可以运行 `cargo tauri build --debug --bundles app` 预览界面。macOS 采样实现只供预览，网卡选择做了简化，不显示热状态。
+
+## 当前进度
+
+已完成：采样核心与单元测试、主窗口实时读数与 60 秒趋势、托盘右键菜单、关闭主窗口后继续采样、单实例。待完成：浮层、设置内容、偏好与告警、动态托盘图标、登录自启、平台真机验收与安装包。

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "主窗口与设置窗口只需监听快照事件和调用本应用的命令。",
+  "windows": ["main", "settings"],
+  "permissions": ["core:default"]
+}

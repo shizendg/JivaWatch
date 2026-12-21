@@ -1,0 +1,8 @@
+# Windows 与 Linux 版的 Rust 工作区：采样核心与 Tauri 外壳分开，核心可单独测试。
+[workspace]
+resolver = "3"
+members = ["crates/monitor-core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
