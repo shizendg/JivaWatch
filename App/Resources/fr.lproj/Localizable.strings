@@ -35,6 +35,7 @@
 "bar.gpu" = "GPU";
 "bar.gpuTemperature" = "GPU°";
 "bar.memory" = "MEM";
+"capacity.free" = "Libre";
 "capacity.used" = "%1$@ / %2$@ utilisés";
 "card.high_load" = "Charge élevée";
 "card.threshold_reached" = "Seuil atteint";
