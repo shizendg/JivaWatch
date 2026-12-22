@@ -12,11 +12,11 @@
 
 ## 下载与安装
 
-当前正式版为 **v0.1.3（构建 4）**，适用于 **macOS 13 及以上版本**，支持 Apple 芯片和 Intel Mac。应用已使用 Developer ID 签名并通过苹果公证，仅通过 GitHub Releases 分发。
+当前正式版为 **v0.1.4（构建 5）**，适用于 **macOS 13 及以上版本**，支持 Apple 芯片和 Intel Mac。应用已使用 Developer ID 签名并通过苹果公证，仅通过 GitHub Releases 分发。
 
-[下载 v0.1.3（构建 4，ZIP）](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.3) · [所有版本](https://github.com/shizendg/JivaWatch/releases)
+[下载 v0.1.4（构建 5，ZIP）](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.4/JivaWatch-0.1.4-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.4/JivaWatch-0.1.4-macOS.zip.sha256) · [发布说明](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.4) · [所有版本](https://github.com/shizendg/JivaWatch/releases)
 
-如已安装旧版，请先退出。解压 ZIP，将 `JivaWatch.app` 拖入「应用程序」，按提示替换旧版。如需校验，请把 ZIP 和校验文件放在同一目录，在该目录运行 `shasum -a 256 -c JivaWatch-0.1.3-macOS.zip.sha256`。
+如已安装旧版，请先退出。解压 ZIP，将 `JivaWatch.app` 拖入「应用程序」，按提示替换旧版。如需校验，请把 ZIP 和校验文件放在同一目录，在该目录运行 `shasum -a 256 -c JivaWatch-0.1.4-macOS.zip.sha256`。
 
 ## 查看读数
 
@@ -62,7 +62,7 @@
 
 ## 隐私与硬件兼容性
 
-监控读数只在本机处理，不会随更新请求上传。偏好保存在本机，网速历史只保留在内存中，退出即清除。0.1.3 仅为主应用增加出站联网和用户选定文件读写权限，用于查询 GitHub 和保存更新包。采样探针的权限保持不变。
+监控读数只在本机处理，不会随更新请求上传。偏好保存在本机，网速历史只保留在内存中，退出即清除。只有主应用具备出站联网和用户选定文件读写权限，用于查询 GitHub 和保存更新包。采样探针只读取硬件状态。
 
 应用和探针都启用 App Sandbox 和 Hardened Runtime。唯一的 IOKit 临时例外为 `AppleSMCClient`，用来读取温度和风扇转速，不会调节风扇。GPU 统计和传感器依赖非公开接口，可用性因机型和 macOS 版本而异，某项无法读取时其余指标仍可用。
 

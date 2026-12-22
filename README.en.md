@@ -12,11 +12,11 @@ Both screenshots show the same dark macOS menu bar and default order. Readings u
 
 ## Download and install
 
-The current release, **v0.1.3 (build 4)**, runs on Apple silicon and Intel Macs with **macOS 13 or later**. JivaWatch is signed with Developer ID, notarized by Apple, and distributed exclusively through GitHub Releases.
+The current release, **v0.1.4 (build 5)**, runs on Apple silicon and Intel Macs with **macOS 13 or later**. JivaWatch is signed with Developer ID, notarized by Apple, and distributed exclusively through GitHub Releases.
 
-[Download v0.1.3 (build 4, ZIP)](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.3/JivaWatch-0.1.3-macOS.zip.sha256) · [Release notes](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.3) · [All releases](https://github.com/shizendg/JivaWatch/releases)
+[Download v0.1.4 (build 5, ZIP)](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.4/JivaWatch-0.1.4-macOS.zip) · [SHA-256](https://github.com/shizendg/JivaWatch/releases/download/MacOS-v0.1.4/JivaWatch-0.1.4-macOS.zip.sha256) · [Release notes](https://github.com/shizendg/JivaWatch/releases/tag/MacOS-v0.1.4) · [All releases](https://github.com/shizendg/JivaWatch/releases)
 
-Quit any running copy of JivaWatch. Unzip the download, drag `JivaWatch.app` into Applications, and replace the previous version if prompted. To verify the download, save both files in the same directory and run `shasum -a 256 -c JivaWatch-0.1.3-macOS.zip.sha256` there.
+Quit any running copy of JivaWatch. Unzip the download, drag `JivaWatch.app` into Applications, and replace the previous version if prompted. To verify the download, save both files in the same directory and run `shasum -a 256 -c JivaWatch-0.1.4-macOS.zip.sha256` there.
 
 ## Reading the monitor
 
@@ -62,7 +62,7 @@ All seven alerts are off by default. Enable a rule to set its threshold and colo
 
 ## Privacy and hardware compatibility
 
-Monitoring data stays on your Mac. Update checks send no readings. Preferences are stored locally and network history clears from memory when you quit. In 0.1.3, only the main app gains outbound network access and read/write access to user-selected files to check GitHub and save updates. The probe’s permissions are unchanged.
+Monitoring data stays on your Mac. Update checks send no readings. Preferences are stored locally and network history clears from memory when you quit. Only the main app has outbound network access and read/write access to user-selected files, which it uses to check GitHub and save updates. The probe only reads hardware status.
 
 The app and probe both use App Sandbox and Hardened Runtime. The only temporary IOKit exception is for `AppleSMCClient`. JivaWatch reads temperatures and fan speeds without changing fan settings. GPU statistics and sensors rely on undocumented interfaces, so availability varies by Mac model and macOS version. Other readings continue to work if one is unavailable.
 
