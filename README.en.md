@@ -24,6 +24,7 @@ A fresh install shows all eight readings. Click the menu bar item for details. R
 
 - **Network speed** comes from the active Wi-Fi or Ethernet interface. The main window and details popover show the last 60 seconds at the top. The solid orange line shows uploads and the dashed green line shows downloads. Gaps mark interruptions such as a lost connection, an interface change, or sleep.
 - **GPU usage** shows the highest utilization reported by any GPU. **CPU and GPU temperatures** each show the highest valid reading from the sensors JivaWatch recognizes, in °C.
+- **Memory and disk** show the percentage used, the amount used, the total, and the space left. Free memory includes cache that macOS can reclaim.
 - **Fans** are listed individually. The menu bar shows the highest available RPM. A stopped fan reads 0 RPM. The app shows “No fans” when it detects a fanless Mac. Missing readings appear as “—” and never trigger alerts.
 
 ![Main window with a 60-second network graph, utilization, temperatures, and two fans](assets/screenshots/mac-main.png)
@@ -57,7 +58,7 @@ All seven alerts are off by default. Enable a rule to set its threshold and colo
 - HTTP proxy authentication is optional. Credentials stay in memory for this session only. Switching modes, changing the server or port, or turning off authentication clears both fields.
 - When GitHub has a newer stable release, a badge appears on the Settings gear and Updates section. Click **Save ZIP…** to download the Mac package. JivaWatch verifies its size and SHA-256 against GitHub’s release metadata before asking where to save it. Quit the app, unzip the file, and replace `JivaWatch.app` manually.
 
-![Updates settings with checks at launch and every 24 hours, No proxy selected, and no newer version for 0.1.3](assets/screenshots/mac-updates.png)
+![Updates settings with checks at launch and every 24 hours, No proxy selected, and no newer version for 0.1.4](assets/screenshots/mac-updates.png)
 
 ## Privacy and hardware compatibility
 
