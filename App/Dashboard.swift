@@ -34,6 +34,15 @@ enum MonitorFormat {
         let totalText = (Double(total) / divisor).formatted(.number.precision(.fractionLength(0...1)).locale(L10n.locale))
         return L10n.format("capacity.used", usedText, "\(totalText) \(unit)")
     }
+
+    // 剩余量由卡片上已取整的总量和已用量相减，三个数字始终对得上。
+    fileprivate static func capacityFree(used: UInt64?, total: UInt64?, memory: Bool) -> String? {
+        guard let used, let total, total > 0, used <= total else { return nil }
+        let divisor = memory ? 1_073_741_824.0 : 1_000_000_000.0
+        let unit = L10n.string(memory ? "unit.gib" : "unit.gb")
+        let tenths = (Double(total) / divisor * 10).rounded() - (Double(used) / divisor * 10).rounded()
+        return "\((tenths / 10).formatted(.number.precision(.fractionLength(1)).locale(L10n.locale))) \(unit)"
+    }
 }
 
 // 系统语义色随宿主的有效外观和对比度偏好解析；半透明的分组底色透出所在面板的原生材质。
@@ -595,9 +604,11 @@ extension DashboardView {
                 metricCard(.cpu, icon: "cpu", gauge: sample.reading(for: .cpu))
                 metricCard(.gpu, icon: "display", gauge: sample.reading(for: .gpu))
                 metricCard(.memory, icon: "memorychip", detail: MonitorFormat.capacityDetail(
-                    used: sample.memoryUsed, total: sample.memoryTotal, memory: true))
+                    used: sample.memoryUsed, total: sample.memoryTotal, memory: true),
+                    free: MonitorFormat.capacityFree(used: sample.memoryUsed, total: sample.memoryTotal, memory: true))
                 metricCard(.disk, icon: "internaldrive", detail: MonitorFormat.capacityDetail(
-                    used: sample.diskUsed, total: sample.diskTotal, memory: false))
+                    used: sample.diskUsed, total: sample.diskTotal, memory: false),
+                    free: MonitorFormat.capacityFree(used: sample.diskUsed, total: sample.diskTotal, memory: false))
                 metricCard(.cpuTemperature, icon: "thermometer.medium")
                 metricCard(.gpuTemperature, icon: "thermometer.medium")
             }
@@ -626,17 +637,28 @@ extension DashboardView {
     }
 
     // 同一指标的名称、数值与单位合并为一个朗读元素，装饰图标不会打断读数。
-    private func metricCard(_ metric: MenuMetric, icon: String, detail: String? = nil, gauge: Double? = nil) -> some View {
+    private func metricCard(_ metric: MenuMetric, icon: String, detail: String? = nil, free: String? = nil, gauge: Double? = nil) -> some View {
         let sample = metrics.snapshot
         let warning = settings.isHigh(metric, snapshot: sample)
         let highlight = Color(nsColor: settings.color(for: metric))
         let subtitle = sample.reading(for: metric) == nil ? L10n.string("metric.unavailable") : (detail ?? metric.dashboardInfo.detail)
         return VStack(alignment: .leading, spacing: 3) {
             metricHeading(metric, icon: icon, warning: warning)
-            Text(sample.readout(for: metric))
-                .font(.system(size: 21, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(warning ? highlight : Color.primary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(sample.readout(for: metric))
+                    .font(.system(size: 21, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(warning ? highlight : Color.primary)
+                    .fixedSize()
+                // 剩余容量与百分比同一行靠右，卡片高度不变。
+                if let free {
+                    Spacer(minLength: 0)
+                    (Text(L10n.string("capacity.free") + " ").foregroundColor(MonitorPalette.secondary)
+                        + Text(free).fontWeight(.semibold).foregroundColor(.primary))
+                        .font(.system(size: 11)).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
             HStack(spacing: 5) {
                 if let gauge {
                     ProgressView(value: gauge, total: 100)

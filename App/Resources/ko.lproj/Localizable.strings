@@ -35,6 +35,7 @@
 "bar.gpu" = "GPU";
 "bar.gpuTemperature" = "GPU°";
 "bar.memory" = "MEM";
+"capacity.free" = "남음";
 "capacity.used" = "%1$@ / %2$@ 사용 중";
 "card.high_load" = "고부하";
 "card.threshold_reached" = "임계값 도달";

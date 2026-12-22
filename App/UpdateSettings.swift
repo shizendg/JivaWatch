@@ -109,7 +109,8 @@ struct UpdateSettings: View {
                 Text(L10n.string("updates.scheduled")).fontWeight(.semibold)
                 Spacer(minLength: 0)
                 HStack(spacing: 4) {
-                    Text(L10n.string("updates.every"))
+                    // 单词保持完整，法语等较长译文由左侧标题换行。
+                    Text(L10n.string("updates.every")).fixedSize()
                     TextField("24", text: $updates.preferences.intervalText)
                         .frame(width: 44)
                         .multilineTextAlignment(.trailing)
@@ -121,7 +122,7 @@ struct UpdateSettings: View {
                     ), in: 1...168)
                     .labelsHidden()
                     .accessibilityIdentifier("update-stepper")
-                    Text(L10n.string("updates.hours"))
+                    Text(L10n.string("updates.hours")).fixedSize()
                 }
                 .disabled(!updates.preferences.scheduled)
                 Toggle(L10n.string("updates.scheduled"), isOn: $updates.preferences.scheduled)
